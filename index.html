@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StatBoard Edu (SB-EDU-20) — 教育・研究向け精密ポテンショスタット</title>
+  <meta name="description" content="印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。1 人 1 台の電気化学実習を実現する教育特化型ポテンショスタット StatBoard Edu（SB-EDU-20 Rev. 4.1）公式技術・見積サイト。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="quote-print.css">
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="#overview" class="brand-mark" id="brand-mark" aria-label="STATBOARD HOME">
+        <svg class="brand-icon" width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="20" height="20" stroke="#FFFFFF" stroke-width="1.5"></rect>
+          <line x1="5" y1="15" x2="10" y2="7" stroke="#FFFFFF" stroke-width="1.5"></line>
+          <line x1="10" y1="7" x2="14" y2="13" stroke="#FFFFFF" stroke-width="1.5"></line>
+          <line x1="14" y1="13" x2="17" y2="8" stroke="#FFFFFF" stroke-width="1.5"></line>
+        </svg>
+        <span class="brand-text" id="brand-text">STATBOARD</span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="Primary Navigation">
+        <a href="#overview" class="nav-link">OVERVIEW</a>
+        <a href="#hardware" class="nav-link">HARDWARE</a>
+        <a href="#specs" class="nav-link">SPECS</a>
+        <a href="#lineup" class="nav-link">LINEUP</a>
+        <a href="#quote" class="nav-link">QUOTE</a>
+      </nav>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="メニューを開く">
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile Navigation"></nav>
+  </div>
+
+  <main id="main-content">
+    <div id="sections-main"></div>
+
+    <section id="specs" class="data-section" aria-labelledby="specs-heading"></section>
+
+    <section id="lineup" class="data-section" aria-labelledby="lineup-heading"></section>
+
+    <div id="sections-pre-quote"></div>
+
+    <section id="quote" class="data-section quote-section" aria-labelledby="quote-heading">
+      <div class="data-inner">
+        <div class="data-header">
+          <p class="eyebrow" id="quote-eyebrow">INSTANT QUOTATION</p>
+          <h2 class="data-heading" id="quote-heading">REQUEST A QUOTE</h2>
+          <p class="data-lead" id="quote-lead">必要数量とご担当者様情報を入力すると、日本の大学・法人検収に対応した A4 正式見積書を即時発行します。</p>
+        </div>
+        <div id="quote-app-root"></div>
+      </div>
+    </section>
+
+    <section id="docs-legal" class="data-section" aria-labelledby="docs-legal-heading"></section>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="data/default-content.js"></script>
+  <script src="quote.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

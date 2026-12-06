@@ -1,0 +1,80 @@
+{
+  "project": "StatBoard Edu (SB-EDU-20, Rev. 4.1)",
+  "style": "Low-key optical studio industrial photography, pitch-black (#000000) ground, zero neon/glow, dark lower-left negative space for typography",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "aspectRatio": "16:9",
+    "codec": "JPEG",
+    "quality": 88,
+    "progressive": true
+  },
+  "assets": [
+    {
+      "id": "hero-instrument",
+      "file": "hero-instrument.jpg",
+      "path": "assets/hero-instrument.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sizeKB": 166.7,
+      "role": "hero",
+      "usage": "ヒーローセクション（実物 StatBoard Edu Rev. 4.1 裸基板 3D レイトレーシング斜視スタジオ写真／景品表示法準拠）",
+      "alt": "漆黒のスタジオ暗背景に浮かび上がる StatBoard Edu Rev. 4.1 精密4層ポテンシオスタット基板の斜視写真。USB-C端子、RP2040、アナログ計測フロントエンド、内蔵ダミーセルおよび4色セル端子を実装。"
+    },
+    {
+      "id": "electrochem-cell",
+      "file": "electrochem-cell.jpg",
+      "path": "assets/electrochem-cell.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sizeKB": 106.8,
+      "role": "electrochemistry",
+      "usage": "電気化学性能セクション（三電極ホウケイ酸ガラスセル・白金対極・参照電極・作用電極の硬質サイド光スタジオ写真）",
+      "alt": "漆黒の光学暗室で硬質なサイド光に照らされた三電極ホウケイ酸ガラス電気化学セル。白金コイル対極、ガラス参照電極、作用電極および透明な電解液をステンレスクランプで保持。"
+    },
+    {
+      "id": "hardware-pcb",
+      "file": "hardware-pcb.jpg",
+      "path": "assets/hardware-pcb.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sizeKB": 200.3,
+      "role": "hardware",
+      "usage": "ハードウェア工学セクション（実物 StatBoard Edu Rev. 4.1 精密4層基板の真上アーキテクチャ・スタジオ写真）",
+      "alt": "StatBoard Edu Rev. 4.1 4層基板の真上スタジオ写真。RP2040マイコン、両電源DCDC、16bit ADC、4レンジTIAアナログフロントエンド、0.1%精度ダミーセルおよび4色テストピン配置。"
+    },
+    {
+      "id": "lab-bench",
+      "file": "lab-bench.jpg",
+      "path": "assets/lab-bench.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sizeKB": 210.6,
+      "role": "laboratory",
+      "usage": "研究室・教育導入セクション（暗めの大学電気化学実験室ベンチトップ・光学ブレッドボード・ガラスセル・計測環境）",
+      "alt": "静謐な大学電気化学研究ラボのベンチトップ写真。黒色光学ブレッドボード上のガラス電気化学セル、ステンレススタンド、ベンチトップ計測器およびノートPCを俯瞰光で撮影。"
+    },
+    {
+      "id": "order-quote",
+      "file": "order-quote.jpg",
+      "path": "assets/order-quote.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sizeKB": 222.8,
+      "role": "quote",
+      "usage": "見積・導入セクション（黒色ESD静電気防止トレー上の精密金属スタンドオフ・プローブ・クリップ・精密ピンセット）",
+      "alt": "黒色静電気防止トレーに整然と並べられた精密金属スタンドオフ、スプリングプローブ、精密ピンセットおよび絶縁ワニ口クリップの高コントラスト接写写真。"
+    },
+    {
+      "id": "studio-instrument",
+      "file": "studio-instrument.jpg",
+      "path": "assets/studio-instrument.jpg",
+      "width": 1920,
+      "height": 1080,
+      "sizeKB": 147.1,
+      "role": "optional-library",
+      "usage": "GUIエディタ選択用・予備スタジオ計測器ビジュアル（イメージ用途。裸基板製品本体の外観とは異なります）",
+      "alt": "黒色光学ブレッドボード上に配置された精密電子計測器と金属同軸コネクタ・テストリードの低キー暗室スタジオイメージ写真。"
+    }
+  ]
+}

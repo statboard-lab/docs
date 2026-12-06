@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>STATBOARD EDU — GUI SITE EDITOR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./editor.css">
+</head>
+<body>
+  <!-- Top Command Bar -->
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <div class="brand-block">
+        <a class="brand-mark" href="../index.html" target="_blank" rel="noopener noreferrer" title="本番サイトを新しいタブで開く">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="14" height="14" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="1" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="8" y1="1" x2="8" y2="15" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+          <span>STATBOARD</span>
+        </a>
+        <span class="brand-sub">GUI EDITOR</span>
+      </div>
+      <div id="badge-server-mode" class="status-chip" title="ローカル保存サーバーの接続状態">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="badge-server-text">CHECKING</span>
+      </div>
+      <div id="badge-dirty" class="status-chip" title="未保存の変更状態">
+        <span id="badge-dirty-text">SYNCED</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="btn-group" role="group" aria-label="履歴操作">
+        <button id="btn-undo" type="button" class="btn btn-sm btn-subtle" title="元に戻す (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5 4L2 7L5 10" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M2.5 7H10.5C12.4 7 14 8.6 14 10.5C14 12.4 12.4 14 10.5 14H7" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span>UNDO</span>
+        </button>
+        <button id="btn-redo" type="button" class="btn btn-sm btn-subtle" title="やり直す (Ctrl+Y)" disabled>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M11 4L14 7L11 10" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M13.5 7H5.5C3.6 7 2 8.6 2 10.5C2 12.4 3.6 14 5.5 14H9" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span>REDO</span>
+        </button>
+      </div>
+      <button id="btn-validate" type="button" class="btn btn-sm btn-subtle" title="設定内容の整合性チェック">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="13" height="13" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M4.5 8.2L7 10.7L11.8 5.5" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span>CHECK</span>
+      </button>
+      <button id="btn-reset" type="button" class="btn btn-sm btn-subtle" title="最後に読み込んだ内容へ戻す">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M13.5 8A5.5 5.5 0 1 1 11.8 4" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M12 1.5V4.5H9" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span>RESET</span>
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btn-save-local" type="button" class="btn btn-ghost" title="ローカルサーバー経由で data/site-content.json と data/default-content.js を直接上書き保存 (Ctrl+S)" disabled>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2 2H11.5L14 4.5V14H2V2Z" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="5" y="2" width="5" height="4" stroke="currentColor" stroke-width="1.3"/>
+          <rect x="4.5" y="9" width="7" height="5" stroke="currentColor" stroke-width="1.3"/>
+        </svg>
+        <span>ローカル保存</span>
+      </button>
+      <button id="btn-open-json" type="button" class="btn" title="JSON エクスポート / インポート（ブラウザ単体モード）">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 2V10.5M8 10.5L5 7.5M8 10.5L11 7.5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M2 12V14H14V12" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span>JSON 入出力</span>
+      </button>
+      <button id="btn-open-github" type="button" class="btn" title="GitHub API 経由で 2 ファイルを直接コミット反映">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 13V3.5M8 3.5L4.5 7M8 3.5L11.5 7" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="2" y1="14" x2="14" y2="14" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span>GITHUB 反映</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 2-Pane Split Workspace -->
+  <main class="workspace">
+    <!-- Left Pane: GUI Form Editor -->
+    <section class="editor-pane" id="editor-pane" aria-label="サイト編集パネル">
+      <nav class="tab-bar" role="tablist" aria-label="編集カテゴリ">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="site">基本設定</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sections">セクション</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="specs">スペック</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lineup">価格・SKU</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="quote">見積・GAS</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="legal">安全・法務</button>
+      </nav>
+      <div class="editor-scroll" id="editor-panel-root">
+        <div class="notice-bar">コンテンツデータを読み込んでいます...</div>
+      </div>
+    </section>
+
+    <!-- Draggable Pane Resizer -->
+    <div class="splitter" id="pane-splitter" role="separator" aria-orientation="vertical" aria-label="ペイン幅の調整"></div>
+
+    <!-- Right Pane: Real-time Live Preview -->
+    <section class="preview-pane" aria-label="ライブプレビュー">
+      <div class="preview-toolbar">
+        <div class="preview-controls-left">
+          <div class="btn-group" role="group" aria-label="ビューポート幅切替">
+            <button type="button" class="btn btn-sm viewport-btn is-active" data-viewport="desktop">PC 1440</button>
+            <button type="button" class="btn btn-sm viewport-btn" data-viewport="tablet">TABLET 768</button>
+            <button type="button" class="btn btn-sm viewport-btn" data-viewport="mobile">MOBILE 390</button>
+          </div>
+          <button type="button" id="btn-fit-mode" class="btn btn-sm btn-subtle" title="プレビュー表示倍率の自動フィット切替">FIT</button>
+          <span id="preview-scale-label" class="preview-meta">1440PX / FIT</span>
+        </div>
+
+        <div class="preview-controls-right">
+          <button type="button" id="btn-sync-scroll" class="btn btn-sm btn-subtle" title="編集中のセクションへプレビューを自動スクロール追従">SYNC: ON</button>
+          <button type="button" id="btn-reload-preview" class="btn btn-sm btn-subtle" title="プレビューを再読み込み">RELOAD</button>
+          <a href="../index.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-subtle" title="本番サイトを別タブで開く">OPEN SITE</a>
+        </div>
+      </div>
+
+      <div class="preview-stage" id="preview-stage">
+        <div class="preview-frame-shell" id="preview-frame-shell">
+          <iframe
+            id="preview-frame"
+            class="preview-iframe"
+            src="../index.html"
+            title="StatBoard Edu リアルタイムライブプレビュー"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal 1: JSON Export / Import (Standalone Mode) -->
+  <div class="modal-backdrop" id="modal-json" role="dialog" aria-modal="true" aria-labelledby="modal-json-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-json-title">JSON EXPORT / IMPORT</h2>
+        <button type="button" class="btn btn-sm btn-subtle" data-close-modal="modal-json">CLOSE</button>
+      </div>
+      <div class="modal-body">
+        <div class="notice-bar">
+          <strong>モード 2（ブラウザ単体）</strong>：ローカルサーバーを起動していない環境でも、<code>data/site-content.json</code> と <code>data/default-content.js</code> をファイルとして保存・読み込みできます。
+        </div>
+
+        <div class="group-block">
+          <div class="group-head">
+            <h3 class="group-title">ファイル書き出し / 読み込み</h3>
+          </div>
+          <div class="group-body">
+            <div class="inline-row">
+              <button type="button" id="btn-export-json" class="btn btn-ghost">site-content.json を保存</button>
+              <button type="button" id="btn-export-js" class="btn">default-content.js を保存</button>
+              <button type="button" id="btn-import-json-trigger" class="btn btn-subtle">JSON ファイルを読み込む</button>
+              <input type="file" id="input-import-json" accept=".json,application/json" class="sr-only">
+            </div>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <div class="group-head">
+            <h3 class="group-title">RAW JSON インスペクタ</h3>
+            <div class="item-actions">
+              <button type="button" id="btn-copy-raw-json" class="btn btn-sm btn-subtle">COPY</button>
+              <button type="button" id="btn-apply-raw-json" class="btn btn-sm">JSON を適用</button>
+            </div>
+          </div>
+          <div class="group-body">
+            <textarea id="raw-json-textarea" class="textarea input-mono" rows="12" spellcheck="false" aria-label="RAW JSON データ"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-subtle" data-close-modal="modal-json">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: GitHub API Direct Publish -->
+  <div class="modal-backdrop" id="modal-github" role="dialog" aria-modal="true" aria-labelledby="modal-github-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-github-title">GITHUB API DIRECT PUBLISH</h2>
+        <button type="button" class="btn btn-sm btn-subtle" data-close-modal="modal-github">CLOSE</button>
+      </div>
+      <div class="modal-body">
+        <div class="notice-bar">
+          <strong>モード 3（オンライン直接公開）</strong>：GitHub Contents API 経由で <code>data/site-content.json</code> と <code>data/default-content.js</code> の 2 ファイルをまとめてコミットします。Personal Access Token はブラウザのメモリ内のみに保持され、<strong>localStorage 等へは一切保存しません</strong>。
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="gh-repo">リポジトリ (OWNER/REPO)</label>
+            <input id="gh-repo" type="text" class="input input-mono" value="statboard-lab/docs" placeholder="statboard-lab/docs">
+          </div>
+          <div class="field">
+            <label class="field-label" for="gh-branch">ブランチ</label>
+            <input id="gh-branch" type="text" class="input input-mono" value="main" placeholder="main">
+          </div>
+          <div class="field field-full">
+            <label class="field-label" for="gh-token">
+              <span>GITHUB PERSONAL ACCESS TOKEN (CONTENTS: READ &amp; WRITE)</span>
+              <button type="button" id="btn-gh-clear-token" class="btn btn-sm btn-subtle">CLEAR TOKEN</button>
+            </label>
+            <input id="gh-token" type="password" class="input input-mono" autocomplete="off" spellcheck="false" placeholder="github_pat_... または ghp_...">
+          </div>
+          <div class="field field-full">
+            <label class="field-label" for="gh-message">コミットメッセージ</label>
+            <input id="gh-message" type="text" class="input" value="Update site content via StatBoard GUI Editor">
+          </div>
+        </div>
+
+        <div id="gh-status-box" class="diag-box" style="margin-top: 12px;">待機中：トークンを入力して「2 ファイルを GITHUB へ公開」を押してください。</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-subtle" data-close-modal="modal-github">キャンセル</button>
+        <button type="button" id="btn-gh-publish" class="btn btn-ghost">2 ファイルを GITHUB へ公開</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Validation Report -->
+  <div class="modal-backdrop" id="modal-validation" role="dialog" aria-modal="true" aria-labelledby="modal-validation-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-validation-title">VALIDATION REPORT</h2>
+        <button type="button" class="btn btn-sm btn-subtle" data-close-modal="modal-validation">CLOSE</button>
+      </div>
+      <div class="modal-body" id="validation-report-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-subtle" data-close-modal="modal-validation">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Fallback site content for file:// standalone mode -->
+  <script src="../data/default-content.js"></script>
+  <script src="./editor.js"></script>
+</body>
+</html>
