@@ -2,7 +2,8 @@
   'use strict';
 
   var currentContent = null;
-  var headerBound = false;
+  var chromeBound = false;
+  var noticeDismissed = false;
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -49,17 +50,84 @@
 
   function clampOverlay(val) {
     var n = Number(val);
-    if (!isFinite(n)) return 0.75;
+    if (!isFinite(n)) return 0.78;
     if (n < 0) return 0;
     if (n > 0.95) return 0.95;
     return n;
   }
 
+  /* Wrap common unit/brand tokens in nowrap spans to prevent awkward line splits */
+  function formatCopyHtml(str) {
+    var escaped = escapeHtml(str);
+    return escaped
+      .replace(/(StatBoard\s+(?:Edu|Lab|Pro)|SB-EDU-20(?:-[A-Z0-9]+)?|Rev\.\s*4\.1)/g, '<span class="nw">$1</span>')
+      .replace(/([±+\-−]?\d+(?:[.,–\-〜]\d+)*\s?(?:mV\/s|mV\/LSB|mVpp|µVrms|MHz|kHz|Hz|mV|mA|µA|nA|kΩ|MΩ|Ω|mm|cm|µL|℃|V|営業日|年間|円|台|名|人|年))/g, '<span class="nw">$1</span>');
+  }
+
+  function shouldShowOverseasNotice(regionPolicy) {
+    if (noticeDismissed) return false;
+    if (regionPolicy && regionPolicy.forceShowNoticeBanner === true) return true;
+
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      if (params.get('region') === 'overseas') return true;
+    } catch (e) {
+      /* ignore */
+    }
+
+    var tz = '';
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch (e) {
+      tz = '';
+    }
+
+    var lang = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    var isJpTz = tz === 'Asia/Tokyo';
+    var isJpLang = lang === 'ja' || lang.indexOf('ja-') === 0;
+
+    if (tz && !isJpTz) return true;
+    if (lang && !isJpLang) return true;
+    return false;
+  }
+
+  function syncRegionNoticeOffset() {
+    var bar = document.getElementById('region-notice-bar');
+    var header = document.getElementById('site-header');
+    if (!bar || bar.hidden) {
+      document.body.classList.remove('has-region-notice');
+      document.documentElement.style.setProperty('--notice-offset', '0px');
+      return;
+    }
+    document.body.classList.add('has-region-notice');
+    var headerH = header ? header.offsetHeight : 76;
+    var barH = bar.offsetHeight || 56;
+    document.documentElement.style.setProperty(
+      '--notice-offset',
+      headerH + barH + 'px'
+    );
+  }
+
+  function renderRegionNotice(regionPolicy) {
+    var bar = document.getElementById('region-notice-bar');
+    var textEl = document.getElementById('region-notice-text');
+    if (!bar) return;
+
+    if (textEl && regionPolicy && regionPolicy.bannerTextEn) {
+      textEl.textContent = String(regionPolicy.bannerTextEn);
+    }
+
+    if (shouldShowOverseasNotice(regionPolicy)) {
+      bar.hidden = false;
+    } else {
+      bar.hidden = true;
+    }
+    syncRegionNoticeOffset();
+  }
+
   function renderMeta(meta) {
     if (!meta) return;
-    if (meta.title) {
-      document.title = String(meta.title);
-    }
+    if (meta.title) document.title = String(meta.title);
     var descEl = document.querySelector('meta[name="description"]');
     if (descEl && meta.description) {
       descEl.setAttribute('content', String(meta.description));
@@ -77,11 +145,13 @@
 
     if (navEl) {
       navEl.innerHTML = items
-        .map(function (item) {
+        .map(function (item, idx) {
           return (
             '<a href="' +
             escapeHtml(sanitizeHref(item.href)) +
-            '" class="nav-link">' +
+            '" class="nav-link' +
+            (idx === 0 ? ' is-active' : '') +
+            '">' +
             escapeHtml(item.label) +
             '</a>'
           );
@@ -109,92 +179,565 @@
     }
   }
 
-  function buildVisualSectionHtml(section, isFirstHeading) {
-    var secId = section.id || section.key || '';
-    var alignClass = section.align === 'right' ? ' align-right' : '';
-    var overlayOpacity = clampOverlay(section.overlayOpacity);
-    var headingTag = isFirstHeading ? 'h1' : 'h2';
-    var imgSrc = sanitizeImageSrc(section.image);
-    var imgAlt = section.imageAlt || section.heading || '';
-
-    var html =
-      '<section' +
-      (secId ? ' id="' + escapeHtml(secId) + '"' : '') +
-      ' class="visual-section' +
-      alignClass +
-      '" style="--overlay-opacity:' +
-      overlayOpacity +
-      '">';
-
-    if (imgSrc) {
-      html +=
-        '<img class="visual-bg" src="' +
-        escapeHtml(imgSrc) +
-        '" alt="' +
-        escapeHtml(imgAlt) +
-        '"' +
-        (isFirstHeading ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"') +
-        '>';
+  function findSectionsByPlacement(sections, placement) {
+    var list = Array.isArray(sections) ? sections : [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (!s || s.enabled === false) continue;
+      if (s.placement === placement) out.push(s);
     }
-
-    html += '<div class="visual-overlay" aria-hidden="true"></div>';
-    html += '<div class="visual-inner"><div class="visual-copy">';
-
-    if (section.eyebrow) {
-      html += '<p class="eyebrow">' + escapeHtml(section.eyebrow) + '</p>';
-    }
-    if (section.heading) {
-      html +=
-        '<' +
-        headingTag +
-        ' class="visual-heading">' +
-        escapeHtml(section.heading) +
-        '</' +
-        headingTag +
-        '>';
-    }
-    if (section.body) {
-      html += '<p class="visual-body">' + escapeHtml(section.body) + '</p>';
-    }
-    if (section.ctaLabel) {
-      html +=
-        '<a class="ghost-btn" href="' +
-        escapeHtml(sanitizeHref(section.ctaHref || '#specs')) +
-        '"><span>' +
-        escapeHtml(section.ctaLabel) +
-        '</span></a>';
-    }
-
-    html += '</div></div></section>';
-    return html;
+    return out;
   }
 
-  function renderVisualSections(sections) {
-    var mainEl = document.getElementById('sections-main');
-    var preQuoteEl = document.getElementById('sections-pre-quote');
-    var list = Array.isArray(sections) ? sections : [];
+  function renderHero(sections, regionPolicy) {
+    var root = document.getElementById('section-hero-root');
+    if (!root) return;
 
-    var mainHtml = '';
-    var preQuoteHtml = '';
-    var renderedFirst = false;
-
-    for (var i = 0; i < list.length; i++) {
-      var sec = list[i];
-      if (!sec || sec.enabled === false) continue;
-
-      var isFirst = !renderedFirst;
-      var block = buildVisualSectionHtml(sec, isFirst);
-      renderedFirst = true;
-
-      if (sec.placement === 'before-quote') {
-        preQuoteHtml += block;
-      } else {
-        mainHtml += block;
+    var heroList = findSectionsByPlacement(sections, 'hero');
+    if (!heroList.length) {
+      var all = Array.isArray(sections) ? sections : [];
+      for (var i = 0; i < all.length; i++) {
+        if (all[i] && all[i].enabled !== false && all[i].key === 'hero') {
+          heroList.push(all[i]);
+          break;
+        }
       }
     }
 
-    if (mainEl) mainEl.innerHTML = mainHtml;
-    if (preQuoteEl) preQuoteEl.innerHTML = preQuoteHtml;
+    if (!heroList.length) {
+      root.innerHTML = '';
+      return;
+    }
+
+    var sec = heroList[0];
+    var secId = sec.id || 'overview';
+    var alignClass = sec.align === 'right' ? ' align-right' : '';
+    var overlayOpacity = clampOverlay(sec.overlayOpacity);
+    var imgSrc = sanitizeImageSrc(sec.image);
+    var imgAlt = sec.imageAlt || sec.heading || '';
+    var subNotice =
+      sec.subNotice ||
+      (regionPolicy && regionPolicy.bannerTextJa ? regionPolicy.bannerTextJa : '');
+
+    root.innerHTML =
+      '<section id="' +
+      escapeHtml(secId) +
+      '" class="visual-section' +
+      alignClass +
+      '" style="--overlay-opacity:' +
+      overlayOpacity +
+      '">' +
+      '<div class="hero-media-wrap">' +
+      (imgSrc
+        ? '<img class="visual-bg" src="' +
+          escapeHtml(imgSrc) +
+          '" alt="' +
+          escapeHtml(imgAlt) +
+          '" loading="eager" fetchpriority="high">'
+        : '') +
+      '<div class="visual-overlay" aria-hidden="true"></div>' +
+      '</div>' +
+      '<div class="visual-inner">' +
+      '<div class="visual-copy">' +
+      (sec.eyebrow
+        ? '<p class="eyebrow">' + escapeHtml(sec.eyebrow) + '</p>'
+        : '') +
+      '<h1 class="visual-heading">' +
+      formatCopyHtml(sec.heading || 'STATBOARD EDU') +
+      '</h1>' +
+      (sec.body
+        ? '<p class="visual-body">' + formatCopyHtml(sec.body) + '</p>'
+        : '') +
+      (subNotice
+        ? '<p class="hero-sub-notice">' + formatCopyHtml(subNotice) + '</p>'
+        : '') +
+      '<div class="hero-actions">' +
+      (sec.ctaLabel
+        ? '<a class="ghost-btn" href="' +
+          escapeHtml(sanitizeHref(sec.ctaHref || '#quote')) +
+          '"><span>' +
+          escapeHtml(sec.ctaLabel) +
+          '</span></a>'
+        : '') +
+      (sec.secondaryCtaLabel
+        ? '<a class="hero-sub-link" href="' +
+          escapeHtml(sanitizeHref(sec.secondaryCtaHref || '#lineup')) +
+          '">' +
+          escapeHtml(sec.secondaryCtaLabel) +
+          '</a>'
+        : '') +
+      '</div>' +
+      '</div>' +
+      '<div class="hero-meta-right">' +
+      (sec.imageCaption
+        ? '<p class="media-caption">' + escapeHtml(sec.imageCaption) + '</p>'
+        : '') +
+      '<a href="#comparison" class="scroll-cue" aria-label="次のセクションへスクロール">' +
+      '<span class="scroll-cue-label">SCROLL</span>' +
+      '<span class="scroll-cue-line" aria-hidden="true"></span>' +
+      '</a>' +
+      '</div>' +
+      '</div>' +
+      '</section>';
+  }
+
+  function renderComparison(comp) {
+    var el = document.getElementById('comparison');
+    if (!el || !comp) return;
+
+    var cols = Array.isArray(comp.columns) ? comp.columns : [];
+    var rows = Array.isArray(comp.rows) ? comp.rows : [];
+
+    var headHtml = cols
+      .map(function (c) {
+        return '<th scope="col">' + formatCopyHtml(c) + '</th>';
+      })
+      .join('');
+
+    var bodyHtml = rows
+      .map(function (r) {
+        return (
+          '<tr>' +
+          '<th scope="row">' +
+          formatCopyHtml(r.label) +
+          '</th>' +
+          '<td>' +
+          formatCopyHtml(r.benchtop) +
+          '</td>' +
+          '<td>' +
+          formatCopyHtml(r.simpleUsb) +
+          '</td>' +
+          '<td class="col-highlight">' +
+          formatCopyHtml(r.statboard) +
+          '</td>' +
+          '</tr>'
+        );
+      })
+      .join('');
+
+    el.innerHTML =
+      '<div class="data-inner">' +
+      '<div class="data-header">' +
+      (comp.eyebrow
+        ? '<p class="eyebrow">' + escapeHtml(comp.eyebrow) + '</p>'
+        : '') +
+      '<h2 class="data-heading" id="comparison-heading">' +
+      escapeHtml(comp.heading || 'BENCHMARK') +
+      '</h2>' +
+      (comp.lead
+        ? '<p class="data-lead">' + formatCopyHtml(comp.lead) + '</p>'
+        : '') +
+      '</div>' +
+      '<div class="table-scroll">' +
+      '<table class="compare-table">' +
+      '<thead><tr>' +
+      headHtml +
+      '</tr></thead>' +
+      '<tbody>' +
+      bodyHtml +
+      '</tbody>' +
+      '</table>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function buildEditorialBandHtml(sec) {
+    var imgSrc = sanitizeImageSrc(sec.image);
+    return (
+      '<div class="editorial-band"' +
+      (sec.id ? ' id="' + escapeHtml(sec.id) + '"' : '') +
+      '>' +
+      '<div class="editorial-copy">' +
+      (sec.eyebrow
+        ? '<p class="eyebrow">' + escapeHtml(sec.eyebrow) + '</p>'
+        : '') +
+      '<h3 class="editorial-title">' +
+      formatCopyHtml(sec.heading || '') +
+      '</h3>' +
+      (sec.body
+        ? '<p class="editorial-text">' + formatCopyHtml(sec.body) + '</p>'
+        : '') +
+      (sec.ctaLabel
+        ? '<a class="ghost-btn ghost-btn--compact" href="' +
+          escapeHtml(sanitizeHref(sec.ctaHref || '#specs')) +
+          '"><span>' +
+          escapeHtml(sec.ctaLabel) +
+          '</span></a>'
+        : '') +
+      '</div>' +
+      '<figure class="editorial-figure">' +
+      (imgSrc
+        ? '<img class="editorial-img" src="' +
+          escapeHtml(imgSrc) +
+          '" alt="' +
+          escapeHtml(sec.imageAlt || sec.heading || '') +
+          '" loading="lazy">'
+        : '') +
+      (sec.imageCaption
+        ? '<figcaption>' + escapeHtml(sec.imageCaption) + '</figcaption>'
+        : '') +
+      '</figure>' +
+      '</div>'
+    );
+  }
+
+  /* Crisp 1px Monochrome Inline SVG-1: System Circuit Block Diagram (Parallel 5V Power Rails) */
+  function buildSvgBlockDiagram() {
+    return (
+      '<svg class="diagram-svg" viewBox="0 0 960 336" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StatBoard Edu Rev. 4.1 システム回路ブロック図">' +
+      '<rect x="0" y="0" width="960" height="336" fill="#000000"/>' +
+      /* Power Rail Band: Parallel split from USB-C 5V IN */
+      '<text x="16" y="20" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">POWER ARCHITECTURE (USB 5V PARALLEL SPLIT / NON-ISOLATED GND)</text>' +
+      '<rect x="16" y="46" width="154" height="70" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="26" y="68" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="12" font-weight="600">USB-C 5V IN</text>' +
+      '<text x="26" y="86" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10">突入制限 ≤ 9.7 µF</text>' +
+      '<text x="26" y="102" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">+5V_VBUS / USBLC6</text>' +
+      /* Parallel 5V Bus Junction */
+      '<line x1="170" y1="81" x2="206" y2="81" stroke="#FFFFFF" stroke-width="1.5"/>' +
+      '<rect x="203" y="78" width="6" height="6" fill="#FFFFFF"/>' +
+      '<text x="174" y="73" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="9">5V</text>' +
+      /* Upper Parallel Branch -> TPS65130 */
+      '<polyline points="206,81 206,55 244,55" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="244,55 237,51 237,59" fill="#FFFFFF"/>' +
+      '<rect x="244" y="30" width="388" height="50" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="256" y="49" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11.5" font-weight="600">TI TPS65130RGER (VIN 5V → 1.38 MHz FIXED PWM)</text>' +
+      '<text x="256" y="67" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10">+13.34 V / -10.06 V ＋ 無共振 π 型 LC フィルタ (&lt;0.05 mVpp)</text>' +
+      '<line x1="632" y1="55" x2="662" y2="55" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="662,55 655,51 655,59" fill="#FFFFFF"/>' +
+      '<rect x="662" y="30" width="282" height="50" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<text x="674" y="49" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11" font-weight="600">+13.34 V / -10.06 V RAIL</text>' +
+      '<text x="674" y="67" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10">V_CM (+1.65 V) 中心対称 → TL072HIDR 給電</text>' +
+      /* Lower Parallel Branch -> Dual LP5907 */
+      '<polyline points="206,81 206,113 244,113" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="244,113 237,109 237,117" fill="#FFFFFF"/>' +
+      '<rect x="244" y="88" width="388" height="50" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="256" y="107" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11.5" font-weight="600">DUAL LP5907 LDO (VIN 5V → +3.3V_DIG / +3.3V_ANA)</text>' +
+      '<text x="256" y="125" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10">10 µVrms 分離給電 ＋ TL431 3.67 V 過電圧クランプ</text>' +
+      '<line x1="632" y1="113" x2="662" y2="113" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="662,113 655,109 655,117" fill="#FFFFFF"/>' +
+      '<rect x="662" y="88" width="282" height="50" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<text x="674" y="107" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11" font-weight="600">+3.3V_DIG / +3.3V_ANA RAIL</text>' +
+      '<text x="674" y="125" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10">MCU・I2C (+3.3V_DIG) / DAC・TIA・ADC (+3.3V_ANA)</text>' +
+      /* Divider */
+      '<line x1="16" y1="154" x2="944" y2="154" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>' +
+      '<text x="16" y="174" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">POTENTIOSTAT CONTROL &amp; 4-RANGE KELVIN TIA SIGNAL PATH</text>' +
+      /* Row 2 Signal Chain */
+      '<rect x="16" y="188" width="144" height="82" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="26" y="210" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="12" font-weight="600">RP2040 + 2MB</text>' +
+      '<text x="26" y="228" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="10">WebSerial 115200</text>' +
+      '<text x="26" y="244" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="10">50/60 Hz 自動 PLC</text>' +
+      '<text x="26" y="260" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">MCP4725 12-bit DAC</text>' +
+      '<line x1="160" y1="229" x2="192" y2="229" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="192,229 185,225 185,233" fill="#FFFFFF"/>' +
+      '<rect x="192" y="188" width="174" height="82" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="202" y="210" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="12" font-weight="600">TL072HIDR (±20V)</text>' +
+      '<text x="202" y="228" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10">CE 純積分制御 / RE 1 pA</text>' +
+      '<text x="202" y="244" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">V_RE_DIV 1/2 SCALE</text>' +
+      '<text x="202" y="260" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">E = ±2.50 V (LUT ±2mV)</text>' +
+      '<line x1="366" y1="229" x2="398" y2="229" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="398,229 391,225 391,233" fill="#FFFFFF"/>' +
+      '<rect x="398" y="188" width="166" height="82" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="408" y="210" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="12" font-weight="600">PROTECTION &amp; CELL</text>' +
+      '<text x="408" y="228" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="10">TLP172AM 60V OPEN</text>' +
+      '<text x="408" y="244" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">470Ω 2S2P + BAV199</text>' +
+      '<text x="408" y="260" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10">J2: CE / RE / WE / SHLD</text>' +
+      '<line x1="564" y1="229" x2="596" y2="229" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="596,229 589,225 589,233" fill="#FFFFFF"/>' +
+      '<rect x="596" y="188" width="174" height="82" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="606" y="210" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="12" font-weight="600">4-RANGE KELVIN TIA</text>' +
+      '<text x="606" y="228" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="10">TLV9064 + TMUX1209</text>' +
+      '<text x="606" y="244" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">100Ω / 1k / 10k / 100k</text>' +
+      '<text x="606" y="260" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">±10mA → ±10µA + V_GUARD</text>' +
+      '<line x1="770" y1="229" x2="802" y2="229" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="802,229 795,225 795,233" fill="#FFFFFF"/>' +
+      '<rect x="802" y="188" width="142" height="82" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="812" y="210" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="12" font-weight="600">ADS1115 ADC</text>' +
+      '<text x="812" y="228" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="10">16-bit DIFF ΔΣ</text>' +
+      '<text x="812" y="244" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">330Ω + 4.7nF AAF</text>' +
+      '<text x="812" y="260" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">I2C TO RP2040</text>' +
+      /* Feedback line back to RP2040 */
+      '<polyline points="873,270 873,304 88,304 88,270" stroke="#A8A8A8" stroke-width="1" stroke-dasharray="4 3"/>' +
+      '<polygon points="88,270 84,277 92,277" fill="#A8A8A8"/>' +
+      '<text x="348" y="322" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10" letter-spacing="1">I2C READOUT (V_TIA / V_RE_DIV / V_DAC / V_CM) → REAL-TIME STREAM</text>' +
+      '</svg>'
+    );
+  }
+
+  /* Crisp 1px Monochrome Inline SVG-2: Terminal, LED, Switch & Electrode Map (Matched to Rev. 4.1 Top Layout) */
+  function buildSvgTerminalMap() {
+    return (
+      '<svg class="diagram-svg" viewBox="0 0 960 316" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StatBoard Edu 端子・LED・ボタン配列および電極接続マップ">' +
+      '<rect x="0" y="0" width="960" height="316" fill="#000000"/>' +
+      /* Left: PCB Physical Map 76.0 x 50.0 mm */
+      '<text x="16" y="22" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">BOARD INTERFACE MAP (76.0 × 50.0 mm / 4 × M3 HOLES)</text>' +
+      '<rect x="36" y="42" width="414" height="236" stroke="#FFFFFF" stroke-width="1.5"/>' +
+      /* M3 corner mounting holes */
+      '<rect x="44" y="50" width="10" height="10" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<rect x="432" y="50" width="10" height="10" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<rect x="44" y="260" width="10" height="10" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<rect x="432" y="260" width="10" height="10" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<text x="60" y="269" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="9">M3 φ3.2 mm ×4</text>' +
+      /* Top-left: LEDs */
+      '<rect x="62" y="54" width="90" height="40" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<text x="69" y="71" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="9.5">LED: PWR(白)</text>' +
+      '<text x="69" y="86" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="9.5">LED: STAT(赤)</text>' +
+      /* Top-center: BOOT(FW) / RST */
+      '<rect x="160" y="54" width="84" height="36" stroke="#A8A8A8" stroke-width="1"/>' +
+      '<text x="167" y="70" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="9.5" font-weight="600">BOOT(FW)</text>' +
+      '<text x="167" y="84" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="9.5">/ RST SW</text>' +
+      /* Top-right: J3 DUMMY 0.1% (White x3) with exact left-to-right color pinout */
+      '<rect x="252" y="54" width="174" height="62" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="260" y="70" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10" font-weight="600">J3 DUMMY 0.1% (白×3)</text>' +
+      '<text x="260" y="88" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="9.5">CE:BK — 10kΩ — RE:BU — 1kΩ — WE:R</text>' +
+      '<text x="260" y="106" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="9">7.62 mm TEST-1(W) / 上辺右配置</text>' +
+      /* Left-center: J1 USB-C */
+      '<rect x="20" y="134" width="34" height="54" fill="#000000" stroke="#FFFFFF" stroke-width="1.5"/>' +
+      '<text x="62" y="156" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11" font-weight="600">J1 USB-C</text>' +
+      '<text x="62" y="172" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">5V / WebSerial</text>' +
+      /* Center-bottom PCB core summary */
+      '<text x="158" y="168" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">RP2040 / TPS65130</text>' +
+      '<text x="158" y="184" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">TL072H / 4-RANGE TIA</text>' +
+      '<text x="158" y="200" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">ADS1115 / TLP172AM</text>' +
+      /* Right edge vertical: J2 CELL 4P */
+      '<rect x="340" y="124" width="96" height="128" stroke="#FFFFFF" stroke-width="1.5"/>' +
+      '<text x="348" y="140" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10" font-weight="600">J2 CELL 4P</text>' +
+      '<line x1="340" y1="147" x2="436" y2="147" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1"/>' +
+      '<text x="348" y="166" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="10.5">1: CE [黒]</text>' +
+      '<text x="348" y="190" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="10.5">2: RE [青]</text>' +
+      '<text x="348" y="214" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="10.5">3: WE [赤]</text>' +
+      '<text x="348" y="238" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10.5">4: SHLD [緑]</text>' +
+      /* Connection Lines to Right Panels */
+      '<line x1="450" y1="168" x2="496" y2="96" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<line x1="450" y1="210" x2="496" y2="220" stroke="#FFFFFF" stroke-width="1"/>' +
+      /* Right Top: 3-Core Shielded Lead to Standard Electrodes */
+      '<text x="496" y="22" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">ELECTRODE COMPATIBILITY</text>' +
+      '<rect x="496" y="42" width="448" height="108" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="510" y="64" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="600">A. 汎用三電極セル接続（付属 3 芯シールドリード線 30 cm）</text>' +
+      '<text x="510" y="86" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="11">・BAS / 北斗電工 / ALS 等の市販 φ3 mm 作用極・白金線対極・Ag/AgCl 参照極へ直結</text>' +
+      '<text x="510" y="106" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">・色分けミニワニ口 / IC クリップ（黒:CE / 青:RE / 赤:WE / 緑:シールド GND）</text>' +
+      '<text x="510" y="126" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">・高抵抗な塩橋・ガラスフリット H 型セル（Rs ≤ 1 kΩ）にも対応</text>' +
+      /* Right Bottom: StatClip-SPE 2.54mm */
+      '<rect x="496" y="170" width="448" height="108" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="510" y="192" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="600">B. スクリーン印刷電極接続（StatClip-SPE アダプタ）</text>' +
+      '<text x="510" y="214" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="11">・標準 2.54 mm ピッチ 3 電極 SPE（DropSens / バイオデバイステクノロジー等）</text>' +
+      '<text x="510" y="234" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11">PIN PITCH 2.54 mm:  [ WE ] —— [ RE ] —— [ CE ]   (50 µL DROPLET)</text>' +
+      '<text x="510" y="254" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">※ PET 基材 SPE および本体防湿コートは有機溶媒不可（水系緩衝液専用）</text>' +
+      '</svg>'
+    );
+  }
+
+  /* Crisp 1px Monochrome Inline SVG-3: Built-in 0.1% Dummy Cell Flow & Symmetric Compliance Curve */
+  function buildSvgSelfCheckAndCompliance() {
+    return (
+      '<svg class="diagram-svg" viewBox="0 0 960 310" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="内蔵 0.1% ダミーセル自己点検フローおよび対称コンプライアンス特性グラフ">' +
+      '<rect x="0" y="0" width="960" height="310" fill="#000000"/>' +
+      /* Left: 3-Step Self-Check Flow */
+      '<text x="16" y="22" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">BUILT-IN 0.1% DUMMY CELL SELF-CHECK (NO REAGENTS)</text>' +
+      '<rect x="16" y="38" width="424" height="72" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="28" y="58" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11.5" font-weight="600">STEP 1 — J2 (CELL) TO J3 (上辺右 白×3 端子)</text>' +
+      '<text x="28" y="77" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10.5">試薬不要。付属リード線で J2 と J3 の 3 ピンを色対応で直結：</text>' +
+      '<text x="28" y="96" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10">J3 左=CE:BK(黒) — 10kΩ — 中=RE:BU(青) — 1kΩ — 右=WE:R(赤)</text>' +
+      '<line x1="228" y1="110" x2="228" y2="128" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="228,128 224,121 232,121" fill="#FFFFFF"/>' +
+      '<rect x="16" y="128" width="424" height="64" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<text x="28" y="150" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11.5" font-weight="600">STEP 2 — LINEAR SWEEP (±1.00 V / R1 &amp; R2)</text>' +
+      '<text x="28" y="172" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10.5">1.00 kΩ で ±1.00 mA、10.0 kΩ で ±100 µA の直線応答を自動計測。</text>' +
+      '<line x1="228" y1="192" x2="228" y2="210" stroke="#FFFFFF" stroke-width="1"/>' +
+      '<polygon points="228,210 224,203 232,203" fill="#FFFFFF"/>' +
+      '<rect x="16" y="210" width="424" height="74" stroke="#FFFFFF" stroke-width="1.5"/>' +
+      '<text x="28" y="232" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11.5" font-weight="600">STEP 3 — PASS CRITERIA: WITHIN ±1.0% OF OHM LAW</text>' +
+      '<text x="28" y="252" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10.5">傾き誤差 ±1.0% 以内（設計目標 ±0.5%）・ヒステリシスゼロを確認。</text>' +
+      '<text x="28" y="270" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="10">受入検収・授業前 3 分の動作確認および故障切り分けに活用可能。</text>' +
+      /* Right: Symmetric Compliance Plot */
+      '<text x="480" y="22" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">SYMMETRIC COMPLIANCE VS CELL CURRENT (USB 4.4–5.5 V)</text>' +
+      /* Plot Area: x=536..920 (width 384 -> 0..10mA = 38.4px/mA), y=44..264 (mid y=154 = 0V, 12V = 100px -> 8.33px/V) */
+      '<rect x="536" y="44" width="384" height="220" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1"/>' +
+      /* 0V axis */
+      '<line x1="536" y1="154" x2="920" y2="154" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1"/>' +
+      /* Grid lines +10V, +5V, -5V, -10V */
+      '<line x1="536" y1="71" x2="920" y2="71" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1"/>' +
+      '<line x1="536" y1="112" x2="920" y2="112" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1"/>' +
+      '<line x1="536" y1="196" x2="920" y2="196" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1"/>' +
+      '<line x1="536" y1="237" x2="920" y2="237" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1"/>' +
+      /* Y-axis labels */
+      '<text x="488" y="75" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">+10 V</text>' +
+      '<text x="494" y="116" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">+5 V</text>' +
+      '<text x="502" y="158" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10">0 V</text>' +
+      '<text x="494" y="200" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">-5 V</text>' +
+      '<text x="488" y="241" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">-10 V</text>' +
+      /* Typical 5V USB board limit (±1.5V -> y=141.5 / 166.5) */
+      '<line x1="536" y1="141" x2="920" y2="141" stroke="#A8A8A8" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<line x1="536" y1="167" x2="920" y2="167" stroke="#A8A8A8" stroke-width="1" stroke-dasharray="3 3"/>' +
+      '<text x="690" y="149" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="9">一般 5V 簡易基板 (±1.5 V)</text>' +
+      /* StatBoard Edu Positive Compliance: (0,+11.4)->(536,59), (1,+10.9)->(574,63), (5,+8.6)->(728,82), (10,+6.0)->(920,104) */
+      '<polyline points="536,59 574,63 728,82 920,104" stroke="#FFFFFF" stroke-width="2"/>' +
+      '<rect x="533" y="56" width="6" height="6" fill="#FFFFFF"/>' +
+      '<rect x="571" y="60" width="6" height="6" fill="#FFFFFF"/>' +
+      '<rect x="725" y="79" width="6" height="6" fill="#FFFFFF"/>' +
+      '<rect x="917" y="101" width="6" height="6" fill="#FFFFFF"/>' +
+      '<text x="546" y="54" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10" font-weight="600">+11.4 V</text>' +
+      '<text x="726" y="74" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10">+8.6 V</text>' +
+      '<text x="868" y="96" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10" font-weight="600">+6.0 V</text>' +
+      /* StatBoard Edu Negative Compliance: (0,-11.4)->(536,249), (1,-10.9)->(574,245), (5,-8.6)->(728,226), (10,-6.0)->(920,204) */
+      '<polyline points="536,249 574,245 728,226 920,204" stroke="#FFFFFF" stroke-width="2"/>' +
+      '<rect x="533" y="246" width="6" height="6" fill="#FFFFFF"/>' +
+      '<rect x="571" y="242" width="6" height="6" fill="#FFFFFF"/>' +
+      '<rect x="725" y="223" width="6" height="6" fill="#FFFFFF"/>' +
+      '<rect x="917" y="201" width="6" height="6" fill="#FFFFFF"/>' +
+      '<text x="546" y="260" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10" font-weight="600">-11.4 V</text>' +
+      '<text x="726" y="241" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10">-8.6 V</text>' +
+      '<text x="868" y="220" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10" font-weight="600">-6.0 V</text>' +
+      /* X-axis ticks */
+      '<text x="530" y="282" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">0 mA</text>' +
+      '<text x="716" y="282" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">5.0 mA</text>' +
+      '<text x="884" y="282" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="10">10.0 mA</text>' +
+      '</svg>'
+    );
+  }
+
+  function renderHardware(hw, sections) {
+    var el = document.getElementById('hardware');
+    if (!el) return;
+    var details = hw || {};
+    var hwSections = findSectionsByPlacement(sections, 'hardware');
+
+    var mediaHtml = hwSections.map(buildEditorialBandHtml).join('');
+
+    el.innerHTML =
+      '<div class="data-inner">' +
+      '<div class="data-header">' +
+      (details.eyebrow
+        ? '<p class="eyebrow">' + escapeHtml(details.eyebrow) + '</p>'
+        : '') +
+      '<h2 class="data-heading" id="hardware-heading">' +
+      escapeHtml(details.heading || 'HARDWARE ARCHITECTURE') +
+      '</h2>' +
+      (details.lead
+        ? '<p class="data-lead">' + formatCopyHtml(details.lead) + '</p>'
+        : '') +
+      '</div>' +
+      mediaHtml +
+      '<div class="diagrams-wrap" id="hardware-diagrams">' +
+      '<div class="diagram-block">' +
+      '<h3 class="subtable-title">' +
+      escapeHtml(
+        details.blockDiagramTitle ||
+          'FIG. 01 — システム回路ブロック図（SB-EDU-20 REV. 4.1）'
+      ) +
+      '</h3>' +
+      '<div class="diagram-svg-frame">' +
+      buildSvgBlockDiagram() +
+      '</div>' +
+      '<p class="diagram-note">電源部（左下）と WE 微小電流ノード（右端）を 4 層基板上で分離配置。USB 5 V 単一給電から対称両電源を生成し、CE-WE 短絡時も絶対最大定格内（23.6 mA）へ抑制する。</p>' +
+      '</div>' +
+      '<div class="diagram-block">' +
+      '<h3 class="subtable-title">' +
+      escapeHtml(
+        details.terminalMapTitle ||
+          'FIG. 02 — 端子・LED・ボタン配列 ＆ 電極接続互換マップ'
+      ) +
+      '</h3>' +
+      '<div class="diagram-svg-frame">' +
+      buildSvgTerminalMap() +
+      '</div>' +
+      '<p class="diagram-note">J2（4 色チェック端子）へ汎用ミニワニ口／IC クリップを直結可能。既存研究室の φ3 mm 電極・Ag/AgCl 参照極と、2.54 mm ピッチ市販 SPE の双方に対応する。</p>' +
+      '</div>' +
+      '<div class="diagram-block">' +
+      '<h3 class="subtable-title">' +
+      escapeHtml(
+        details.selfCheckTitle ||
+          'FIG. 03 — 内蔵 0.1% ダミーセル自己点検フロー ＆ 対称コンプライアンス特性'
+      ) +
+      '</h3>' +
+      '<div class="diagram-svg-frame">' +
+      buildSvgSelfCheckAndCompliance() +
+      '</div>' +
+      '<p class="diagram-note">TI TPS65130 の完全安定化出力により、USB ハブ下流の 4.40 V 低下時でも 10 mA 負荷で正負対称 ±6.0 V のコンプライアンスを維持する。</p>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderSimpleTableRows(rows) {
+    var list = Array.isArray(rows) ? rows : [];
+    return list
+      .map(function (row) {
+        return (
+          '<tr>' +
+          '<th scope="row">' +
+          formatCopyHtml(row.label) +
+          '</th>' +
+          '<td><div class="cell-measure">' +
+          formatCopyHtml(row.value) +
+          '</div></td>' +
+          '</tr>'
+        );
+      })
+      .join('');
+  }
+
+  function renderSoftware(sw, sections) {
+    var el = document.getElementById('software');
+    if (!el || !sw) return;
+
+    var swSections = findSectionsByPlacement(sections, 'software');
+    var mediaHtml = swSections.map(buildEditorialBandHtml).join('');
+
+    el.innerHTML =
+      '<div class="data-inner">' +
+      '<div class="data-header">' +
+      (sw.eyebrow
+        ? '<p class="eyebrow">' + escapeHtml(sw.eyebrow) + '</p>'
+        : '') +
+      '<h2 class="data-heading" id="software-heading">' +
+      escapeHtml(sw.heading || 'SOFTWARE & CURRICULUM') +
+      '</h2>' +
+      (sw.lead
+        ? '<p class="data-lead">' + formatCopyHtml(sw.lead) + '</p>'
+        : '') +
+      '</div>' +
+      mediaHtml +
+      '<div class="sub-block" id="software-details">' +
+      '<h3 class="subtable-title">' +
+      escapeHtml(sw.itRequirementsTitle || 'PC・IT セキュリティ要件') +
+      '</h3>' +
+      '<table class="data-table"><tbody>' +
+      renderSimpleTableRows(sw.itRows) +
+      '</tbody></table>' +
+      '</div>' +
+      '<div class="sub-block">' +
+      '<h3 class="subtable-title">' +
+      escapeHtml(sw.syllabusTitle || '付属 4 テーマ実習シラバス') +
+      '</h3>' +
+      '<table class="data-table"><tbody>' +
+      renderSimpleTableRows(sw.syllabusRows) +
+      '</tbody></table>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function renderEngineeringStory(story) {
+    var el = document.getElementById('engineering-note');
+    if (!el || !story) return;
+
+    el.innerHTML =
+      '<div class="data-inner">' +
+      '<div class="data-header">' +
+      (story.eyebrow
+        ? '<p class="eyebrow">' + escapeHtml(story.eyebrow) + '</p>'
+        : '') +
+      '<h2 class="data-heading" id="engineering-note-heading">' +
+      escapeHtml(story.heading || 'DESIGN NOTE') +
+      '</h2>' +
+      (story.lead
+        ? '<p class="data-lead">' + formatCopyHtml(story.lead) + '</p>'
+        : '') +
+      '</div>' +
+      '<table class="data-table"><tbody>' +
+      renderSimpleTableRows(story.rows) +
+      '</tbody></table>' +
+      '</div>';
   }
 
   function renderSpecs(specs) {
@@ -207,15 +750,38 @@
         return (
           '<tr>' +
           '<th scope="row">' +
-          escapeHtml(row.label) +
+          formatCopyHtml(row.label) +
           '</th>' +
           '<td>' +
           '<span class="cell-primary">' +
-          escapeHtml(row.value) +
+          formatCopyHtml(row.value) +
           '</span>' +
           (row.note
-            ? '<span class="cell-note">' + escapeHtml(row.note) + '</span>'
+            ? '<span class="cell-note">' + formatCopyHtml(row.note) + '</span>'
             : '') +
+          '</td>' +
+          '</tr>'
+        );
+      })
+      .join('');
+
+    var caps = Array.isArray(specs.capabilities) ? specs.capabilities : [];
+    var capsHtml = caps
+      .map(function (c) {
+        return (
+          '<tr>' +
+          '<th scope="row">' +
+          formatCopyHtml(c.label) +
+          '</th>' +
+          '<td>' +
+          '<div class="cap-pair">' +
+          '<div class="cap-can"><span class="cap-tag">CAN DO / 対応</span>' +
+          formatCopyHtml(c.canDo) +
+          '</div>' +
+          '<div class="cap-cannot"><span class="cap-tag">LIMITATION / 非対応・制約</span>' +
+          formatCopyHtml(c.cannotDo) +
+          '</div>' +
+          '</div>' +
           '</td>' +
           '</tr>'
         );
@@ -224,6 +790,7 @@
 
     el.innerHTML =
       '<div class="data-inner">' +
+      '<div class="data-header-row">' +
       '<div class="data-header">' +
       (specs.eyebrow
         ? '<p class="eyebrow">' + escapeHtml(specs.eyebrow) + '</p>'
@@ -232,15 +799,37 @@
       escapeHtml(specs.heading || 'SPECIFICATIONS') +
       '</h2>' +
       (specs.lead
-        ? '<p class="data-lead">' + escapeHtml(specs.lead) + '</p>'
+        ? '<p class="data-lead">' + formatCopyHtml(specs.lead) + '</p>'
+        : '') +
+      (specs.phaseNote
+        ? '<p class="phase-banner">' + formatCopyHtml(specs.phaseNote) + '</p>'
         : '') +
       '</div>' +
-      '<table class="data-table">' +
-      '<tbody>' +
+      '<button type="button" class="ghost-btn ghost-btn--compact" id="print-summary-btn"><span>' +
+      escapeHtml(
+        specs.printSummaryLabel || 'A4 稟議用 製品概要シートを印刷 / PDF 保存'
+      ) +
+      '</span></button>' +
+      '</div>' +
+      '<table class="data-table"><tbody>' +
       rowsHtml +
-      '</tbody>' +
-      '</table>' +
+      '</tbody></table>' +
+      (caps.length
+        ? '<div class="sub-block">' +
+          '<h3 class="subtable-title">' +
+          escapeHtml(specs.capabilityTitle || 'できること ／ できないこと') +
+          '</h3>' +
+          '<table class="data-table"><tbody>' +
+          capsHtml +
+          '</tbody></table>' +
+          '</div>'
+        : '') +
       '</div>';
+
+    var printBtn = document.getElementById('print-summary-btn');
+    if (printBtn) {
+      printBtn.addEventListener('click', printApprovalSummary);
+    }
   }
 
   function renderLineup(lineup, taxRate) {
@@ -261,16 +850,18 @@
         return (
           '<tr>' +
           '<th scope="row">' +
+          (item.recommended
+            ? '<span class="lineup-rec-tag">RECOMMENDED / 1台目推奨</span>'
+            : '') +
           '<span class="lineup-model-name">' +
           escapeHtml(item.name) +
           '</span>' +
           '<span class="lineup-sku">' +
           escapeHtml(item.sku) +
-          (item.recommended ? ' / STANDARD' : '') +
           '</span>' +
           (item.channelNote
             ? '<span class="lineup-channel">' +
-              escapeHtml(item.channelNote) +
+              formatCopyHtml(item.channelNote) +
               '</span>'
             : '') +
           '</th>' +
@@ -286,7 +877,7 @@
           '）</span>' +
           '</div>' +
           '<span class="cell-primary">' +
-          escapeHtml(item.description) +
+          formatCopyHtml(item.description) +
           '</span>' +
           (item.leadTime
             ? '<span class="lineup-leadtime">納期目安：' +
@@ -296,7 +887,7 @@
           '<div class="lineup-action-wrap">' +
           '<a href="#quote" class="lineup-select-link" data-select-sku="' +
           escapeHtml(item.sku) +
-          '">ADD TO QUOTE</a>' +
+          '">見積フォームへ追加</a>' +
           '</div>' +
           '</td>' +
           '</tr>'
@@ -314,14 +905,45 @@
       escapeHtml(lineup.heading || 'LINEUP') +
       '</h2>' +
       (lineup.lead
-        ? '<p class="data-lead">' + escapeHtml(lineup.lead) + '</p>'
+        ? '<p class="data-lead">' + formatCopyHtml(lineup.lead) + '</p>'
         : '') +
       '</div>' +
-      '<table class="data-table">' +
-      '<tbody>' +
+      (Array.isArray(lineup.guideRows) && lineup.guideRows.length
+        ? '<div class="sub-block">' +
+          '<h3 class="subtable-title">' +
+          escapeHtml(lineup.guideTitle || 'Core vs Kit の選び方') +
+          '</h3>' +
+          '<table class="data-table"><tbody>' +
+          renderSimpleTableRows(lineup.guideRows) +
+          '</tbody></table>' +
+          '</div>'
+        : '') +
+      '<div class="sub-block">' +
+      '<h3 class="subtable-title">MODELS &amp; PACKS / 製品ラインナップ（税込総額表示）</h3>' +
+      '<table class="data-table"><tbody>' +
       rowsHtml +
-      '</tbody>' +
-      '</table>' +
+      '</tbody></table>' +
+      '</div>' +
+      (Array.isArray(lineup.purchaseFlowRows) && lineup.purchaseFlowRows.length
+        ? '<div class="sub-block">' +
+          '<h3 class="subtable-title">' +
+          escapeHtml(lineup.purchaseFlowTitle || '購入ルートと導入フロー') +
+          '</h3>' +
+          '<table class="data-table"><tbody>' +
+          renderSimpleTableRows(lineup.purchaseFlowRows) +
+          '</tbody></table>' +
+          '</div>'
+        : '') +
+      (Array.isArray(lineup.warrantyRows) && lineup.warrantyRows.length
+        ? '<div class="sub-block">' +
+          '<h3 class="subtable-title">' +
+          escapeHtml(lineup.warrantyTitle || '保証・修理・保守部品') +
+          '</h3>' +
+          '<table class="data-table"><tbody>' +
+          renderSimpleTableRows(lineup.warrantyRows) +
+          '</tbody></table>' +
+          '</div>'
+        : '') +
       '</div>';
 
     var selectLinks = el.querySelectorAll('[data-select-sku]');
@@ -361,29 +983,13 @@
 
   function renderLegalSubtable(block) {
     if (!block) return '';
-    var rows = Array.isArray(block.rows) ? block.rows : [];
-    var rowsHtml = rows
-      .map(function (row) {
-        return (
-          '<tr>' +
-          '<th scope="row">' +
-          escapeHtml(row.label) +
-          '</th>' +
-          '<td>' +
-          escapeHtml(row.value) +
-          '</td>' +
-          '</tr>'
-        );
-      })
-      .join('');
-
     return (
-      '<div class="legal-block">' +
+      '<div class="sub-block">' +
       '<h3 class="subtable-title">' +
       escapeHtml(block.title || '') +
       '</h3>' +
       '<table class="data-table"><tbody>' +
-      rowsHtml +
+      renderSimpleTableRows(block.rows) +
       '</tbody></table>' +
       '</div>'
     );
@@ -409,7 +1015,7 @@
       escapeHtml(docs.heading || 'DOCUMENTATION & DISCLOSURES') +
       '</h2>' +
       (docs.lead
-        ? '<p class="data-lead">' + escapeHtml(docs.lead) + '</p>'
+        ? '<p class="data-lead">' + formatCopyHtml(docs.lead) + '</p>'
         : '') +
       '</div>' +
       blocksHtml +
@@ -443,10 +1049,151 @@
       linksHtml +
       '</nav>' +
       '</div>' +
+      '<div class="footer-meta-lines">' +
+      (footer.domesticOnlyNote
+        ? '<p class="footer-domestic">' +
+          escapeHtml(footer.domesticOnlyNote) +
+          '</p>'
+        : '') +
       (footer.originNote
         ? '<p class="footer-origin">' + escapeHtml(footer.originNote) + '</p>'
         : '') +
+      '</div>' +
       '</div>';
+  }
+
+  /* A4 White-Paper Approval Summary Print Sheet */
+  function buildApprovalSummaryHtml(content) {
+    var meta = (content && content.meta) || {};
+    var specs = (content && content.specs) || {};
+    var lineup = (content && content.lineup) || {};
+    var region = (content && content.regionPolicy) || {};
+
+    var today = new Date();
+    var dateStr =
+      today.getFullYear() +
+      '年' +
+      (today.getMonth() + 1) +
+      '月' +
+      today.getDate() +
+      '日';
+
+    var specRows = (Array.isArray(specs.rows) ? specs.rows : [])
+      .map(function (r) {
+        return (
+          '<tr><th>' +
+          escapeHtml(r.label) +
+          '</th><td>' +
+          escapeHtml(r.value) +
+          (r.note ? '（' + escapeHtml(r.note) + '）' : '') +
+          '</td></tr>'
+        );
+      })
+      .join('');
+
+    var lineupRows = (Array.isArray(lineup.items) ? lineup.items : [])
+      .map(function (item) {
+        return (
+          '<tr><th>' +
+          escapeHtml(item.name) +
+          ' <span class="nw">(' +
+          escapeHtml(item.sku) +
+          ')</span></th><td>税込 ' +
+          escapeHtml(formatYen(item.priceInclTax)) +
+          ' 円（税抜 ' +
+          escapeHtml(formatYen(item.priceExclTax)) +
+          ' 円）— ' +
+          escapeHtml(item.shortDescription || item.description) +
+          '</td></tr>'
+        );
+      })
+      .join('');
+
+    return (
+      '<div class="sbs-page">' +
+      '<div class="sbs-head">' +
+      '<div>' +
+      '<h1 class="sbs-title">' +
+      escapeHtml(meta.modelName || 'StatBoard Edu') +
+      ' 製品概要・稟議参考シート</h1>' +
+      '<p class="sbs-sub">型番：' +
+      escapeHtml(meta.modelCode || 'SB-EDU-20') +
+      ' / ' +
+      escapeHtml(meta.revision || 'Rev. 4.1') +
+      ' — ' +
+      escapeHtml(
+        specs.phaseNote || 'Rev. 4.1 設計目標仕様（初号試作実測にて最終確定）'
+      ) +
+      '</p>' +
+      '</div>' +
+      '<div class="sbs-meta">作成日：' +
+      escapeHtml(dateStr) +
+      '<br>StatBoard Lab<br>' +
+      escapeHtml(meta.siteUrl || 'https://statboard-lab.github.io/docs/') +
+      '</div>' +
+      '</div>' +
+      '<div class="sbs-notice">' +
+      escapeHtml(
+        region.bannerTextJa ||
+          '日本国内限定販売（CE / UKCA / FCC 未取得のため国外発送・持ち出し・輸出不可）'
+      ) +
+      '</div>' +
+      '<h2 class="sbs-sec-title">1. 主要技術仕様</h2>' +
+      '<table class="sbs-table"><tbody>' +
+      specRows +
+      '</tbody></table>' +
+      '<h2 class="sbs-sec-title">2. ラインナップ・税込価格（公費・大学検収対応）</h2>' +
+      '<table class="sbs-table"><tbody>' +
+      lineupRows +
+      '</tbody></table>' +
+      '<div class="sbs-foot">' +
+      '原産国表示：PCB/SMT 中国（JLCPCB）／最終組立・防湿コート・校正 日本 ｜ 保証：1 年間無償保証・過失破損時有償基板交換目安 税込 9,900 円 ｜ 防滴アクリル上蓋キット（参考税込 1,980 円）有償オプション対応' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function printApprovalSummary() {
+    var root = document.getElementById('sb-summary-print-root');
+    if (!root || !currentContent) return;
+
+    root.innerHTML = buildApprovalSummaryHtml(currentContent);
+    document.body.classList.remove('sbq-print-mode');
+    document.body.classList.add('sb-summary-print-mode');
+
+    var cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      document.body.classList.remove('sb-summary-print-mode');
+      window.removeEventListener('afterprint', cleanup);
+    }
+
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    setTimeout(cleanup, 1200);
+  }
+
+  function updateActiveNavLink() {
+    var navLinks = document.querySelectorAll('#site-nav .nav-link');
+    if (!navLinks.length) return;
+
+    var scrollY = window.scrollY + 140;
+    var activeHref = navLinks[0].getAttribute('href');
+
+    for (var i = 0; i < navLinks.length; i++) {
+      var href = navLinks[i].getAttribute('href');
+      if (!href || href.indexOf('#') !== 0) continue;
+      var target = document.querySelector(href);
+      if (target && target.offsetTop <= scrollY) {
+        activeHref = href;
+      }
+    }
+
+    for (var j = 0; j < navLinks.length; j++) {
+      var isMatch = navLinks[j].getAttribute('href') === activeHref;
+      navLinks[j].classList.toggle('is-active', isMatch);
+    }
   }
 
   function renderSite(content) {
@@ -455,7 +1202,12 @@
 
     renderMeta(content.meta);
     renderNav(content.nav);
-    renderVisualSections(content.sections);
+    renderRegionNotice(content.regionPolicy);
+    renderHero(content.sections, content.regionPolicy);
+    renderComparison(content.comparison);
+    renderHardware(content.hardwareDetails, content.sections);
+    renderSoftware(content.softwareAndSyllabus, content.sections);
+    renderEngineeringStory(content.engineeringStory);
     renderSpecs(content.specs);
     renderLineup(
       content.lineup,
@@ -464,6 +1216,7 @@
     renderQuoteSection(content);
     renderDocsAndLegal(content.docsAndLegal);
     renderFooter(content.footer);
+    updateActiveNavLink();
   }
 
   function closeMobileMenu() {
@@ -477,24 +1230,28 @@
   }
 
   function bindChromeInteractions() {
-    if (headerBound) return;
-    headerBound = true;
+    if (chromeBound) return;
+    chromeBound = true;
 
     var header = document.getElementById('site-header');
     var toggle = document.getElementById('nav-toggle');
     var menu = document.getElementById('mobile-menu');
+    var noticeClose = document.getElementById('region-notice-close');
+    var noticeBar = document.getElementById('region-notice-bar');
 
-    function updateHeaderScroll() {
-      if (!header) return;
-      if (window.scrollY > 36) {
-        header.classList.add('is-scrolled');
-      } else {
-        header.classList.remove('is-scrolled');
+    function handleScroll() {
+      if (header) {
+        if (window.scrollY > 36) {
+          header.classList.add('is-scrolled');
+        } else {
+          header.classList.remove('is-scrolled');
+        }
       }
+      updateActiveNavLink();
     }
 
-    window.addEventListener('scroll', updateHeaderScroll, { passive: true });
-    updateHeaderScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
 
     if (toggle && menu) {
       toggle.addEventListener('click', function () {
@@ -506,6 +1263,16 @@
       });
     }
 
+    if (noticeClose && noticeBar) {
+      noticeClose.addEventListener('click', function () {
+        noticeDismissed = true;
+        noticeBar.hidden = true;
+        syncRegionNoticeOffset();
+      });
+    }
+
+    window.addEventListener('resize', syncRegionNoticeOffset, { passive: true });
+
     window.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         closeMobileMenu();
@@ -514,7 +1281,12 @@
   }
 
   window.addEventListener('message', function (e) {
-    if (e && e.data && e.data.type === 'STATBOARD_PREVIEW_UPDATE' && e.data.payload) {
+    if (
+      e &&
+      e.data &&
+      e.data.type === 'STATBOARD_PREVIEW_UPDATE' &&
+      e.data.payload
+    ) {
       renderSite(e.data.payload);
     }
   });
@@ -523,7 +1295,8 @@
     render: renderSite,
     getContent: function () {
       return currentContent;
-    }
+    },
+    printSummary: printApprovalSummary
   };
 
   function boot() {
@@ -531,7 +1304,10 @@
 
     var fallback = window.__STATBOARD_DEFAULT_CONTENT__ || null;
 
-    if (typeof window.fetch === 'function' && window.location.protocol !== 'file:') {
+    if (
+      typeof window.fetch === 'function' &&
+      window.location.protocol !== 'file:'
+    ) {
       window
         .fetch('data/site-content.json', { cache: 'no-store' })
         .then(function (res) {

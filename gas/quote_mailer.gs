@@ -1,15 +1,63 @@
 /**
- * StatBoard Edu — Automated Official Quote PDF Generator & Mailer (Google Apps Script)
+ * StatBoard Edu — Automated Official Quote PDF Generator & Mailer (Google Apps Script, Rev. 2)
+ *
+ * Security & Compliance:
+ *   - Japan Domestic Only 4-layer hard enforcement (CE/UKCA/FCC non-certified):
+ *     Rejects any non-JP region, invalid prefecture/postalCode, missing legal pledges,
+ *     or overseas shipping/export keywords with { ok: false, code: "REGION_RESTRICTED" }
+ *     BEFORE PDF generation, email dispatch, or spreadsheet logging.
+ *   - Server-side authoritative pricing & Class-10/20 Pack breakdown (< 100,000 JPY unit price).
+ *   - Placeholder/dummy issuer info suppression (never prints T0000000000000 / 000-0000 / .example).
  *
  * Endpoints:
  *   GET  -> Health check JSON: { ok: true, service: "StatBoard Quote Mailer", ... }
- *   POST -> Validates request, recalculates prices server-side, generates A4 PDF,
+ *   POST -> Validates domestic compliance, recalculates prices, generates A4 PDF,
  *           emails customer & admin via GmailApp, logs to Spreadsheet ("Quotes").
  */
 
+var PREFECTURES_47 = [
+  '北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県',
+  '茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県',
+  '新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県',
+  '静岡県', '愛知県', '三重県', '滋賀県', '京都府', '大阪府', '兵庫県',
+  '奈良県', '和歌山県', '鳥取県', '島根県', '岡山県', '広島県', '山口県',
+  '徳島県', '香川県', '愛媛県', '高知県', '福岡県', '佐賀県', '長崎県',
+  '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県'
+];
+
+var OVERSEAS_JP_KEYWORDS = [
+  '海外発送', '国外発送', '海外送付', '国外送付', '海外配送', '国外配送',
+  '海外使用', '国外使用', '海外持ち出し', '輸出', '国外へ', '海外へ',
+  'アメリカ', '米国', 'イギリス', '英国', 'ヨーロッパ', '欧州',
+  'ドイツ', 'フランス', 'イタリア', 'スペイン', 'オランダ', 'スイス',
+  'スウェーデン', 'カナダ', 'オーストラリア', 'シンガポール', '香港',
+  '台湾へ', '韓国へ', '中国へ', '転送サービス', '転送コム', 'バイイー'
+];
+
+var DEALER_MIN_SUBTOTAL_EX_TAX = 50000;
+
+var OVERSEAS_EN_REGEX = /\b(usa|u\.s\.a\.?|united states|united kingdom|uk|u\.k\.|europe|european union|eea|germany|france|italy|spain|netherlands|switzerland|sweden|norway|canada|australia|new zealand|singapore|south korea|korea|china|taiwan|hong kong|india|overseas|international shipping|ship abroad|outside japan|export|freight forwarder|tenso|buyee|worldshopping|zenmarket)\b/i;
+var OVERSEAS_EU_STRICT_REGEX = /\b(?:EU\b|E\.U\.(?![A-Za-z0-9_]))/;
+
+var PLACEHOLDER_PATTERNS = [
+  /T0{6,}/i,
+  /000-0000/,
+  /\.example\b/i,
+  /正式販売開始時/,
+  /公開/,
+  /未設定/,
+  /準備中/,
+  /登録予定/,
+  /正式記載/,
+  /プレースホルダ/,
+  /設定してください/,
+  /開業届出後/,
+  /本番アドレスへ置換/,
+  /未入力/
+];
+
 var CONFIG = {
   // 空欄のままにすると、このスクリプトが紐づくスプレッドシートを自動使用します。
-  // スタンドアロン型で作成する場合はスプレッドシート ID を入力してください。
   SPREADSHEET_ID: '',
   SHEET_NAME: 'Quotes',
 
@@ -27,18 +75,19 @@ var CONFIG = {
   RATE_LIMIT_MAX_PER_EMAIL: 3,
   RATE_LIMIT_MAX_GLOBAL: 20,
 
-  // 見積件名・発行元情報（実運用前にご自身の事業者情報へ書き換えてください）
+  // 見積件名・発行元情報（実運用前に正式な事業者情報へ書き換えてください）
+  // ※空欄やダミー番号（T0000... / 000-0000 / .example）は自動非表示になります。
   SUBJECT: 'StatBoard Edu（SB-EDU-20）御見積書',
   ISSUER: {
-    companyName: 'StatBoard Lab（スタットボード・ラボ）',
-    representative: '代表者名（開業届出後に正式記載）',
-    postalCode: '〒000-0000',
-    address: '所在地（開業届出後に正式記載）',
-    email: 'sales@statboard-lab.example',
+    companyName: 'StatBoard Lab',
+    representative: '',
+    postalCode: '',
+    address: '',
+    email: '',
     phone: '',
     invoiceNumber: '',
-    bankInfo: '振込先口座：ご注文確定後の請求書に記載（公費後払い対応）',
-    stampText: 'StatBoard Lab'
+    bankInfo: '',
+    stampText: 'StatBoard\nLab'
   },
 
   // サーバー側正規価格マスタ（クライアント送信の単価は無視し、必ずこちらで再計算）
@@ -47,40 +96,110 @@ var CONFIG = {
       name: 'StatBoard Edu Core',
       unit: '台',
       unitPriceExTax: 16800,
-      description: '本体（裸基板＋全面アクリル系防湿コート：ハヤコート Mark2 AY-302）＋M3 10 mm 樹脂スペーサ＆軟質ゴム足＋出荷校正表・安全チェックリスト。※防滴カバー類は有償オプション。'
+      leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
+      leadTimeMaxDays: 10,
+      description: '本体基板（防湿コート・M3樹脂脚・軟質ゴム足付）＋出荷校正表・安全チェックリスト。'
     },
     'SB-EDU-20-KIT': {
       name: 'StatBoard Edu Kit',
       unit: '式',
       unitPriceExTax: 19800,
-      description: 'Edu Core 一式＋色分け 3 芯シールドリード線（ミニワニ口／IC クリップ付）＋StatClip-SPE アダプタ＋USB-A to C ケーブル＆変換アダプタ＋教育シラバス 4 テーマ・クイックガイド。'
+      leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
+      leadTimeMaxDays: 10,
+      description: 'Edu Core 一式＋3 芯シールド線＋StatClip-SPE アダプタ＋USB-A to C ケーブル＋実習シラバス 4 テーマ。'
     },
     'SB-EDU-20-4P': {
       name: 'StatBoard Edu Lab 4-Pack',
       unit: 'セット',
       unitPriceExTax: 72000,
-      description: 'Edu Kit × 4 台（単価 18,000 円相当）＋4 ポート USB ハブ（バスパワーハブまたは国内菱形 PSE 取得済製品）。'
+      leadTime: '受注後 10–14 営業日',
+      leadTimeMaxDays: 14,
+      description: 'Edu Kit × 4 台＋4 ポート USB ハブ（国内菱形 PSE 取得済またはバスパワー品）。'
     },
     'SB-EDU-20-10P': {
       name: 'StatBoard Edu Class-10 Pack',
       unit: 'セット',
       unitPriceExTax: 176000,
-      description: 'Edu Kit × 10 台＋番号管理（#01–#10）仕切り収納ケース。明細分離により全行 10 万円未満の消耗品費区分に対応。'
+      leadTime: '受注後 14–21 営業日',
+      leadTimeMaxDays: 21,
+      description: 'Edu Kit × 10 台＋10 台収納用保護ケース（消耗品費区分・明細分離対応）。'
     },
     'SB-EDU-20-20P': {
       name: 'StatBoard Edu Class-20 Pack',
       unit: 'セット',
       unitPriceExTax: 338000,
-      description: 'Edu Kit × 20 台＋予備機 1 台無償添付（計 21 台）＋番号管理仕切り収納ケース。税込 371,800 円で 1 契約 50 万円未満を維持。'
+      leadTime: '受注後 21–30 営業日',
+      leadTimeMaxDays: 30,
+      description: 'Edu Kit × 20 台＋20 台収納用保護ケース（保守予備基板 1 枚構成内包・明細分離対応）。'
+    }
+  },
+
+  // Class-10 / Class-20 Pack 大学・公費会計向け明細分離マスタ（全行単価 10 万円未満）
+  PACK_SPLITS: {
+    'SB-EDU-20-10P': [
+      {
+        sku: 'SB-EDU-20-KIT-C10',
+        name: 'StatBoard Edu Kit 本体（Class-10 Pack 内訳）',
+        unit: '台',
+        qtyPerPack: 10,
+        unitPriceExTax: 16800,
+        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
+      },
+      {
+        sku: 'SB-CASE-10',
+        name: '10台収納用保護ケース',
+        unit: '式',
+        qtyPerPack: 1,
+        unitPriceExTax: 8000,
+        description: '番号管理（#01–#10）仕切り付き専用収納ケース'
+      }
+    ],
+    'SB-EDU-20-20P': [
+      {
+        sku: 'SB-EDU-20-KIT-C20',
+        name: 'StatBoard Edu Kit 本体（Class-20 Pack 内訳）',
+        unit: '台',
+        qtyPerPack: 20,
+        unitPriceExTax: 16500,
+        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
+      },
+      {
+        sku: 'SB-CASE-20',
+        name: '20台収納用保護ケース（保守予備基板1枚構成内包）',
+        unit: '式',
+        qtyPerPack: 1,
+        unitPriceExTax: 8000,
+        description: '番号管理仕切り付き収納ケース（保守用予備基板 1 枚構成内包）'
+      }
+    ]
+  },
+
+  // 有償・無償オプション正規マスタ
+  OPTIONS_CATALOG: {
+    'opt-splash-cover': {
+      sku: 'SB-OPT-COVER',
+      label: '防滴アクリル上蓋キット（開発中・参考価格）',
+      unit: '個',
+      unitPriceExTax: 1800,
+      quantifiable: true,
+      note: '有償オプション（税抜 1,800 円／税込 1,980 円）'
+    },
+    'opt-academic-3docs': {
+      sku: 'SB-DOC-3SET',
+      label: '公費・大学検収用 3 点書類（見積書・納品書・請求書）同梱希望',
+      unit: '式',
+      unitPriceExTax: 0,
+      quantifiable: false,
+      note: '無償対応'
     }
   },
 
   DEFAULT_REMARKS: [
-    '標準構成：裸基板＋M3 10 mm 樹脂スペーサ＆軟質ゴム足＋全面アクリル系防湿コート（ハヤコート Mark2 AY-302）。防滴カバー類は有償オプションです。',
-    '原産国表示：PCB/SMT 中国（JLCPCB）／最終組立・防湿コート・校正 日本。',
-    '大学・高専・公的研究機関の公費後払い、および見積書・納品書・請求書の 3 点書類発行に対応しています。',
-    'Class-10 Pack / Class-20 Pack は本体と収納ケースを明細分離して表記可能です（全行 10 万円未満・消耗品費区分）。',
-    '消費税は 10%（1 円未満切捨て）にて計算しています。'
+    '【販売地域制限】日本国内限定販売です。本製品は CE / UKCA / FCC 等の海外安全・EMC 認証を取得していないため、日本国外への発送・輸出・持ち出し・転売は承れません。',
+    '【標準構成】裸基板＋M3 10 mm 樹脂スペーサ＆軟質ゴム足＋全面アクリル系防湿コート（ハヤコート Mark2 AY-302）。防滴カバー類は有償オプションです。',
+    '【原産国表示】PCB/SMT：中国（JLCPCB）／最終組立・防湿コート・校正：日本。',
+    '【公費・会計対応】大学・高専・公的研究機関の公費後払い（3 点書類対応）および理化学商社・大学生協経由（税抜 50,000 円以上）に対応いたします。',
+    '【消費税・用途】消費税は 10%（1 円未満切捨て）にて算出しています。教育・基礎研究用途専用であり、医療・診断用途には使用できません。'
   ]
 };
 
@@ -91,7 +210,8 @@ function doGet(e) {
   return jsonResponse_({
     ok: true,
     service: 'StatBoard Quote Mailer',
-    version: '1.0.0',
+    version: '2.0.0',
+    regionPolicy: 'JAPAN_DOMESTIC_ONLY',
     timestamp: new Date().toISOString()
   });
 }
@@ -105,31 +225,35 @@ function doPost(e) {
 
   try {
     if (!e || !e.postData || !e.postData.contents) {
-      return jsonResponse_({ ok: false, error: 'リクエスト本文が空です。' });
+      return jsonResponse_({ ok: false, code: 'BAD_REQUEST', error: 'リクエスト本文が空です。' });
     }
 
     var payload;
     try {
       payload = JSON.parse(e.postData.contents);
     } catch (_parseErr) {
-      return jsonResponse_({ ok: false, error: 'JSON 形式が不正です。' });
+      return jsonResponse_({ ok: false, code: 'BAD_REQUEST', error: 'JSON 形式が不正です。' });
     }
 
-    // 入力検証・サニタイズ
+    // 入力検証・日本国内限定 4 層ハード拒否・サーバー側正規再計算
     var validated = validateAndBuildQuote_(payload);
     if (!validated.ok) {
-      return jsonResponse_({ ok: false, error: validated.error });
+      return jsonResponse_({
+        ok: false,
+        code: validated.code || 'VALIDATION_ERROR',
+        error: validated.error
+      });
     }
 
     // レート制限（排他ロック付き）
     locked = lock.tryLock(10000);
     if (!locked) {
-      return jsonResponse_({ ok: false, error: '現在リクエストが集中しています。少し時間を置いて再度お試しください。' });
+      return jsonResponse_({ ok: false, code: 'BUSY', error: '現在リクエストが集中しています。少し時間を置いて再度お試しください。' });
     }
 
     var rateCheck = checkAndRecordRateLimit_(validated.quote.recipient.email);
     if (!rateCheck.allowed) {
-      return jsonResponse_({ ok: false, error: rateCheck.reason });
+      return jsonResponse_({ ok: false, code: 'RATE_LIMITED', error: rateCheck.reason });
     }
 
     var quote = validated.quote;
@@ -139,7 +263,7 @@ function doPost(e) {
     var htmlBlob = Utilities.newBlob(pdfHtml, 'text/html', quote.quoteNumber + '.html');
     var pdfBlob = htmlBlob.getAs('application/pdf').setName('御見積書_' + quote.quoteNumber + '.pdf');
 
-    // 1. 消費者へ正式 PDF 添付メール送付
+    // 1. 消費者へ PDF 添付メール送付
     var issuer = CONFIG.ISSUER;
     var customerSubject = '【御見積書送付】' + quote.subject + '（' + quote.quoteNumber + '）';
     var customerBody = buildCustomerEmailBody_(quote);
@@ -148,8 +272,9 @@ function doPost(e) {
       attachments: [pdfBlob],
       name: issuer.companyName
     };
-    if (isValidEmail_(issuer.email) && issuer.email.indexOf('.example') === -1) {
-      customerMailOpts.replyTo = issuer.email;
+    var cleanIssuerEmail = sanitizeIssuerField_(issuer.email);
+    if (isValidEmail_(cleanIssuerEmail)) {
+      customerMailOpts.replyTo = cleanIssuerEmail;
     }
 
     GmailApp.sendEmail(
@@ -162,7 +287,7 @@ function doPost(e) {
     // 2. 管理者へ控え通知メール送付
     var adminEmail = resolveAdminEmail_();
     if (adminEmail && adminEmail.toLowerCase() !== quote.recipient.email.toLowerCase()) {
-      var adminSubject = '[Quote Log] ' + quote.quoteNumber + ' / ' + quote.recipient.organization + ' / ' + formatYen_(quote.totalIncTax);
+      var adminSubject = '[Quote Log] ' + quote.quoteNumber + ' / ' + (quote.recipient.organization || quote.recipient.contactName) + ' / ' + formatYen_(quote.totalIncTax);
       var adminBody = buildAdminEmailBody_(quote);
       GmailApp.sendEmail(adminEmail, adminSubject, adminBody, {
         attachments: [pdfBlob],
@@ -181,12 +306,14 @@ function doPost(e) {
       shippingExTax: quote.shippingExTax,
       taxAmount: quote.taxAmount,
       totalIncTax: quote.totalIncTax,
+      splitPackItems: quote.splitPackItems,
       sentTo: quote.recipient.email
     });
   } catch (err) {
     Logger.log('StatBoard Quote Mailer Error: ' + (err && err.stack ? err.stack : String(err)));
     return jsonResponse_({
       ok: false,
+      code: 'INTERNAL_ERROR',
       error: '見積書生成またはメール送信処理でエラーが発生しました。'
     });
   } finally {
@@ -199,36 +326,93 @@ function doPost(e) {
 }
 
 /* ==========================================================================
-   Validation & Authoritative Server-Side Recalculation
+   Validation, Japan Domestic Hard Block & Authoritative Server Recalculation
    ========================================================================== */
 
 function validateAndBuildQuote_(payload) {
   if (!payload || typeof payload !== 'object') {
-    return { ok: false, error: '不正なリクエストデータです。' };
+    return { ok: false, code: 'BAD_REQUEST', error: '不正なリクエストデータです。' };
   }
 
   var rec = payload.recipient && typeof payload.recipient === 'object' ? payload.recipient : {};
+
+  // --- LAYER 1–4: STRICT JAPAN DOMESTIC HARD BLOCK ---
+  var region = sanitizeSingleLine_(payload.region !== undefined ? payload.region : rec.region, 20);
+  var prefecture = sanitizeSingleLine_(payload.prefecture !== undefined ? payload.prefecture : rec.prefecture, 20);
+  var rawPostal = sanitizeSingleLine_(payload.postalCode !== undefined ? payload.postalCode : rec.postalCode, 20);
+  var postalNorm = normalizePostalCode_(rawPostal);
+  var domesticUseAgreed = payload.domesticUseAgreed === true;
+  var noExportAgreed = payload.noExportAgreed === true;
+
+  if (region !== 'JP') {
+    return {
+      ok: false,
+      code: 'REGION_RESTRICTED',
+      error: '日本国外への販売・発送・見積書発行は法令・認証制約（CE / UKCA / FCC 未取得）により承ることができません。'
+    };
+  }
+  if (PREFECTURES_47.indexOf(prefecture) === -1) {
+    return {
+      ok: false,
+      code: 'REGION_RESTRICTED',
+      error: '日本国内の有効な都道府県（47 都道府県）を選択してください。日本国外への発送は承れません。'
+    };
+  }
+  if (!/^\d{3}-?\d{4}$/.test(postalNorm) || postalNorm.replace(/-/g, '') === '0000000') {
+    return {
+      ok: false,
+      code: 'REGION_RESTRICTED',
+      error: '日本国内の有効な 7 桁郵便番号（例：113-0033）を正しく入力してください。'
+    };
+  }
+  if (!domesticUseAgreed || !noExportAgreed) {
+    return {
+      ok: false,
+      code: 'REGION_RESTRICTED',
+      error: '日本国内納品・国内使用および海外認証未取得（CE / UKCA / FCC）の 2 項目の誓約同意が必要です。'
+    };
+  }
+
+  var customerType = sanitizeSingleLine_(payload.customerType || rec.customerType || 'academic', 20);
+  if (customerType !== 'academic' && customerType !== 'corporate' && customerType !== 'individual') {
+    customerType = 'academic';
+  }
+  var tradeChannel = sanitizeSingleLine_(payload.tradeChannel || rec.tradeChannel || 'direct', 20);
+  tradeChannel = tradeChannel === 'dealer' ? 'dealer' : 'direct';
+
   var organization = sanitizeSingleLine_(rec.organization, 120);
   var department = sanitizeSingleLine_(rec.department, 120);
   var contactName = sanitizeSingleLine_(rec.contactName, 80);
-  var honorific = rec.honorific === '様' ? '様' : '御中';
+  var honorific = rec.honorific === '様' ? '様' : (customerType === 'individual' ? '様' : '御中');
   var email = sanitizeSingleLine_(rec.email, 254);
   var purpose = sanitizeMultiLine_(rec.purpose, 600);
 
-  if (!organization) {
-    return { ok: false, error: '所属機関名が入力されていません。' };
+  // 海外発送・輸出・海外国名キーワード検知
+  var detectedKw = detectOverseasKeyword_([organization, department, contactName, purpose]);
+  if (detectedKw) {
+    return {
+      ok: false,
+      code: 'REGION_RESTRICTED',
+      error: '日本国外向け・輸出に関する記載が検出されました。本製品は日本国内限定販売のため見積書を発行できません。'
+    };
+  }
+
+  if (customerType !== 'individual' && !organization) {
+    return { ok: false, code: 'VALIDATION_ERROR', error: '所属機関名が入力されていません。' };
   }
   if (!contactName) {
-    return { ok: false, error: 'ご担当者名が入力されていません。' };
+    return { ok: false, code: 'VALIDATION_ERROR', error: 'ご担当者名（個人購入の場合はお名前）が入力されていません。' };
   }
   if (!isValidEmail_(email)) {
-    return { ok: false, error: '有効なメールアドレスを指定してください。' };
+    return { ok: false, code: 'VALIDATION_ERROR', error: '有効なメールアドレスを指定してください。' };
   }
 
   var rawItems = Array.isArray(payload.items) ? payload.items : [];
   if (rawItems.length === 0) {
-    return { ok: false, error: '見積対象の品目を 1 点以上選択してください。' };
+    return { ok: false, code: 'VALIDATION_ERROR', error: '見積対象の品目を 1 点以上選択してください。' };
   }
+
+  var splitPackItems = payload.splitPackItems !== false;
 
   // 同一 SKU の重複送信を合算しつつ正規マスタと照合
   var qtyBySku = {};
@@ -239,10 +423,10 @@ function validateAndBuildQuote_(payload) {
     var sku = sanitizeSingleLine_(entry.sku, 64);
     var qty = Math.floor(Number(entry.quantity));
     if (!sku || !Object.prototype.hasOwnProperty.call(CONFIG.CATALOG, sku)) {
-      return { ok: false, error: '未登録の型番が含まれています：' + sku };
+      return { ok: false, code: 'VALIDATION_ERROR', error: '未登録の型番が含まれています：' + sku };
     }
     if (!isFinite(qty) || qty < 1 || qty > 999) {
-      return { ok: false, error: '数量は 1〜999 の整数で指定してください。' };
+      return { ok: false, code: 'VALIDATION_ERROR', error: '数量は 1〜999 の整数で指定してください。' };
     }
     if (!Object.prototype.hasOwnProperty.call(qtyBySku, sku)) {
       qtyBySku[sku] = 0;
@@ -252,26 +436,97 @@ function validateAndBuildQuote_(payload) {
   }
 
   if (orderedSkus.length === 0) {
-    return { ok: false, error: '有効な品目が選択されていません。' };
+    return { ok: false, code: 'VALIDATION_ERROR', error: '有効な品目が選択されていません。' };
   }
 
   var lineItems = [];
   var subtotalExTax = 0;
+  var maxLeadDays = 0;
+  var maxLeadTimeLabel = '';
+
   for (var j = 0; j < orderedSkus.length; j++) {
     var code = orderedSkus[j];
     var master = CONFIG.CATALOG[code];
     var q = qtyBySku[code];
-    var lineTotalExTax = master.unitPriceExTax * q;
-    subtotalExTax += lineTotalExTax;
-    lineItems.push({
-      sku: code,
-      name: master.name,
-      unit: master.unit || '台',
-      description: master.description || '',
-      quantity: q,
-      unitPriceExTax: master.unitPriceExTax,
-      lineTotalExTax: lineTotalExTax
-    });
+
+    if ((master.leadTimeMaxDays || 10) >= maxLeadDays) {
+      maxLeadDays = master.leadTimeMaxDays || 10;
+      maxLeadTimeLabel = master.leadTime || '受注後 5–10 営業日';
+    }
+
+    var splitParts = splitPackItems && CONFIG.PACK_SPLITS[code];
+    if (splitParts && splitParts.length > 0) {
+      for (var p = 0; p < splitParts.length; p++) {
+        var part = splitParts[p];
+        var partQty = part.qtyPerPack * q;
+        var partTotal = part.unitPriceExTax * partQty;
+        subtotalExTax += partTotal;
+        lineItems.push({
+          sku: part.sku,
+          name: part.name,
+          unit: part.unit,
+          description: part.description || '',
+          quantity: partQty,
+          unitPriceExTax: part.unitPriceExTax,
+          lineTotalExTax: partTotal
+        });
+      }
+    } else {
+      var lineTotalExTax = master.unitPriceExTax * q;
+      subtotalExTax += lineTotalExTax;
+      lineItems.push({
+        sku: code,
+        name: master.name,
+        unit: master.unit || '台',
+        description: master.description || '',
+        quantity: q,
+        unitPriceExTax: master.unitPriceExTax,
+        lineTotalExTax: lineTotalExTax
+      });
+    }
+  }
+
+  // オプション（有償オプションはサーバーマスタ単価で加算、無償オプションは備考反映）
+  var selectedOptionNotes = [];
+  if (Array.isArray(payload.selectedOptions)) {
+    for (var s = 0; s < Math.min(10, payload.selectedOptions.length); s++) {
+      var optRaw = payload.selectedOptions[s];
+      if (!optRaw) continue;
+      var optId = sanitizeSingleLine_(typeof optRaw === 'string' ? '' : optRaw.id, 64);
+      var optQty = Math.max(1, Math.min(999, Math.floor(Number(typeof optRaw === 'object' ? (optRaw.quantity || 1) : 1)) || 1));
+
+      if (optId && Object.prototype.hasOwnProperty.call(CONFIG.OPTIONS_CATALOG, optId)) {
+        var optMaster = CONFIG.OPTIONS_CATALOG[optId];
+        if (optMaster.unitPriceExTax > 0) {
+          var optTotal = optMaster.unitPriceExTax * optQty;
+          subtotalExTax += optTotal;
+          lineItems.push({
+            sku: optMaster.sku,
+            name: optMaster.label,
+            unit: optMaster.unit || '個',
+            description: optMaster.note || '',
+            quantity: optQty,
+            unitPriceExTax: optMaster.unitPriceExTax,
+            lineTotalExTax: optTotal
+          });
+        } else {
+          selectedOptionNotes.push(optMaster.label + (optMaster.note ? '（' + optMaster.note + '）' : ''));
+        }
+      } else {
+        var fallbackLabel = sanitizeSingleLine_(typeof optRaw === 'string' ? optRaw : optRaw.label, 140);
+        if (fallbackLabel && !detectOverseasKeyword_([fallbackLabel])) {
+          selectedOptionNotes.push(fallbackLabel);
+        }
+      }
+    }
+  }
+
+  if (tradeChannel === 'dealer' && subtotalExTax < DEALER_MIN_SUBTOTAL_EX_TAX) {
+    return {
+      ok: false,
+      code: 'DEALER_MIN_NOT_MET',
+      error: '理化学商社・大学生協経由は税抜 50,000 円以上が対象です。自社直販へ切り替えるか数量をご調整ください。'
+    };
   }
 
   var shippingFree = subtotalExTax >= CONFIG.FREE_SHIPPING_THRESHOLD;
@@ -284,36 +539,44 @@ function validateAndBuildQuote_(payload) {
   var validUntil = new Date(now.getTime() + CONFIG.VALID_DAYS * 24 * 60 * 60 * 1000);
   var quoteNumber = generateQuoteNumber_(now);
 
-  var selectedOptions = [];
-  if (Array.isArray(payload.selectedOptions)) {
-    for (var s = 0; s < Math.min(10, payload.selectedOptions.length); s++) {
-      var optRaw = payload.selectedOptions[s];
-      var optLabel = sanitizeSingleLine_(
-        typeof optRaw === 'string' ? optRaw : (optRaw && optRaw.label),
-        140
-      );
-      if (optLabel) selectedOptions.push(optLabel);
-    }
-  }
-
+  var formattedPostal = formatJapanesePostalCode_(postalNorm);
   var remarks = CONFIG.DEFAULT_REMARKS.slice();
-  for (var k = 0; k < selectedOptions.length; k++) {
-    remarks.push('ご選択オプション：' + selectedOptions[k]);
+  if (!sanitizeIssuerField_(CONFIG.ISSUER.invoiceNumber)) {
+    remarks.push('適格請求書（インボイス）：現時点では未登録（登録完了時に正式記載）');
+  }
+  for (var k = 0; k < selectedOptionNotes.length; k++) {
+    remarks.push('ご選択オプション：' + selectedOptionNotes[k]);
   }
   if (purpose) {
     remarks.push('お客様ご記入事項（用途・備考）：' + purpose);
   }
 
+  var hasOfficialIssuer = Boolean(sanitizeIssuerField_(CONFIG.ISSUER.address) && sanitizeIssuerField_(CONFIG.ISSUER.email));
+  var documentTitle = hasOfficialIssuer ? '御 見 積 書' : '御 見 積 書（参考見積）';
+
   return {
     ok: true,
     quote: {
       quoteNumber: quoteNumber,
+      documentTitle: documentTitle,
+      isOfficialQuote: hasOfficialIssuer,
       issuedAtIso: now.toISOString(),
       issuedDateStr: formatDateJP_(now),
       validUntilStr: formatDateJP_(validUntil),
       validDays: CONFIG.VALID_DAYS,
       subject: CONFIG.SUBJECT,
+      leadTimeSummary: maxLeadTimeLabel || '受注後 5–10 営業日',
+      deliveryLocation: '日本国内ご指定場所（' + prefecture + ' 〒' + formattedPostal + '／国外発送不可）',
+      paymentTerms: resolvePaymentTerms_(customerType, tradeChannel),
+      tradeChannelLabel: tradeChannel === 'dealer' ? '理化学商社・大学生協経由' : '自社直販（銀行振込 / 公費後払い / 法人請求書払い）',
+      regionRestrictionText: '日本国内限定（CE / UKCA / FCC 未取得・輸出不可）',
+      splitPackItems: splitPackItems,
       recipient: {
+        customerType: customerType,
+        tradeChannel: tradeChannel,
+        region: 'JP',
+        prefecture: prefecture,
+        postalCode: formattedPostal,
         organization: organization,
         department: department,
         contactName: contactName,
@@ -323,7 +586,6 @@ function validateAndBuildQuote_(payload) {
       },
       issuer: CONFIG.ISSUER,
       lineItems: lineItems,
-      selectedOptions: selectedOptions,
       subtotalExTax: subtotalExTax,
       shippingExTax: shippingExTax,
       shippingFree: shippingFree,
@@ -357,7 +619,6 @@ function checkAndRecordRateLimit_(email) {
     }
   }
 
-  // 有効期限内のログのみ保持
   var active = [];
   var emailLower = String(email || '').toLowerCase();
   var emailCount = 0;
@@ -390,50 +651,63 @@ function checkAndRecordRateLimit_(email) {
 }
 
 /* ==========================================================================
-   Official A4 Portrait Japanese Quote PDF HTML Builder
+   Official A4 Portrait Japanese Quote PDF HTML Builder (Placeholder-Free)
    ========================================================================== */
 
 function buildQuotePdfHtml_(q) {
   var issuer = q.issuer;
   var recipientHtml = '';
-  if (q.recipient.honorific === '御中') {
+  if (q.recipient.customerType === 'individual' && !q.recipient.organization) {
+    recipientHtml += '<div class="org">' + escapeHtml_(q.recipient.contactName) + ' 様</div>';
+    if (q.recipient.department) {
+      recipientHtml += '<div class="dept">' + escapeHtml_(q.recipient.department) + '</div>';
+    }
+  } else if (q.recipient.honorific === '御中') {
     recipientHtml += '<div class="org">' + escapeHtml_(q.recipient.organization) + (q.recipient.department ? '' : ' 御中') + '</div>';
     if (q.recipient.department) {
       recipientHtml += '<div class="dept">' + escapeHtml_(q.recipient.department) + ' 御中</div>';
     }
     recipientHtml += '<div class="contact">ご担当：' + escapeHtml_(q.recipient.contactName) + ' 様</div>';
   } else {
-    recipientHtml += '<div class="org">' + escapeHtml_(q.recipient.organization) + '</div>';
+    if (q.recipient.organization) {
+      recipientHtml += '<div class="org">' + escapeHtml_(q.recipient.organization) + '</div>';
+    }
     if (q.recipient.department) {
       recipientHtml += '<div class="dept">' + escapeHtml_(q.recipient.department) + '</div>';
     }
-    recipientHtml += '<div class="contact">' + escapeHtml_(q.recipient.contactName) + ' 様</div>';
+    recipientHtml += '<div class="' + (q.recipient.organization ? 'contact' : 'org') + '">' + escapeHtml_(q.recipient.contactName) + ' 様</div>';
   }
 
+  // Strictly suppress any empty or placeholder issuer values
   var issuerDetails = '';
-  if (issuer.postalCode || issuer.address) {
-    var zip = issuer.postalCode
-      ? (issuer.postalCode.indexOf('〒') === 0 ? issuer.postalCode : ('〒' + issuer.postalCode))
-      : '';
-    issuerDetails += '<div>' + escapeHtml_([zip, issuer.address].filter(Boolean).join(' ')) + '</div>';
+  var cleanZip = sanitizeIssuerField_(issuer.postalCode);
+  var cleanAddr = sanitizeIssuerField_(issuer.address);
+  if (cleanZip || cleanAddr) {
+    var zipFmt = cleanZip ? (cleanZip.indexOf('〒') === 0 ? cleanZip : ('〒' + cleanZip)) : '';
+    issuerDetails += '<div>' + escapeHtml_([zipFmt, cleanAddr].filter(Boolean).join(' ')) + '</div>';
+  } else {
+    issuerDetails += '<div>日本国内（正式販売開始時に所在地を公開）</div>';
   }
-  if (issuer.representative) {
-    var repStr = issuer.representative.indexOf('代表') !== -1 ? issuer.representative : ('代表：' + issuer.representative);
-    issuerDetails += '<div>' + escapeHtml_(repStr) + '</div>';
+  var cleanRep = sanitizeIssuerField_(issuer.representative);
+  if (cleanRep) {
+    issuerDetails += '<div>' + escapeHtml_(cleanRep.indexOf('代表') !== -1 ? cleanRep : ('代表：' + cleanRep)) + '</div>';
   }
-  if (issuer.email) {
-    issuerDetails += '<div>Email：' + escapeHtml_(issuer.email) + '</div>';
+  var cleanEmail = sanitizeIssuerField_(issuer.email);
+  if (cleanEmail) {
+    issuerDetails += '<div>Email：' + escapeHtml_(cleanEmail) + '</div>';
   }
-  if (issuer.phone) {
-    var telStr = (issuer.phone.indexOf('TEL') !== -1 || issuer.phone.indexOf('電話') !== -1) ? issuer.phone : ('TEL：' + issuer.phone);
+  var cleanPhone = sanitizeIssuerField_(issuer.phone);
+  if (cleanPhone) {
+    var telStr = (cleanPhone.indexOf('TEL') !== -1 || cleanPhone.indexOf('電話') !== -1) ? cleanPhone : ('TEL：' + cleanPhone);
     issuerDetails += '<div>' + escapeHtml_(telStr) + '</div>';
   }
-  if (issuer.invoiceNumber) {
-    var invStr = issuer.invoiceNumber.indexOf('登録番号') !== -1 ? issuer.invoiceNumber : ('登録番号：' + issuer.invoiceNumber);
+  var cleanInvoice = sanitizeIssuerField_(issuer.invoiceNumber);
+  if (cleanInvoice) {
+    var invStr = cleanInvoice.indexOf('登録番号') !== -1 ? cleanInvoice : ('登録番号：' + cleanInvoice);
     issuerDetails += '<div>' + escapeHtml_(invStr) + '</div>';
   }
 
-  var sealHtml = escapeHtml_(issuer.stampText || issuer.sealText || issuer.companyName || 'StatBoard\nLab').replace(/\n/g, '<br>');
+  var sealHtml = escapeHtml_(issuer.stampText || issuer.sealText || 'StatBoard\nLab').replace(/\n/g, '<br>');
 
   var rowsHtml = '';
   for (var i = 0; i < q.lineItems.length; i++) {
@@ -460,8 +734,9 @@ function buildQuotePdfHtml_(q) {
     remarksHtml += '<li>' + escapeHtml_(q.remarks[r]) + '</li>';
   }
 
-  var bankHtml = issuer.bankInfo
-    ? '<div class="bank">' + escapeHtml_(issuer.bankInfo.indexOf('振込先') !== -1 ? issuer.bankInfo : ('お振込先：' + issuer.bankInfo)) + '</div>'
+  var cleanBank = sanitizeIssuerField_(issuer.bankInfo);
+  var bankHtml = cleanBank
+    ? '<div class="bank">' + escapeHtml_(cleanBank.indexOf('振込先') !== -1 ? cleanBank : ('お振込先：' + cleanBank)) + '</div>'
     : '';
 
   return ''
@@ -470,55 +745,58 @@ function buildQuotePdfHtml_(q) {
     + '<head>'
     + '<meta charset="UTF-8">'
     + '<style>'
-    + '@page { size: A4 portrait; margin: 12mm 14mm; }'
-    + 'body { font-family: "Noto Sans JP", "IPAGothic", "Hiragino Kaku Gothic ProN", sans-serif; color: #111111; font-size: 9pt; line-height: 1.5; margin: 0; padding: 0; background: #FFFFFF; }'
-    + '.header { text-align: center; border-bottom: 2px solid #111111; padding-bottom: 3mm; margin-bottom: 6mm; }'
-    + '.header h1 { margin: 0; font-size: 18pt; font-weight: 700; letter-spacing: 0.45em; text-indent: 0.45em; }'
-    + 'table.top { width: 100%; border-collapse: collapse; margin-bottom: 5mm; }'
+    + '@page { size: A4 portrait; margin: 10mm 12mm; }'
+    + 'body { font-family: "Noto Sans JP", "IPAGothic", "Hiragino Kaku Gothic ProN", sans-serif; color: #111111; font-size: 8.4pt; line-height: 1.4; margin: 0; padding: 0; background: #FFFFFF; }'
+    + '.header { text-align: center; border-bottom: 2px solid #111111; padding-bottom: 2.2mm; margin-bottom: 3.5mm; }'
+    + '.header h1 { margin: 0; font-size: 16.5pt; font-weight: 700; letter-spacing: 0.32em; text-indent: 0.32em; }'
+    + 'table.top { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }'
     + 'table.top td { vertical-align: top; padding: 0; }'
-    + 'td.left { width: 57%; padding-right: 6mm; }'
-    + 'td.right { width: 43%; }'
-    + '.recipient { border-bottom: 1.5px solid #111111; padding-bottom: 2mm; margin-bottom: 2.5mm; }'
-    + '.org { font-size: 12pt; font-weight: 700; }'
-    + '.dept, .contact { font-size: 9.5pt; margin-top: 1mm; }'
-    + '.greeting { margin: 2.5mm 0 2mm; font-size: 8.8pt; }'
-    + '.subject { margin: 0 0 3.5mm; font-size: 9.2pt; }'
-    + '.total-box { border-top: 2px solid #111111; border-bottom: 2px solid #111111; background: #F4F4F4; padding: 3mm 3.5mm; }'
+    + 'td.left { width: 53%; padding-right: 5mm; }'
+    + 'td.right { width: 47%; }'
+    + '.recipient { border-bottom: 1.5px solid #111111; padding-bottom: 1.5mm; margin-bottom: 2mm; }'
+    + '.org { font-size: 11.5pt; font-weight: 700; }'
+    + '.dept, .contact { font-size: 9pt; margin-top: 0.8mm; }'
+    + '.greeting { margin: 1.8mm 0 1.4mm; font-size: 8.2pt; }'
+    + '.subject { margin: 0 0 2.5mm; font-size: 8.6pt; }'
+    + '.total-box { border-top: 2px solid #111111; border-bottom: 2px solid #111111; background: #F4F4F4; padding: 2.2mm 3mm; }'
     + 'table.total-inner { width: 100%; border-collapse: collapse; }'
-    + '.total-label { font-size: 9.2pt; font-weight: 700; text-align: left; }'
-    + '.total-val { font-size: 15pt; font-weight: 700; text-align: right; }'
-    + '.total-tax { font-size: 7.8pt; color: #444444; text-align: right; }'
-    + 'table.meta { width: 100%; border-collapse: collapse; margin-bottom: 4mm; font-size: 8.2pt; }'
-    + 'table.meta th { text-align: left; font-weight: normal; color: #444444; border-bottom: 1px solid #DDDDDD; padding: 0.8mm 2mm 0.8mm 0; }'
-    + 'table.meta td { text-align: right; font-weight: 700; border-bottom: 1px solid #DDDDDD; padding: 0.8mm 0; }'
+    + '.total-label { font-size: 8.6pt; font-weight: 700; text-align: left; }'
+    + '.total-val { font-size: 14pt; font-weight: 700; text-align: right; white-space: nowrap; }'
+    + '.total-tax { font-size: 7.4pt; color: #444444; text-align: right; }'
+    + 'table.meta { width: 100%; border-collapse: collapse; margin-bottom: 2.8mm; font-size: 7.8pt; }'
+    + 'table.meta th { text-align: left; font-weight: normal; color: #444444; border-bottom: 1px solid #DDDDDD; padding: 0.6mm 2mm 0.6mm 0; }'
+    + 'table.meta td { text-align: right; font-weight: 700; border-bottom: 1px solid #DDDDDD; padding: 0.6mm 0; white-space: nowrap; }'
     + 'table.issuer-table { width: 100%; border-collapse: collapse; }'
     + 'table.issuer-table td { vertical-align: top; padding: 0; }'
-    + '.issuer-info { font-size: 8pt; line-height: 1.5; color: #222222; padding-right: 2mm; }'
-    + '.issuer-name { font-size: 9.5pt; font-weight: 700; color: #111111; margin-bottom: 1mm; }'
-    + '.seal { width: 15mm; height: 15mm; border: 1px solid #777777; text-align: center; vertical-align: middle; font-size: 6.5pt; line-height: 1.25; color: #555555; font-weight: 700; }'
-    + 'table.items { width: 100%; border-collapse: collapse; margin-top: 3mm; font-size: 8.5pt; }'
-    + 'table.items th { background: #222222; color: #FFFFFF; border: 1px solid #222222; padding: 2mm 2.2mm; text-align: left; font-weight: 700; font-size: 8pt; }'
-    + 'table.items td { border: 1px solid #CCCCCC; padding: 2.2mm 2.2mm; vertical-align: top; }'
+    + '.issuer-info { font-size: 7.5pt; line-height: 1.42; color: #222222; padding-right: 2mm; }'
+    + '.issuer-name { font-size: 8.8pt; font-weight: 700; color: #111111; margin-bottom: 0.8mm; white-space: nowrap; }'
+    + '.seal { width: 13mm; height: 13mm; border: 1px solid #777777; text-align: center; vertical-align: middle; font-size: 6pt; line-height: 1.25; color: #555555; font-weight: 700; }'
+    + 'table.cond { width: 100%; border-collapse: collapse; margin-bottom: 2.8mm; font-size: 7.4pt; }'
+    + 'table.cond th { width: 14%; background: #F4F4F4; border: 1px solid #CCCCCC; padding: 1.1mm 1.8mm; text-align: left; font-weight: 700; white-space: nowrap; }'
+    + 'table.cond td { width: 36%; border: 1px solid #CCCCCC; padding: 1.1mm 1.8mm; }'
+    + 'table.items { width: 100%; border-collapse: collapse; margin-top: 1.5mm; font-size: 8pt; }'
+    + 'table.items th { background: #222222; color: #FFFFFF; border: 1px solid #222222; padding: 1.5mm 1.8mm; text-align: left; font-weight: 700; font-size: 7.6pt; }'
+    + 'table.items td { border: 1px solid #CCCCCC; padding: 1.6mm 1.8mm; vertical-align: top; }'
     + '.item-name { font-weight: 700; }'
-    + '.item-desc { font-size: 7.4pt; color: #555555; margin-top: 0.6mm; }'
-    + '.sku { font-family: monospace; font-size: 7.8pt; white-space: nowrap; }'
-    + '.c { text-align: center; }'
+    + '.item-desc { font-size: 6.8pt; color: #555555; margin-top: 0.4mm; }'
+    + '.sku { font-family: monospace; font-size: 7.4pt; white-space: nowrap; }'
+    + '.c { text-align: center; white-space: nowrap; }'
     + '.r { text-align: right; white-space: nowrap; }'
-    + 'table.totals { width: 48%; margin-left: auto; margin-top: 3mm; border-collapse: collapse; font-size: 8.5pt; }'
-    + 'table.totals th { text-align: left; background: #F8F8F8; border: 1px solid #CCCCCC; padding: 1.6mm 2.2mm; font-weight: normal; }'
-    + 'table.totals td { text-align: right; border: 1px solid #CCCCCC; padding: 1.6mm 2.2mm; font-weight: 700; }'
-    + 'table.totals tr.grand th, table.totals tr.grand td { background: #222222; color: #FFFFFF; border-color: #222222; font-weight: 700; font-size: 9.2pt; }'
-    + '.remarks { margin-top: 5mm; border: 1px solid #999999; }'
-    + '.remarks-head { background: #F2F2F2; border-bottom: 1px solid #999999; padding: 1.4mm 3mm; font-size: 8pt; font-weight: 700; }'
-    + '.remarks-body { padding: 2.5mm 3.5mm; font-size: 7.8pt; line-height: 1.55; }'
+    + 'table.totals { width: 48%; margin-left: auto; margin-top: 2.2mm; border-collapse: collapse; font-size: 8pt; }'
+    + 'table.totals th { text-align: left; background: #F8F8F8; border: 1px solid #CCCCCC; padding: 1.3mm 2mm; font-weight: normal; }'
+    + 'table.totals td { text-align: right; border: 1px solid #CCCCCC; padding: 1.3mm 2mm; font-weight: 700; white-space: nowrap; }'
+    + 'table.totals tr.grand th, table.totals tr.grand td { background: #222222; color: #FFFFFF; border-color: #222222; font-weight: 700; font-size: 8.6pt; }'
+    + '.remarks { margin-top: 3mm; border: 1px solid #999999; }'
+    + '.remarks-head { background: #F2F2F2; border-bottom: 1px solid #999999; padding: 1mm 2.5mm; font-size: 7.5pt; font-weight: 700; }'
+    + '.remarks-body { padding: 1.8mm 2.8mm; font-size: 7.2pt; line-height: 1.42; }'
     + '.remarks-body ul { margin: 0; padding-left: 4.5mm; }'
-    + '.remarks-body li { margin-bottom: 0.7mm; }'
-    + '.bank { margin-top: 2mm; padding-top: 2mm; border-top: 1px dashed #BBBBBB; }'
-    + '.footer { margin-top: 4mm; text-align: right; font-size: 7.2pt; color: #666666; }'
+    + '.remarks-body li { margin-bottom: 0.5mm; }'
+    + '.bank { margin-top: 1.5mm; padding-top: 1.4mm; border-top: 1px dashed #BBBBBB; }'
+    + '.footer { margin-top: 2.5mm; text-align: right; font-size: 6.8pt; color: #555555; }'
     + '</style>'
     + '</head>'
     + '<body>'
-    + '  <div class="header"><h1>御 見 積 書</h1></div>'
+    + '  <div class="header"><h1>' + escapeHtml_(q.documentTitle) + '</h1></div>'
     + '  <table class="top"><tr>'
     + '    <td class="left">'
     + '      <div class="recipient">' + recipientHtml + '</div>'
@@ -542,16 +820,21 @@ function buildQuotePdfHtml_(q) {
     + '      </table>'
     + '      <table class="issuer-table"><tr>'
     + '        <td class="issuer-info"><div class="issuer-name">' + escapeHtml_(issuer.companyName) + '</div>' + issuerDetails + '</td>'
-    + '        <td style="width:16mm;"><table style="border-collapse:collapse;"><tr><td class="seal">' + sealHtml + '</td></tr></table></td>'
+    + '        <td style="width:14mm;"><table style="border-collapse:collapse;"><tr><td class="seal">' + sealHtml + '</td></tr></table></td>'
     + '      </tr></table>'
     + '    </td>'
     + '  </tr></table>'
+    + '  <table class="cond">'
+    + '    <tr><th>納期目安</th><td>' + escapeHtml_(q.leadTimeSummary) + '</td><th>受渡場所</th><td>' + escapeHtml_(q.deliveryLocation) + '</td></tr>'
+    + '    <tr><th>支払条件</th><td>' + escapeHtml_(q.paymentTerms) + '</td><th>取引形態</th><td>' + escapeHtml_(q.tradeChannelLabel) + '</td></tr>'
+    + '    <tr><th>販売地域制限</th><td colspan="3">' + escapeHtml_(q.regionRestrictionText) + '</td></tr>'
+    + '  </table>'
     + '  <table class="items">'
     + '    <thead><tr>'
-    + '      <th class="c" style="width:6%;">No.</th>'
-    + '      <th style="width:44%;">品名・仕様</th>'
-    + '      <th style="width:18%;">型番</th>'
-    + '      <th class="c" style="width:8%;">数量</th>'
+    + '      <th class="c" style="width:5%;">No.</th>'
+    + '      <th style="width:41%;">品名・仕様</th>'
+    + '      <th style="width:20%;">型番</th>'
+    + '      <th class="c" style="width:10%;">数量</th>'
     + '      <th class="r" style="width:12%;">単価（税抜）</th>'
     + '      <th class="r" style="width:12%;">金額（税抜）</th>'
     + '    </tr></thead>'
@@ -567,7 +850,7 @@ function buildQuotePdfHtml_(q) {
     + '    <div class="remarks-head">備考・お取引条件</div>'
     + '    <div class="remarks-body"><ul>' + remarksHtml + '</ul>' + bankHtml + '</div>'
     + '  </div>'
-    + '  <div class="footer">' + escapeHtml_(q.quoteNumber) + ' / ' + escapeHtml_(issuer.companyName) + '</div>'
+    + '  <div class="footer">' + escapeHtml_(q.quoteNumber) + ' / ' + escapeHtml_(issuer.companyName) + ' / JAPAN DOMESTIC ONLY</div>'
     + '</body>'
     + '</html>';
 }
@@ -578,25 +861,28 @@ function buildQuotePdfHtml_(q) {
 
 function buildCustomerEmailBody_(q) {
   var lines = [
-    q.recipient.organization + (q.recipient.department ? ' ' + q.recipient.department : ''),
+    q.recipient.organization ? (q.recipient.organization + (q.recipient.department ? ' ' + q.recipient.department : '')) : null,
     q.recipient.contactName + ' 様',
     '',
     'この度は StatBoard Edu のお見積りをご依頼いただき、誠にありがとうございます。',
-    'ご指定の内容にて発行いたしました正式御見積書（PDF）を添付にてお送りいたします。',
+    'ご指定の内容にて発行いたしました御見積書（PDF）を添付にてお送りいたします。',
     '',
     '========================================',
-    '見積番号：' + q.quoteNumber,
-    '発行日　：' + q.issuedDateStr,
-    '有効期限：' + q.validUntilStr + '（' + q.validDays + '日間）',
+    '見積番号　：' + q.quoteNumber,
+    '発行日　　：' + q.issuedDateStr,
+    '有効期限　：' + q.validUntilStr + '（' + q.validDays + '日間）',
+    '納品先地域：日本国内（' + q.recipient.prefecture + ' 〒' + q.recipient.postalCode + '）',
+    '納期目安　：' + q.leadTimeSummary,
+    '支払条件　：' + q.paymentTerms,
     '========================================',
     '【御見積明細】'
-  ];
+  ].filter(function (l) { return l !== null; });
 
   for (var i = 0; i < q.lineItems.length; i++) {
     var it = q.lineItems[i];
     lines.push(
       (i + 1) + '. ' + it.name + ' [' + it.sku + ']'
-      + '  数量：' + it.quantity
+      + '  数量：' + it.quantity + (it.unit || '')
       + '  単価(税抜)：' + formatYen_(it.unitPriceExTax)
       + '  小計(税抜)：' + formatYen_(it.lineTotalExTax)
     );
@@ -609,13 +895,19 @@ function buildCustomerEmailBody_(q) {
   lines.push('合計金額（税込）：' + formatYen_(q.totalIncTax));
   lines.push('========================================');
   lines.push('');
-  lines.push('公費・大学検収（三点セット）や理化学商社・大学生協経由でのお取引、');
-  lines.push('正式ご発注・納期確認につきましては、本メールへそのままご返信ください。');
+  lines.push('【重要：日本国内限定販売】');
+  lines.push('本製品は CE / UKCA / FCC 等の海外規制認証を取得していない日本国内向け製品です。');
+  lines.push('日本国外への発送・輸出・持ち出し・転売は承ることができません。');
+  lines.push('');
+  lines.push('正式ご発注・公費三点セット（見積書・納品書・請求書）や商社・生協経由の手配につきましては、');
+  lines.push('本メールへそのままご返信ください。');
   lines.push('');
   lines.push('----------------------------------------');
   lines.push(q.issuer.companyName);
-  if (q.issuer.email) lines.push('Email: ' + q.issuer.email);
-  if (q.issuer.phone) lines.push('TEL: ' + q.issuer.phone);
+  var cleanEmail = sanitizeIssuerField_(q.issuer.email);
+  var cleanPhone = sanitizeIssuerField_(q.issuer.phone);
+  if (cleanEmail) lines.push('Email: ' + cleanEmail);
+  if (cleanPhone) lines.push('TEL: ' + cleanPhone);
   lines.push('----------------------------------------');
 
   return lines.join('\n');
@@ -623,18 +915,22 @@ function buildCustomerEmailBody_(q) {
 
 function buildAdminEmailBody_(q) {
   var itemSummary = q.lineItems.map(function (it) {
-    return '- ' + it.sku + ' (' + it.name + ') x ' + it.quantity + ' = ' + formatYen_(it.lineTotalExTax);
+    return '- ' + it.sku + ' (' + it.name + ') x ' + it.quantity + (it.unit || '') + ' @ ' + formatYen_(it.unitPriceExTax) + ' = ' + formatYen_(it.lineTotalExTax);
   }).join('\n');
 
   return [
-    'StatBoard 公式サイトより新規見積書が自動発行・送付されました。',
+    'StatBoard 公式サイトより新規見積書が自動発行・送付されました（日本国内誓約確認済）。',
     '',
-    '見積番号：' + q.quoteNumber,
-    '発行日時：' + q.issuedDateStr + ' (' + q.issuedAtIso + ')',
-    '所属機関：' + q.recipient.organization,
-    '部署・研究室：' + (q.recipient.department || '（なし）'),
-    '担当者名：' + q.recipient.contactName + '（敬称：' + q.recipient.honorific + '）',
-    'メール　：' + q.recipient.email,
+    '見積番号　：' + q.quoteNumber,
+    '発行日時　：' + q.issuedDateStr + ' (' + q.issuedAtIso + ')',
+    '購買区分　：' + q.recipient.customerType,
+    '取引形態　：' + q.tradeChannelLabel,
+    '納品先地域：日本国内（' + q.recipient.prefecture + ' 〒' + q.recipient.postalCode + '）',
+    '明細分離　：' + (q.splitPackItems ? 'ON（全行単価10万円未満）' : 'OFF'),
+    '所属機関　：' + (q.recipient.organization || '（個人購入・空欄）'),
+    '部署・研究：' + (q.recipient.department || '（なし）'),
+    '担当者名　：' + q.recipient.contactName + '（敬称：' + q.recipient.honorific + '）',
+    'メール　　：' + q.recipient.email,
     '用途・備考：' + (q.recipient.purpose || '（なし）'),
     '',
     '【明細】',
@@ -666,6 +962,11 @@ function appendQuoteToSheet_(q) {
       '見積番号',
       '発行日',
       '有効期限',
+      '地域',
+      '都道府県',
+      '郵便番号',
+      '購買区分',
+      '取引形態',
       '所属機関名',
       '部署・研究室名',
       'ご担当者名',
@@ -691,6 +992,11 @@ function appendQuoteToSheet_(q) {
     q.quoteNumber,
     q.issuedDateStr,
     q.validUntilStr,
+    'JP（誓約済）',
+    q.recipient.prefecture,
+    q.recipient.postalCode,
+    q.recipient.customerType,
+    q.recipient.tradeChannel,
     q.recipient.organization,
     q.recipient.department,
     q.recipient.contactName,
@@ -738,6 +1044,72 @@ function sanitizeMultiLine_(val, maxLen) {
   return maxLen && s.length > maxLen ? s.slice(0, maxLen) : s;
 }
 
+function normalizePostalCode_(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  return raw
+    .replace(/[０-９]/g, function (s) { return String.fromCharCode(s.charCodeAt(0) - 0xFEE0); })
+    .replace(/[ー−‐―－]/g, '-')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+function formatJapanesePostalCode_(norm) {
+  var digits = String(norm || '').replace(/-/g, '');
+  return digits.length === 7 ? (digits.slice(0, 3) + '-' + digits.slice(3)) : norm;
+}
+
+function stripDomesticNegations_(str) {
+  return String(str || '')
+    .replace(/(?:日本)?国外へ?(?:の)?(?:輸出|持ち出し|転売|発送)[^。、\n]{0,12}(?:しない|しません|行わない|行いません|不可|禁止|なし)/g, '')
+    .replace(/(?:海外発送|国外発送|海外持ち出し|輸出|持ち出し)(?:は)?(?:しない|しません|行わない|行いません|不可|禁止|なし)/g, '');
+}
+
+function detectOverseasKeyword_(textList) {
+  for (var i = 0; i < textList.length; i++) {
+    var raw = String(textList[i] || '').trim();
+    if (!raw) continue;
+    var s = stripDomesticNegations_(raw);
+    if (!s) continue;
+    for (var j = 0; j < OVERSEAS_JP_KEYWORDS.length; j++) {
+      if (s.indexOf(OVERSEAS_JP_KEYWORDS[j]) !== -1) {
+        return OVERSEAS_JP_KEYWORDS[j];
+      }
+    }
+    var euMatch = s.match(OVERSEAS_EU_STRICT_REGEX);
+    if (euMatch) return euMatch[0];
+    var m = s.match(OVERSEAS_EN_REGEX);
+    if (m) return m[0];
+  }
+  return null;
+}
+
+function isPlaceholderValue_(val) {
+  if (val === null || val === undefined) return true;
+  var s = String(val).trim();
+  if (!s) return true;
+  for (var i = 0; i < PLACEHOLDER_PATTERNS.length; i++) {
+    if (PLACEHOLDER_PATTERNS[i].test(s)) return true;
+  }
+  return false;
+}
+
+function sanitizeIssuerField_(val) {
+  return isPlaceholderValue_(val) ? '' : String(val).trim();
+}
+
+function resolvePaymentTerms_(customerType, tradeChannel) {
+  if (tradeChannel === 'dealer') {
+    return '理化学商社・大学生協の決済規定に準拠（税抜 50,000 円以上対象）';
+  }
+  if (customerType === 'academic') {
+    return '公費後払い（検収後末締め翌月末払い）または銀行振込';
+  }
+  if (customerType === 'corporate') {
+    return '法人請求書払い（検収後末締め翌月末）または銀行振込';
+  }
+  return '銀行振込（前払い）';
+}
+
 function isValidEmail_(email) {
   if (!email || typeof email !== 'string') return false;
   var trimmed = email.trim();
@@ -777,7 +1149,7 @@ function resolveAdminEmail_() {
 
 /**
  * セットアップ確認用テスト関数（Apps Script エディタから手動実行）
- * 権限承認・PDF 生成・スプレッドシート記録・自分宛テストメール送付を一括検証します。
+ * 日本国内誓約・Class-20 明細分離・PDF 生成・スプレッドシート記録を一括検証します。
  */
 function testSetupCheck() {
   var selfEmail = resolveAdminEmail_();
@@ -787,6 +1159,14 @@ function testSetupCheck() {
   var mockEvent = {
     postData: {
       contents: JSON.stringify({
+        region: 'JP',
+        prefecture: '東京都',
+        postalCode: '113-0033',
+        domesticUseAgreed: true,
+        noExportAgreed: true,
+        customerType: 'academic',
+        tradeChannel: 'direct',
+        splitPackItems: true,
         recipient: {
           organization: 'テスト大学 工学部',
           department: '電気化学研究室',
@@ -796,7 +1176,10 @@ function testSetupCheck() {
           purpose: 'GAS セットアップ疎通テスト'
         },
         items: [
-          { sku: 'SB-EDU-20-KIT', quantity: 2 }
+          { sku: 'SB-EDU-20-20P', quantity: 1 }
+        ],
+        selectedOptions: [
+          { id: 'opt-academic-3docs', quantity: 1 }
         ]
       })
     }

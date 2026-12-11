@@ -14,8 +14,8 @@
   --bg-hover: #222222;
   --bg-black: #000000;
   --fg-primary: #FFFFFF;
-  --fg-secondary: #A6A6A6;
-  --fg-muted: #737373;
+  --fg-secondary: #B8B8B8;
+  --fg-muted: #9A9A9A;
   --border-hairline: rgba(255, 255, 255, 0.18);
   --border-strong: rgba(255, 255, 255, 0.42);
   --border-solid: #FFFFFF;
@@ -345,7 +345,7 @@ button:disabled {
 
 .tab-bar {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   background: var(--bg-black);
   border-bottom: 1px solid var(--border-hairline);
   flex-shrink: 0;
@@ -360,13 +360,14 @@ button:disabled {
   color: var(--fg-secondary);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 4px;
+  padding: 0 3px;
   text-align: center;
+  white-space: nowrap;
   transition: color 0.2s var(--ease-sharp), background-color 0.2s var(--ease-sharp);
 }
 
@@ -745,6 +746,34 @@ button:disabled {
   font-family: var(--font-mono);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.split-box {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-panel);
+  padding: 10px;
+  margin-top: 6px;
+}
+
+.split-line-row {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.split-line-row:last-child {
+  margin-bottom: 0;
+}
+
+.warn-inline {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border: 1px solid var(--fg-primary);
+  border-left: 3px solid var(--fg-primary);
+  background: var(--bg-black);
+  font-size: 11px;
+  color: var(--fg-primary);
 }
 
 /* ==========================================================================

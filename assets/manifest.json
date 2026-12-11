@@ -1,6 +1,6 @@
 {
   "project": "StatBoard Edu (SB-EDU-20, Rev. 4.1)",
-  "style": "Low-key optical studio industrial photography, pitch-black (#000000) ground, zero neon/glow, dark lower-left negative space for typography",
+  "policy": "100% 実設計データ・実稼働ソフトウェア由来ビジュアルのみ収録（AI生成イメージ画像完全撤去済・3D設計モデルは初号試作実写へ順次差替予定）",
   "format": {
     "width": 1920,
     "height": 1080,
@@ -16,21 +16,11 @@
       "path": "assets/hero-instrument.jpg",
       "width": 1920,
       "height": 1080,
-      "sizeKB": 166.7,
+      "sizeKB": 130.7,
       "role": "hero",
-      "usage": "ヒーローセクション（実物 StatBoard Edu Rev. 4.1 裸基板 3D レイトレーシング斜視スタジオ写真／景品表示法準拠）",
-      "alt": "漆黒のスタジオ暗背景に浮かび上がる StatBoard Edu Rev. 4.1 精密4層ポテンシオスタット基板の斜視写真。USB-C端子、RP2040、アナログ計測フロントエンド、内蔵ダミーセルおよび4色セル端子を実装。"
-    },
-    {
-      "id": "electrochem-cell",
-      "file": "electrochem-cell.jpg",
-      "path": "assets/electrochem-cell.jpg",
-      "width": 1920,
-      "height": 1080,
-      "sizeKB": 106.8,
-      "role": "electrochemistry",
-      "usage": "電気化学性能セクション（三電極ホウケイ酸ガラスセル・白金対極・参照電極・作用電極の硬質サイド光スタジオ写真）",
-      "alt": "漆黒の光学暗室で硬質なサイド光に照らされた三電極ホウケイ酸ガラス電気化学セル。白金コイル対極、ガラス参照電極、作用電極および透明な電解液をステンレスクランプで保持。"
+      "sourceType": "kicad-3d-cad-render",
+      "usage": "ヒーローセクション（StatBoard Edu Rev. 4.1 3D設計モデル斜視・右上配置／左下＆下部純黒余白／初号試作実写へ順次差替）",
+      "alt": "StatBoard Edu Rev. 4.1 3D設計モデル（初号試作実写へ順次差替）。漆黒背景の右上寄りに配置した4層裸基板の斜視レンダリング。USB-C端子、RP2040、アナログ計測フロントエンド、内蔵ダミーセルおよび4色TEST-1端子を実装。"
     },
     {
       "id": "hardware-pcb",
@@ -38,43 +28,35 @@
       "path": "assets/hardware-pcb.jpg",
       "width": 1920,
       "height": 1080,
-      "sizeKB": 200.3,
+      "sizeKB": 269.4,
       "role": "hardware",
-      "usage": "ハードウェア工学セクション（実物 StatBoard Edu Rev. 4.1 精密4層基板の真上アーキテクチャ・スタジオ写真）",
-      "alt": "StatBoard Edu Rev. 4.1 4層基板の真上スタジオ写真。RP2040マイコン、両電源DCDC、16bit ADC、4レンジTIAアナログフロントエンド、0.1%精度ダミーセルおよび4色テストピン配置。"
+      "sourceType": "kicad-3d-cad-render",
+      "usage": "ハードウェア工学セクション（StatBoard Edu Rev. 4.1 3D設計モデル真上ビュー・16:9枠中央均整配置／左右280px・上下約104px均等余白でJ2 4色端子＆SHLD/GRシルク完全収容・初号試作実写へ順次差替）",
+      "alt": "StatBoard Edu Rev. 4.1 3D設計モデル真上ビュー（初号試作実写へ順次差替）。RP2040マイコン、TPS65130両電源、ADS1115 16bit ADC、TMUX1209 4レンジTIA、0.1%精度ダミーセルおよび右端の4色TEST-1セル端子（CE黒・RE青・WE赤・SHLD緑）を全周余白付きで表示。"
     },
     {
-      "id": "lab-bench",
-      "file": "lab-bench.jpg",
-      "path": "assets/lab-bench.jpg",
+      "id": "pcb-layers",
+      "file": "pcb-layers.jpg",
+      "path": "assets/pcb-layers.jpg",
       "width": 1920,
       "height": 1080,
-      "sizeKB": 210.6,
-      "role": "laboratory",
-      "usage": "研究室・教育導入セクション（暗めの大学電気化学実験室ベンチトップ・光学ブレッドボード・ガラスセル・計測環境）",
-      "alt": "静謐な大学電気化学研究ラボのベンチトップ写真。黒色光学ブレッドボード上のガラス電気化学セル、ステンレススタンド、ベンチトップ計測器およびノートPCを俯瞰光で撮影。"
+      "sizeKB": 223.4,
+      "role": "pcb-layers",
+      "sourceType": "kicad-4layer-artwork-and-bottom-cad",
+      "usage": "4層基板設計・安全シルクセクション（実4層銅箔X線アートワーク［モノトーン設計図］＋裏面3D設計モデル［安全表記・原産国・QRコード・SWDパッド］2面構成）",
+      "alt": "StatBoard Edu Rev. 4.1 4層プリント基板の実設計アートワークおよび裏面3D設計モデル（初号試作実写へ順次差替）。左に4層配線・WEガードリング・外周GNDビアフェンスのモノトーンX線図、右に裏面安全注意シルク・原産国表記・ドキュメントQRコードおよびSWDデバッグパッドを収録。"
     },
     {
-      "id": "order-quote",
-      "file": "order-quote.jpg",
-      "path": "assets/order-quote.jpg",
+      "id": "webui-screen",
+      "file": "webui-screen.jpg",
+      "path": "assets/webui-screen.jpg",
       "width": 1920,
       "height": 1080,
-      "sizeKB": 222.8,
-      "role": "quote",
-      "usage": "見積・導入セクション（黒色ESD静電気防止トレー上の精密金属スタンドオフ・プローブ・クリップ・精密ピンセット）",
-      "alt": "黒色静電気防止トレーに整然と並べられた精密金属スタンドオフ、スプリングプローブ、精密ピンセットおよび絶縁ワニ口クリップの高コントラスト接写写真。"
-    },
-    {
-      "id": "studio-instrument",
-      "file": "studio-instrument.jpg",
-      "path": "assets/studio-instrument.jpg",
-      "width": 1920,
-      "height": 1080,
-      "sizeKB": 147.1,
-      "role": "optional-library",
-      "usage": "GUIエディタ選択用・予備スタジオ計測器ビジュアル（イメージ用途。裸基板製品本体の外観とは異なります）",
-      "alt": "黒色光学ブレッドボード上に配置された精密電子計測器と金属同軸コネクタ・テストリードの低キー暗室スタジオイメージ写真。"
+      "sizeKB": 253.4,
+      "role": "software",
+      "sourceType": "real-browser-capture",
+      "usage": "ソフトウェア・WebSerial計測ワークステーションセクション（実稼働 corestat.html を Chrome 実ブラウザで撮影・内蔵理論 Randles ダミーセル CV 3掃引速度プロット表示）",
+      "alt": "実稼働する WebSerial 計測ワークステーション（corestat.html）の実ブラウザ画面キャプチャ。CV・LSV・DPV・CA・OCP 条件設定、TIAレンジ切替、理論 Randles ダミーセル CV 3掃引速度（100/400/1000 mV/s）の重ね描きプロットおよびCSVエクスポートパネルを表示。"
     }
   ]
 }

@@ -1,6 +1,6 @@
 /**
- * StatBoard Edu — Hybrid GUI Site Editor Controller
- * Syncs 100% with data/site-content.json schema.
+ * StatBoard Edu — Hybrid GUI Site Editor Controller (Schema v2.0.0)
+ * Syncs 100% with data/site-content.json (v2.0.0) & quote.js / app.js.
  * Supports:
  *   Mode 1: Local Node.js server direct save (/api/content) & image upload (/api/upload)
  *   Mode 2: Standalone JSON / default-content.js export & import
@@ -19,6 +19,7 @@
   const TAB_SCROLL_TARGETS = {
     site: 'overview',
     sections: 'overview',
+    story: 'comparison',
     specs: 'specs',
     lineup: 'lineup',
     quote: 'quote',
@@ -27,11 +28,16 @@
 
   const DEFAULT_ASSET_LIST = [
     'assets/hero-instrument.jpg',
-    'assets/electrochem-cell.jpg',
     'assets/hardware-pcb.jpg',
-    'assets/lab-bench.jpg',
-    'assets/order-quote.jpg',
-    'assets/studio-instrument.jpg'
+    'assets/pcb-layers.jpg',
+    'assets/webui-screen.jpg'
+  ];
+
+  const DUMMY_ISSUER_PATTERNS = [
+    { re: /T0{4,}/i, label: 'ダミーのインボイス番号（T0000...）が含まれています。未登録の場合は空欄にしてください。' },
+    { re: /000-0000/, label: 'ダミーの郵便番号・電話番号（000-0000）が含まれています。未確定の場合は空欄にしてください。' },
+    { re: /\.example\b/i, label: 'ダミーのメールアドレス（.example）が含まれています。未公開の場合は空欄にしてください。' },
+    { re: /準備中|登録予定|開業届出|プレースホルダ|未設定/, label: '内部メモ・プレースホルダ表現が含まれています。公開用表記または空欄へ変更してください。' }
   ];
 
   const ICON_UP =
@@ -58,7 +64,6 @@
     lastUndoKey: '',
     lastUndoTime: 0,
     collapsedSections: new Set(),
-    collapsedItems: new Set(),
     previewRaf: null,
     githubToken: '', // Strictly in-memory only; NEVER persisted to storage
     gasTestResult: null
@@ -100,9 +105,34 @@
     return btoa(binary);
   }
 
+  function detectIssuerDummyWarnings(issuer) {
+    const warnings = [];
+    if (!issuer || typeof issuer !== 'object') return warnings;
+    const fields = [
+      { key: 'invoiceNumber', name: 'インボイス登録番号' },
+      { key: 'postalCode', name: '郵便番号' },
+      { key: 'phone', name: '電話番号' },
+      { key: 'email', name: 'メールアドレス' },
+      { key: 'representative', name: '代表者名' },
+      { key: 'address', name: '所在地' }
+    ];
+    for (const f of fields) {
+      const val = String(issuer[f.key] || '').trim();
+      if (!val) continue;
+      for (const p of DUMMY_ISSUER_PATTERNS) {
+        if (p.re.test(val)) {
+          warnings.push(`${f.name}: ${p.label}`);
+          break;
+        }
+      }
+    }
+    return warnings;
+  }
+
   function ensureSchemaDefaults(raw) {
     const data = raw && typeof raw === 'object' ? deepClone(raw) : {};
-    data.schemaVersion = data.schemaVersion || '1.0.0';
+    data.schemaVersion = data.schemaVersion || '2.0.0';
+
     data.meta = Object.assign(
       {
         title: '',
@@ -111,33 +141,146 @@
         modelName: 'StatBoard Edu',
         modelCode: 'SB-EDU-20',
         revision: 'Rev. 4.1',
+        phaseNotice: '',
         siteUrl: 'https://statboard-lab.github.io/docs/'
       },
       data.meta || {}
     );
+
+    data.regionPolicy = Object.assign(
+      {
+        domesticOnly: true,
+        forceShowNoticeBanner: false,
+        bannerTextEn:
+          'NOTICE: StatBoard Edu is sold and shipped exclusively within Japan. Not CE / UKCA / FCC certified. Export or overseas use is prohibited.',
+        bannerTextJa: '日本国内限定販売（CE / UKCA / FCC 未取得のため国外発送・持ち出し・輸出不可）',
+        formNoticeTitle: '日本国内限定販売 / JAPAN DOMESTIC ONLY',
+        formNoticeBody: '',
+        blockedTitle: '日本国外への販売・発送には対応しておりません / NOT AVAILABLE OUTSIDE JAPAN',
+        blockedBody: '',
+        consentDomesticLabel:
+          '納品先および使用場所は日本国内であり、日本国外への輸出・持ち出し・転売を行わないことに同意します。',
+        consentCertificationLabel:
+          '本製品は CE / UKCA / FCC 等の海外規制認証を取得していない日本国内向け製品であることを確認しました。',
+        deliveryAreaText: '日本国内ご指定場所（国外発送不可）',
+        exportRestrictionNote: '日本国内限定販売・CE / UKCA / FCC 未取得・輸出不可'
+      },
+      data.regionPolicy || {}
+    );
+
     data.nav = Array.isArray(data.nav) ? data.nav : [];
     data.sections = Array.isArray(data.sections) ? data.sections : [];
+
+    data.comparison = Object.assign(
+      {
+        id: 'comparison',
+        eyebrow: 'BENCHMARK / 従来機との位置づけ',
+        heading: '導入判断のための 3 方式比較',
+        lead: '',
+        columns: ['比較項目', '商用据置機', '一般的な 5 V USB 簡易基板', 'StatBoard Edu'],
+        rows: []
+      },
+      data.comparison || {}
+    );
+    if (!Array.isArray(data.comparison.columns) || data.comparison.columns.length < 4) {
+      data.comparison.columns = [
+        data.comparison.columns?.[0] || '比較項目',
+        data.comparison.columns?.[1] || '商用据置機',
+        data.comparison.columns?.[2] || '一般的な 5 V USB 簡易基板',
+        data.comparison.columns?.[3] || 'StatBoard Edu'
+      ];
+    }
+    if (!Array.isArray(data.comparison.rows)) data.comparison.rows = [];
+
+    data.hardwareDetails = Object.assign(
+      {
+        id: 'hardware',
+        eyebrow: 'HARDWARE ARCHITECTURE',
+        heading: '設計図版と電極インターフェース',
+        lead: '',
+        blockDiagramTitle: '',
+        terminalMapTitle: '',
+        selfCheckTitle: ''
+      },
+      data.hardwareDetails || {}
+    );
+
+    data.softwareAndSyllabus = Object.assign(
+      {
+        id: 'software',
+        eyebrow: 'SOFTWARE & CURRICULUM',
+        heading: '',
+        lead: '',
+        itRequirementsTitle: 'PC・IT セキュリティ要件 ＆ データ形式',
+        itRows: [],
+        syllabusTitle: '付属 4 テーマ実習シラバス概要',
+        syllabusRows: []
+      },
+      data.softwareAndSyllabus || {}
+    );
+    if (!Array.isArray(data.softwareAndSyllabus.itRows)) data.softwareAndSyllabus.itRows = [];
+    if (!Array.isArray(data.softwareAndSyllabus.syllabusRows)) data.softwareAndSyllabus.syllabusRows = [];
+
+    data.engineeringStory = Object.assign(
+      {
+        id: 'engineering-note',
+        eyebrow: 'DESIGN NOTE / 設計背景と国内組立・校正工程',
+        heading: 'なぜこの構成を選んだのか',
+        lead: '',
+        rows: []
+      },
+      data.engineeringStory || {}
+    );
+    if (!Array.isArray(data.engineeringStory.rows)) data.engineeringStory.rows = [];
+
     data.specs = Object.assign(
-      { id: 'specs', eyebrow: 'TECHNICAL SPECIFICATIONS', heading: '', lead: '', rows: [] },
+      {
+        id: 'specs',
+        eyebrow: 'TECHNICAL SPECIFICATIONS',
+        heading: '',
+        lead: '',
+        phaseNote: '',
+        printSummaryLabel: 'A4 稟議用 製品概要シートを印刷 / PDF 保存',
+        rows: [],
+        capabilityTitle: 'できること ／ できないこと（物理的限界の開示）',
+        capabilities: []
+      },
       data.specs || {}
     );
     if (!Array.isArray(data.specs.rows)) data.specs.rows = [];
+    if (!Array.isArray(data.specs.capabilities)) data.specs.capabilities = [];
 
     data.lineup = Object.assign(
-      { id: 'lineup', eyebrow: 'LINEUP & PRICING', heading: '', lead: '', items: [] },
+      {
+        id: 'lineup',
+        eyebrow: 'LINEUP & PROCUREMENT',
+        heading: '',
+        lead: '',
+        guideTitle: 'Core vs Kit の選び方 ＆ 別途ご準備いただくもの',
+        guideRows: [],
+        items: [],
+        purchaseFlowTitle: '購入ルート買い分け ＆ 導入 4 ステップ',
+        purchaseFlowRows: [],
+        warrantyTitle: '保証・学生破損時の交換・保守部品',
+        warrantyRows: []
+      },
       data.lineup || {}
     );
     if (!Array.isArray(data.lineup.items)) data.lineup.items = [];
+    if (!Array.isArray(data.lineup.guideRows)) data.lineup.guideRows = [];
+    if (!Array.isArray(data.lineup.purchaseFlowRows)) data.lineup.purchaseFlowRows = [];
+    if (!Array.isArray(data.lineup.warrantyRows)) data.lineup.warrantyRows = [];
 
     data.quoteConfig = Object.assign(
       {
         sectionId: 'quote',
-        eyebrow: 'INSTANT QUOTATION',
-        heading: 'REQUEST A QUOTE',
+        eyebrow: 'QUOTATION / 見積書作成・導入相談',
+        heading: '見積書を作成・導入相談',
         lead: '',
         gasEndpoint: '',
         taxRate: 0.1,
         validDays: 30,
+        defaultSplitClassPack: true,
         subjectDefault: 'StatBoard Edu（SB-EDU-20）御見積書',
         shippingRules: {
           defaultFeeExclTax: 850,
@@ -185,11 +328,17 @@
       {
         id: 'docs-legal',
         eyebrow: 'SAFETY, COMPLIANCE & LEGAL',
-        heading: 'DOCUMENTATION & DISCLOSURES',
+        heading: '安全マニュアル・法令適合・表記一覧',
         lead: '',
         safetyGuide: { title: 'SAFETY MANUAL / 安全使用ガイド', rows: [] },
-        originAndCompliance: { title: 'ORIGIN & COMPLIANCE / 原産国・法令適合表示', rows: [] },
-        commercialLaw: { title: 'SPECIFIED COMMERCIAL TRANSACTIONS ACT / 特定商取引法に基づく表記', rows: [] },
+        originAndCompliance: {
+          title: 'DOMESTIC RESTRICTION, ORIGIN & COMPLIANCE / 日本国内限定・輸出規制・法令適合',
+          rows: []
+        },
+        commercialLaw: {
+          title: 'SPECIFIED COMMERCIAL TRANSACTIONS ACT / 特定商取引法に基づく表記',
+          rows: []
+        },
         ossLicenses: { title: 'OPEN SOURCE LICENSES / OSS ライセンス表記', rows: [] }
       },
       data.docsAndLegal || {}
@@ -204,7 +353,7 @@
     }
 
     data.footer = Object.assign(
-      { brand: 'STATBOARD', copyright: '', originNote: '', links: [] },
+      { brand: 'STATBOARD', copyright: '', originNote: '', domesticOnlyNote: '', links: [] },
       data.footer || {}
     );
     if (!Array.isArray(data.footer.links)) data.footer.links = [];
@@ -367,7 +516,7 @@
   }
 
   /* ========================================================================
-     Validation Engine
+     Validation Engine (v2.0.0: Empty invoiceNumber OK, Dummy T0000... WARNs)
      ======================================================================== */
 
   function validateContent(content) {
@@ -384,12 +533,21 @@
       errors.push({ tab: 'site', msg: 'ブランド名（meta.brandName）が空欄です。' });
     }
 
+    if (content.regionPolicy?.domesticOnly !== false) {
+      if (!String(content.regionPolicy?.bannerTextEn || '').trim()) {
+        warnings.push({ tab: 'site', msg: '日本国内限定バナー英語文言（regionPolicy.bannerTextEn）が空欄です。' });
+      }
+      if (!String(content.regionPolicy?.consentDomesticLabel || '').trim()) {
+        warnings.push({ tab: 'site', msg: '見積フォームの国内使用誓約文言が空欄です。' });
+      }
+    }
+
     if (!Array.isArray(content.sections) || content.sections.length === 0) {
-      errors.push({ tab: 'sections', msg: 'セクションが 1 件もありません。' });
+      errors.push({ tab: 'sections', msg: 'ビジュアルセクションが 1 件もありません。' });
     } else {
       const seenIds = new Set();
       content.sections.forEach((sec, idx) => {
-        const label = `セクション #${idx + 1}`;
+        const label = `ビジュアル #${idx + 1}`;
         const id = String(sec.id || '').trim();
         if (!id) {
           errors.push({ tab: 'sections', msg: `${label} の ID が空欄です。` });
@@ -402,7 +560,7 @@
           errors.push({ tab: 'sections', msg: `${label}（${id || 'ID未設定'}）の大見出しが空欄です。` });
         }
         if (sec.enabled !== false && !String(sec.image || '').trim()) {
-          warnings.push({ tab: 'sections', msg: `${label}（${id}）の背景画像が未設定です。` });
+          warnings.push({ tab: 'sections', msg: `${label}（${id}）の画像パスが未設定です。` });
         }
       });
     }
@@ -413,7 +571,10 @@
 
     const taxRate = Number(content.quoteConfig?.taxRate);
     if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 1) {
-      errors.push({ tab: 'quote', msg: '消費税率（quoteConfig.taxRate）は 0〜1 の数値で指定してください（10% = 0.1）。' });
+      errors.push({
+        tab: 'quote',
+        msg: '消費税率（quoteConfig.taxRate）は 0〜1 の数値で指定してください（10% = 0.1）。'
+      });
     }
 
     if (!Array.isArray(content.lineup?.items) || content.lineup.items.length === 0) {
@@ -449,6 +610,27 @@
             });
           }
         }
+
+        if (Array.isArray(item.splitLines) && item.splitLines.length > 0) {
+          let splitSum = 0;
+          item.splitLines.forEach((sl, sIdx) => {
+            const uPrice = Number(sl.unitPriceExclTax) || 0;
+            const qty = Number(sl.qty) || 0;
+            splitSum += uPrice * qty;
+            if (uPrice >= 100000) {
+              warnings.push({
+                tab: 'lineup',
+                msg: `${sku} の明細分離行 #${sIdx + 1} の単価（¥${formatYen(uPrice)}）が 10 万円以上です（消耗品費区分の上限に注意）。`
+              });
+            }
+          });
+          if (splitSum !== excl) {
+            warnings.push({
+              tab: 'lineup',
+              msg: `${sku} の明細分離内訳合計（¥${formatYen(splitSum)}）が SKU 税抜価格（¥${formatYen(excl)}）と一致しません。`
+            });
+          }
+        }
       });
     }
 
@@ -463,8 +645,30 @@
     if (!String(content.quoteConfig?.issuer?.companyName || '').trim()) {
       warnings.push({ tab: 'quote', msg: '見積書の発行元事業者名が空欄です。' });
     }
-    if (!String(content.quoteConfig?.issuer?.email || '').trim()) {
-      warnings.push({ tab: 'quote', msg: '見積書の発行元メールアドレスが空欄です。' });
+
+    // Empty invoiceNumber / phone / email / postalCode / representative are explicitly allowed.
+    // Warn if dummy placeholder values (e.g. T0000..., 000-0000, .example) are entered.
+    const dummyWarnings = detectIssuerDummyWarnings(content.quoteConfig?.issuer);
+    dummyWarnings.forEach((msg) => {
+      warnings.push({ tab: 'quote', msg });
+    });
+
+    if (Array.isArray(content.quoteConfig?.options)) {
+      content.quoteConfig.options.forEach((opt, idx) => {
+        const excl = Number(opt.priceExclTax);
+        const incl = Number(opt.priceInclTax);
+        if (!Number.isFinite(excl) || excl < 0) {
+          errors.push({ tab: 'quote', msg: `見積オプション #${idx + 1} の税抜金額が不正です。` });
+        } else if (Number.isFinite(incl) && Number.isFinite(taxRate)) {
+          const expected = Math.floor(excl * (1 + taxRate));
+          if (Math.abs(incl - expected) > 1) {
+            warnings.push({
+              tab: 'quote',
+              msg: `見積オプション「${opt.label}」の税込価格（¥${formatYen(incl)}）が税抜 × ${Math.round((1 + taxRate) * 100)}%（¥${formatYen(expected)}）と異なります。`
+            });
+          }
+        }
+      });
     }
 
     return { errors, warnings };
@@ -538,7 +742,6 @@
       }
     }
 
-    // Standalone fallback: try assets/manifest.json, then defaults + section images
     const paths = new Set(DEFAULT_ASSET_LIST);
     if (state.content && Array.isArray(state.content.sections)) {
       state.content.sections.forEach((s) => {
@@ -604,7 +807,6 @@
     state.undoStack = [];
     state.redoStack = [];
 
-    // Collapse all sections except the first one for tidy initial density
     state.collapsedSections.clear();
     state.content.sections.forEach((_, idx) => {
       if (idx > 0) state.collapsedSections.add(idx);
@@ -645,9 +847,10 @@
       }
       state.savedSnapshot = JSON.stringify(state.content);
       updateToolbarIndicators();
+      const warnSuffix = report.warnings.length ? `（警告 ${report.warnings.length} 件あり）` : '';
       showToast(
         'SAVED',
-        `data/site-content.json と data/default-content.js を保存しました（${result.bytes.json} B）。`,
+        `data/site-content.json と data/default-content.js を保存しました（${result.bytes.json} B）${warnSuffix}`,
         true
       );
     } catch (err) {
@@ -724,7 +927,6 @@
     const token = dom.ghToken.value.trim();
     const message = dom.ghMessage.value.trim() || 'Update site content via StatBoard GUI Editor';
 
-    // Store strictly in JS memory
     state.githubToken = token;
 
     if (!/^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(repo)) {
@@ -866,7 +1068,6 @@
           showToast('UPLOAD ERROR', `アップロード失敗: ${err.message}`, true);
         }
       } else {
-        // Standalone preview-only fallback
         pushUndoSnapshot();
         state.content.sections[sectionIndex].image = dataUrl;
         renderActiveTab();
@@ -890,7 +1091,7 @@
     if (!url) {
       state.gasTestResult = {
         ok: false,
-        text: '[未設定] GAS Web アプリ URL が空欄です。未設定時はブラウザ即時 PDF 見積書モードで動作します。'
+        text: '[未設定] GAS Web アプリ URL が空欄です。未設定時はブラウザ即時 PDF（参考見積）モードで動作します。'
       };
       renderActiveTab();
       return;
@@ -955,7 +1156,7 @@
   }
 
   /* ========================================================================
-     Array Manipulation Helpers
+     Array & Key-Value Row Helpers
      ======================================================================== */
 
   function moveArrayItem(arr, index, delta) {
@@ -970,8 +1171,88 @@
     return true;
   }
 
+  function renderKvRowsHtml(groupKey, rows) {
+    return rows
+      .map(
+        (row, idx) => `
+      <div class="item-card">
+        <div class="item-head">
+          <span class="item-summary">${escapeHtml(row.label || '項目未設定')}</span>
+          <div class="item-actions">
+            <button type="button" class="btn btn-sm btn-icon btn-subtle" data-kv-move="${groupKey}" data-idx="${idx}" data-dir="-1" title="上へ" ${idx === 0 ? 'disabled' : ''}>${ICON_UP}</button>
+            <button type="button" class="btn btn-sm btn-icon btn-subtle" data-kv-move="${groupKey}" data-idx="${idx}" data-dir="1" title="下へ" ${idx === rows.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
+            <button type="button" class="btn btn-sm btn-icon btn-danger" data-kv-del="${groupKey}" data-idx="${idx}" title="削除">${ICON_DEL}</button>
+          </div>
+        </div>
+        <div class="item-body">
+          <div class="field">
+            <label class="field-label">項目名 (LABEL)</label>
+            <input class="input" data-kv-group="${groupKey}" data-kv-idx="${idx}" data-kv-field="label" value="${escapeHtml(row.label)}">
+          </div>
+          <div class="field">
+            <label class="field-label">内容 (VALUE)</label>
+            <textarea class="textarea textarea-sm" data-kv-group="${groupKey}" data-kv-idx="${idx}" data-kv-field="value">${escapeHtml(row.value)}</textarea>
+          </div>
+        </div>
+      </div>`
+      )
+      .join('');
+  }
+
+  function bindKvRowEvents(root, groupMap) {
+    root.querySelectorAll('[data-kv-add]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const arr = groupMap[btn.dataset.kvAdd];
+        if (!arr) return;
+        pushUndoSnapshot();
+        arr.push({ label: '新規項目', value: '内容を入力してください。' });
+        renderActiveTab();
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-kv-group]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const key = el.dataset.kvGroup;
+        const arr = groupMap[key];
+        if (!arr) return;
+        const idx = Number(el.dataset.kvIdx);
+        const field = el.dataset.kvField;
+        pushUndoSnapshot(`kv.${key}.${idx}.${field}`);
+        arr[idx][field] = el.value;
+        if (field === 'label') {
+          const sum = el.closest('.item-card')?.querySelector('.item-summary');
+          if (sum) sum.textContent = el.value || '項目未設定';
+        }
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-kv-move]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const arr = groupMap[btn.dataset.kvMove];
+        if (!arr) return;
+        moveArrayItem(arr, Number(btn.dataset.idx), Number(btn.dataset.dir));
+      });
+    });
+
+    root.querySelectorAll('[data-kv-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const arr = groupMap[btn.dataset.kvDel];
+        if (!arr) return;
+        pushUndoSnapshot();
+        arr.splice(Number(btn.dataset.idx), 1);
+        renderActiveTab();
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+  }
+
   /* ========================================================================
-     Tab Renderers
+     Tab Renderers (7 Tabs — 100% Synced with Schema v2.0.0)
      ======================================================================== */
 
   function switchTab(tabName) {
@@ -998,6 +1279,9 @@
       case 'sections':
         renderSectionsTab(root);
         break;
+      case 'story':
+        renderStoryTab(root);
+        break;
       case 'specs':
         renderSpecsTab(root);
         break;
@@ -1017,15 +1301,78 @@
     root.scrollTop = prevScroll;
   }
 
-  /* ---------- TAB 1: SITE ---------- */
+  /* ---------- TAB 1: SITE & REGION POLICY ---------- */
   function renderSiteTab(root) {
-    const { meta, nav, footer } = state.content;
+    const { meta, regionPolicy, nav, footer } = state.content;
 
     root.innerHTML = `
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow">01 / GENERAL CONFIGURATION</p>
-          <h2 class="panel-title">サイト基本設定</h2>
+          <p class="panel-eyebrow">01 / GENERAL &amp; DOMESTIC REGION POLICY</p>
+          <h2 class="panel-title">基本設定・日本国内限定ポリシー</h2>
+        </div>
+      </div>
+
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">日本国内限定販売設定 (REGION POLICY)</h3>
+          <span class="group-meta">DOMESTIC ONLY</span>
+        </div>
+        <div class="group-body">
+          <div class="field-grid">
+            <div class="field">
+              <label class="toggle-wrap">
+                <input type="checkbox" data-bind-bool="regionPolicy.domesticOnly" ${regionPolicy.domesticOnly !== false ? 'checked' : ''}>
+                <span>国内限定モード ON</span>
+              </label>
+            </div>
+            <div class="field">
+              <label class="toggle-wrap" title="プレビュー上で海外ロケール通知バーを強制表示して確認できます">
+                <input type="checkbox" data-bind-bool="regionPolicy.forceShowNoticeBanner" ${regionPolicy.forceShowNoticeBanner ? 'checked' : ''}>
+                <span>海外通知バー常時表示</span>
+              </label>
+            </div>
+            <div class="field field-full">
+              <label class="field-label">海外ロケール通知バー（英語）</label>
+              <textarea class="textarea textarea-sm" data-bind="regionPolicy.bannerTextEn">${escapeHtml(regionPolicy.bannerTextEn)}</textarea>
+            </div>
+            <div class="field field-full">
+              <label class="field-label">国内限定表記（日本語共通）</label>
+              <input class="input" data-bind="regionPolicy.bannerTextJa" value="${escapeHtml(regionPolicy.bannerTextJa)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">見積フォーム上部バナー見出し</label>
+              <input class="input" data-bind="regionPolicy.formNoticeTitle" value="${escapeHtml(regionPolicy.formNoticeTitle)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">見積フォーム上部バナー本文</label>
+              <textarea class="textarea textarea-sm" data-bind="regionPolicy.formNoticeBody">${escapeHtml(regionPolicy.formNoticeBody)}</textarea>
+            </div>
+            <div class="field field-full">
+              <label class="field-label">日本国外選択時のブロック見出し</label>
+              <input class="input" data-bind="regionPolicy.blockedTitle" value="${escapeHtml(regionPolicy.blockedTitle)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">日本国外選択時のブロック本文</label>
+              <textarea class="textarea textarea-sm" data-bind="regionPolicy.blockedBody">${escapeHtml(regionPolicy.blockedBody)}</textarea>
+            </div>
+            <div class="field field-full">
+              <label class="field-label">法的誓約チェック 1（国内使用・輸出禁止）</label>
+              <input class="input" data-bind="regionPolicy.consentDomesticLabel" value="${escapeHtml(regionPolicy.consentDomesticLabel)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">法的誓約チェック 2（海外規制未取得確認）</label>
+              <input class="input" data-bind="regionPolicy.consentCertificationLabel" value="${escapeHtml(regionPolicy.consentCertificationLabel)}">
+            </div>
+            <div class="field">
+              <label class="field-label">見積書 受渡場所表記</label>
+              <input class="input" data-bind="regionPolicy.deliveryAreaText" value="${escapeHtml(regionPolicy.deliveryAreaText)}">
+            </div>
+            <div class="field">
+              <label class="field-label">見積書 輸出制限注記</label>
+              <input class="input" data-bind="regionPolicy.exportRestrictionNote" value="${escapeHtml(regionPolicy.exportRestrictionNote)}">
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1057,6 +1404,10 @@
               <input class="input input-mono" data-bind="meta.revision" value="${escapeHtml(meta.revision)}">
             </div>
             <div class="field field-full">
+              <label class="field-label">開発・試作フェーズ表記 (PHASE NOTICE)</label>
+              <input class="input" data-bind="meta.phaseNotice" value="${escapeHtml(meta.phaseNotice)}">
+            </div>
+            <div class="field field-full">
               <label class="field-label">公開サイト URL (QR リンク先)</label>
               <input class="input input-mono" data-bind="meta.siteUrl" value="${escapeHtml(meta.siteUrl)}">
             </div>
@@ -1078,7 +1429,7 @@
             .map(
               (item, idx) => `
             <div class="inline-row">
-              <input class="input input-mono" style="width: 34%;" placeholder="LABEL" data-nav-idx="${idx}" data-nav-field="label" value="${escapeHtml(item.label)}">
+              <input class="input input-mono" style="width: 44%;" placeholder="LABEL" data-nav-idx="${idx}" data-nav-field="label" value="${escapeHtml(item.label)}">
               <input class="input input-mono" style="flex: 1;" placeholder="#section" data-nav-idx="${idx}" data-nav-field="href" value="${escapeHtml(item.href)}">
               <button type="button" class="btn btn-sm btn-icon btn-subtle" data-nav-move="${idx}" data-dir="-1" title="上へ" ${idx === 0 ? 'disabled' : ''}>${ICON_UP}</button>
               <button type="button" class="btn btn-sm btn-icon btn-subtle" data-nav-move="${idx}" data-dir="1" title="下へ" ${idx === nav.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
@@ -1086,7 +1437,6 @@
             </div>`
             )
             .join('')}
-          ${nav.length === 0 ? '<div class="field-hint">ナビゲーションリンクがありません。</div>' : ''}
         </div>
       </div>
 
@@ -1106,8 +1456,12 @@
               <input class="input input-mono" data-bind="footer.copyright" value="${escapeHtml(footer.copyright)}">
             </div>
             <div class="field field-full">
-              <label class="field-label">原産国表記 (フッター注記)</label>
+              <label class="field-label">原産国表記 (ORIGIN NOTE)</label>
               <input class="input input-mono" data-bind="footer.originNote" value="${escapeHtml(footer.originNote)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">国内限定フッター注記 (DOMESTIC ONLY NOTE)</label>
+              <input class="input input-mono" data-bind="footer.domesticOnlyNote" value="${escapeHtml(footer.domesticOnlyNote)}">
             </div>
           </div>
 
@@ -1120,7 +1474,7 @@
               .map(
                 (lnk, idx) => `
               <div class="inline-row">
-                <input class="input input-mono" style="width: 38%;" placeholder="LABEL" data-flink-idx="${idx}" data-flink-field="label" value="${escapeHtml(lnk.label)}">
+                <input class="input input-mono" style="width: 44%;" placeholder="LABEL" data-flink-idx="${idx}" data-flink-field="label" value="${escapeHtml(lnk.label)}">
                 <input class="input input-mono" style="flex: 1;" placeholder="#anchor" data-flink-idx="${idx}" data-flink-field="href" value="${escapeHtml(lnk.href)}">
                 <button type="button" class="btn btn-sm btn-icon btn-subtle" data-flink-move="${idx}" data-dir="-1" title="上へ" ${idx === 0 ? 'disabled' : ''}>${ICON_UP}</button>
                 <button type="button" class="btn btn-sm btn-icon btn-subtle" data-flink-move="${idx}" data-dir="1" title="下へ" ${idx === footer.links.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
@@ -1137,11 +1491,7 @@
 
     root.querySelector('#btn-add-nav').addEventListener('click', () => {
       pushUndoSnapshot();
-      state.content.nav.push({
-        id: `nav-${Date.now().toString(36)}`,
-        label: 'NEW LINK',
-        href: '#overview'
-      });
+      state.content.nav.push({ id: `nav-${Date.now().toString(36)}`, label: '新規リンク', href: '#overview' });
       renderActiveTab();
       schedulePreviewUpdate();
       updateToolbarIndicators();
@@ -1159,9 +1509,7 @@
     });
 
     root.querySelectorAll('[data-nav-move]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        moveArrayItem(state.content.nav, Number(btn.dataset.navMove), Number(btn.dataset.dir));
-      });
+      btn.addEventListener('click', () => moveArrayItem(state.content.nav, Number(btn.dataset.navMove), Number(btn.dataset.dir)));
     });
 
     root.querySelectorAll('[data-nav-del]').forEach((btn) => {
@@ -1176,7 +1524,7 @@
 
     root.querySelector('#btn-add-footer-link').addEventListener('click', () => {
       pushUndoSnapshot();
-      state.content.footer.links.push({ label: 'NEW LINK', href: '#docs-legal' });
+      state.content.footer.links.push({ label: '新規リンク', href: '#docs-legal' });
       renderActiveTab();
       schedulePreviewUpdate();
       updateToolbarIndicators();
@@ -1194,9 +1542,7 @@
     });
 
     root.querySelectorAll('[data-flink-move]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        moveArrayItem(state.content.footer.links, Number(btn.dataset.flinkMove), Number(btn.dataset.dir));
-      });
+      btn.addEventListener('click', () => moveArrayItem(state.content.footer.links, Number(btn.dataset.flinkMove), Number(btn.dataset.dir)));
     });
 
     root.querySelectorAll('[data-flink-del]').forEach((btn) => {
@@ -1210,17 +1556,21 @@
     });
   }
 
-  /* ---------- TAB 2: SECTIONS ---------- */
+  /* ---------- TAB 2: VISUAL SECTIONS ---------- */
   function renderSectionsTab(root) {
     const sections = state.content.sections;
 
     root.innerHTML = `
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow">02 / VISUAL FULLSCREEN SECTIONS</p>
-          <h2 class="panel-title">セクション編集 (${sections.length})</h2>
+          <p class="panel-eyebrow">02 / REAL ENGINEERING VISUALS &amp; HERO</p>
+          <h2 class="panel-title">ビジュアルセクション (${sections.length})</h2>
         </div>
-        <button type="button" class="btn btn-sm" id="btn-add-section">+ 新規セクション</button>
+        <button type="button" class="btn btn-sm" id="btn-add-section">+ 新規追加</button>
+      </div>
+
+      <div class="notice-bar">
+        <strong>実設計・実画面アセット 4 枚構成</strong>：<code>hero</code>（ファーストビュー）、<code>hardware</code>（基板上面・4層アートワーク）、<code>software</code>（WebSerial 実画面）の配置帯へ反映されます。
       </div>
 
       ${sections
@@ -1228,7 +1578,7 @@
           const collapsed = state.collapsedSections.has(idx);
           const enabled = sec.enabled !== false;
           const opacity = Number.isFinite(Number(sec.overlayOpacity)) ? Number(sec.overlayOpacity) : 0.75;
-          const placement = sec.placement || 'main';
+          const placement = sec.placement || 'hardware';
           const align = sec.align || 'left';
 
           const assetThumbs = state.assets
@@ -1254,7 +1604,7 @@
                   <label class="toggle-wrap" title="表示 ON / OFF">
                     <input type="checkbox" data-sec-enabled="${idx}" ${enabled ? 'checked' : ''}>
                   </label>
-                  <button type="button" class="btn btn-sm btn-icon btn-subtle" data-sec-jump="${escapeHtml(sec.id)}" title="プレビューでこのセクションへ移動">${ICON_FOCUS}</button>
+                  <button type="button" class="btn btn-sm btn-icon btn-subtle" data-sec-jump="${escapeHtml(sec.id)}" title="プレビューで表示">${ICON_FOCUS}</button>
                   <button type="button" class="btn btn-sm btn-icon btn-subtle" data-sec-move="${idx}" data-dir="-1" title="上へ" ${idx === 0 ? 'disabled' : ''}>${ICON_UP}</button>
                   <button type="button" class="btn btn-sm btn-icon btn-subtle" data-sec-move="${idx}" data-dir="1" title="下へ" ${idx === sections.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
                   <button type="button" class="btn btn-sm btn-icon btn-danger" data-sec-del="${idx}" title="削除">${ICON_DEL}</button>
@@ -1268,10 +1618,11 @@
                     <input class="input input-mono" data-sec-idx="${idx}" data-sec-field="id" value="${escapeHtml(sec.id)}">
                   </div>
                   <div class="field">
-                    <label class="field-label">配置位置 (PLACEMENT)</label>
+                    <label class="field-label">配置帯 (PLACEMENT)</label>
                     <select class="select" data-sec-idx="${idx}" data-sec-field="placement">
-                      <option value="main" ${placement === 'main' ? 'selected' : ''}>MAIN (メインビジュアル群)</option>
-                      <option value="before-quote" ${placement === 'before-quote' ? 'selected' : ''}>BEFORE-QUOTE (見積フォーム直前)</option>
+                      <option value="hero" ${placement === 'hero' ? 'selected' : ''}>HERO (ファーストビュー)</option>
+                      <option value="hardware" ${placement === 'hardware' ? 'selected' : ''}>HARDWARE (設計セクション)</option>
+                      <option value="software" ${placement === 'software' ? 'selected' : ''}>SOFTWARE (ソフトウェア画面)</option>
                     </select>
                   </div>
                   <div class="field">
@@ -1293,18 +1644,30 @@
                     <label class="field-label">説明文 (BODY)</label>
                     <textarea class="textarea textarea-sm" data-sec-idx="${idx}" data-sec-field="body">${escapeHtml(sec.body)}</textarea>
                   </div>
-                  <div class="field">
-                    <label class="field-label">CTA ボタン文字</label>
-                    <input class="input input-mono" data-sec-idx="${idx}" data-sec-field="ctaLabel" value="${escapeHtml(sec.ctaLabel)}">
+                  <div class="field field-full">
+                    <label class="field-label">補助注記 (SUB NOTICE / HERO 国内限定等)</label>
+                    <input class="input" data-sec-idx="${idx}" data-sec-field="subNotice" value="${escapeHtml(sec.subNotice)}">
                   </div>
                   <div class="field">
-                    <label class="field-label">CTA リンク先</label>
+                    <label class="field-label">主 CTA ボタン文字</label>
+                    <input class="input" data-sec-idx="${idx}" data-sec-field="ctaLabel" value="${escapeHtml(sec.ctaLabel)}">
+                  </div>
+                  <div class="field">
+                    <label class="field-label">主 CTA リンク先</label>
                     <input class="input input-mono" data-sec-idx="${idx}" data-sec-field="ctaHref" value="${escapeHtml(sec.ctaHref)}">
+                  </div>
+                  <div class="field">
+                    <label class="field-label">副リンク文字 (HERO 用)</label>
+                    <input class="input" data-sec-idx="${idx}" data-sec-field="secondaryCtaLabel" value="${escapeHtml(sec.secondaryCtaLabel)}">
+                  </div>
+                  <div class="field">
+                    <label class="field-label">副リンク先 (HERO 用)</label>
+                    <input class="input input-mono" data-sec-idx="${idx}" data-sec-field="secondaryCtaHref" value="${escapeHtml(sec.secondaryCtaHref)}">
                   </div>
                   <div class="field field-full">
                     <label class="field-label">
                       <span>暗部オーバーレイ濃度 (OVERLAY OPACITY)</span>
-                      <span class="field-hint">推奨 0.65〜0.85</span>
+                      <span class="field-hint">推奨 0.70〜0.85</span>
                     </label>
                     <div class="range-row">
                       <input type="range" class="range-input" min="0" max="0.95" step="0.05" data-sec-opacity="${idx}" value="${opacity}">
@@ -1312,7 +1675,7 @@
                     </div>
                   </div>
                   <div class="field field-full">
-                    <label class="field-label">背景画像パス / ギャラリー選択</label>
+                    <label class="field-label">画像パス / ギャラリー選択</label>
                     <div class="asset-picker">
                       <input class="input input-mono" data-sec-idx="${idx}" data-sec-field="image" value="${escapeHtml(sec.image)}" placeholder="assets/hero-instrument.jpg">
                       <div class="asset-grid">${assetThumbs}</div>
@@ -1322,6 +1685,10 @@
                         <input type="file" accept="image/*" class="sr-only" data-sec-file-input="${idx}">
                       </div>
                     </div>
+                  </div>
+                  <div class="field field-full">
+                    <label class="field-label">画像キャプション (IMAGE CAPTION / 3D設計モデル明記等)</label>
+                    <input class="input" data-sec-idx="${idx}" data-sec-field="imageCaption" value="${escapeHtml(sec.imageCaption)}">
                   </div>
                   <div class="field field-full">
                     <label class="field-label">画像代替テキスト (ALT)</label>
@@ -1339,18 +1706,22 @@
       const num = state.content.sections.length + 1;
       const newIdx = state.content.sections.length;
       state.content.sections.push({
-        id: `section-${num}`,
+        id: `visual-${num}`,
         key: `custom-${num}`,
-        placement: 'main',
+        placement: 'hardware',
         enabled: true,
         eyebrow: `SECTION 0${num}`,
-        heading: 'NEW SECTION HEADING',
-        body: '定量仕様や技術的特徴を記述してください。',
-        ctaLabel: 'VIEW SPECIFICATIONS',
+        heading: '新規ビジュアル見出し',
+        body: '実測・設計データに基づく技術説明を記述してください。',
+        subNotice: '',
+        ctaLabel: '定量スペックを見る',
         ctaHref: '#specs',
+        secondaryCtaLabel: '',
+        secondaryCtaHref: '',
         image: state.assets[0]?.path || 'assets/hero-instrument.jpg',
-        imageAlt: 'StatBoard Edu ビジュアル',
-        overlayOpacity: 0.75,
+        imageAlt: 'StatBoard Edu Rev. 4.1 3D設計モデル',
+        imageCaption: 'Rev. 4.1 3D設計モデル（初号試作実写へ順次差替）',
+        overlayOpacity: 0.72,
         align: 'left'
       });
       state.collapsedSections.delete(newIdx);
@@ -1493,22 +1864,277 @@
     });
   }
 
-  /* ---------- TAB 3: SPECS ---------- */
+  /* ---------- TAB 3: COMPARISON, HARDWARE DIAGRAMS, SOFTWARE & STORY ---------- */
+  function renderStoryTab(root) {
+    const { comparison, hardwareDetails, softwareAndSyllabus, engineeringStory } = state.content;
+
+    root.innerHTML = `
+      <div class="panel-header">
+        <div>
+          <p class="panel-eyebrow">03 / BENCHMARK, DIAGRAMS, SOFTWARE &amp; DESIGN NOTE</p>
+          <h2 class="panel-title">比較表・図版・IT 要件・設計背景</h2>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">従来機 3 方式比較表 (${comparison.rows.length} 行)</h3>
+          <button type="button" class="btn btn-sm" id="btn-add-comp-row">+ 比較行追加</button>
+        </div>
+        <div class="group-body">
+          <div class="field-grid" style="margin-bottom:12px;">
+            <div class="field">
+              <label class="field-label">ラベル (EYEBROW)</label>
+              <input class="input input-mono" data-bind="comparison.eyebrow" value="${escapeHtml(comparison.eyebrow)}">
+            </div>
+            <div class="field">
+              <label class="field-label">見出し (HEADING)</label>
+              <input class="input" data-bind="comparison.heading" value="${escapeHtml(comparison.heading)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">リード文 (LEAD)</label>
+              <textarea class="textarea textarea-sm" data-bind="comparison.lead">${escapeHtml(comparison.lead)}</textarea>
+            </div>
+            <div class="field">
+              <label class="field-label">列 1 見出し</label>
+              <input class="input" data-comp-col="0" value="${escapeHtml(comparison.columns[0])}">
+            </div>
+            <div class="field">
+              <label class="field-label">列 2（据置機）</label>
+              <input class="input" data-comp-col="1" value="${escapeHtml(comparison.columns[1])}">
+            </div>
+            <div class="field">
+              <label class="field-label">列 3（簡易 USB）</label>
+              <input class="input" data-comp-col="2" value="${escapeHtml(comparison.columns[2])}">
+            </div>
+            <div class="field">
+              <label class="field-label">列 4（StatBoard）</label>
+              <input class="input" data-comp-col="3" value="${escapeHtml(comparison.columns[3])}">
+            </div>
+          </div>
+
+          ${comparison.rows
+            .map(
+              (row, idx) => `
+            <div class="item-card">
+              <div class="item-head">
+                <span class="item-summary">${escapeHtml(row.label || '比較項目')}</span>
+                <div class="item-actions">
+                  <button type="button" class="btn btn-sm btn-icon btn-subtle" data-comp-move="${idx}" data-dir="-1" title="上へ" ${idx === 0 ? 'disabled' : ''}>${ICON_UP}</button>
+                  <button type="button" class="btn btn-sm btn-icon btn-subtle" data-comp-move="${idx}" data-dir="1" title="下へ" ${idx === comparison.rows.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
+                  <button type="button" class="btn btn-sm btn-icon btn-danger" data-comp-del="${idx}" title="削除">${ICON_DEL}</button>
+                </div>
+              </div>
+              <div class="item-body">
+                <div class="field">
+                  <label class="field-label">比較項目 (LABEL)</label>
+                  <input class="input" data-comp-idx="${idx}" data-comp-field="label" value="${escapeHtml(row.label)}">
+                </div>
+                <div class="field-grid-3">
+                  <div class="field">
+                    <label class="field-label">商用据置機</label>
+                    <textarea class="textarea textarea-sm" data-comp-idx="${idx}" data-comp-field="benchtop">${escapeHtml(row.benchtop)}</textarea>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">5V USB 簡易機</label>
+                    <textarea class="textarea textarea-sm" data-comp-idx="${idx}" data-comp-field="simpleUsb">${escapeHtml(row.simpleUsb)}</textarea>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">StatBoard Edu</label>
+                    <textarea class="textarea textarea-sm" data-comp-idx="${idx}" data-comp-field="statboard">${escapeHtml(row.statboard)}</textarea>
+                  </div>
+                </div>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <!-- Hardware SVG Diagram Titles -->
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">技術図版（SVG 3 種）見出し設定</h3>
+          <span class="group-meta">HARDWARE DETAILS</span>
+        </div>
+        <div class="group-body">
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label">ラベル (EYEBROW)</label>
+              <input class="input input-mono" data-bind="hardwareDetails.eyebrow" value="${escapeHtml(hardwareDetails.eyebrow)}">
+            </div>
+            <div class="field">
+              <label class="field-label">見出し (HEADING)</label>
+              <input class="input" data-bind="hardwareDetails.heading" value="${escapeHtml(hardwareDetails.heading)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">リード文 (LEAD)</label>
+              <textarea class="textarea textarea-sm" data-bind="hardwareDetails.lead">${escapeHtml(hardwareDetails.lead)}</textarea>
+            </div>
+            <div class="field field-full">
+              <label class="field-label">FIG.01 タイトル（システム回路ブロック図）</label>
+              <input class="input input-mono" data-bind="hardwareDetails.blockDiagramTitle" value="${escapeHtml(hardwareDetails.blockDiagramTitle)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">FIG.02 タイトル（端子・電極接続マップ）</label>
+              <input class="input input-mono" data-bind="hardwareDetails.terminalMapTitle" value="${escapeHtml(hardwareDetails.terminalMapTitle)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">FIG.03 タイトル（内蔵ダミーセル自己点検・コンプライアンス）</label>
+              <input class="input input-mono" data-bind="hardwareDetails.selfCheckTitle" value="${escapeHtml(hardwareDetails.selfCheckTitle)}">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Software, IT Security & Syllabus -->
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">ソフトウェア・IT 要件・4 テーマ実習シラバス</h3>
+          <span class="group-meta">SOFTWARE</span>
+        </div>
+        <div class="group-body">
+          <div class="field-grid" style="margin-bottom:12px;">
+            <div class="field">
+              <label class="field-label">ラベル (EYEBROW)</label>
+              <input class="input input-mono" data-bind="softwareAndSyllabus.eyebrow" value="${escapeHtml(softwareAndSyllabus.eyebrow)}">
+            </div>
+            <div class="field">
+              <label class="field-label">見出し (HEADING)</label>
+              <input class="input" data-bind="softwareAndSyllabus.heading" value="${escapeHtml(softwareAndSyllabus.heading)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">リード文 (LEAD)</label>
+              <textarea class="textarea textarea-sm" data-bind="softwareAndSyllabus.lead">${escapeHtml(softwareAndSyllabus.lead)}</textarea>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px;">
+            <span class="field-label">PC・IT セキュリティ要件 (${softwareAndSyllabus.itRows.length})</span>
+            <button type="button" class="btn btn-sm" data-kv-add="itRows">+ 行追加</button>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <input class="input input-mono" data-bind="softwareAndSyllabus.itRequirementsTitle" value="${escapeHtml(softwareAndSyllabus.itRequirementsTitle)}">
+          </div>
+          ${renderKvRowsHtml('itRows', softwareAndSyllabus.itRows)}
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px;">
+            <span class="field-label">付属実習シラバス (${softwareAndSyllabus.syllabusRows.length})</span>
+            <button type="button" class="btn btn-sm" data-kv-add="syllabusRows">+ 行追加</button>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <input class="input input-mono" data-bind="softwareAndSyllabus.syllabusTitle" value="${escapeHtml(softwareAndSyllabus.syllabusTitle)}">
+          </div>
+          ${renderKvRowsHtml('syllabusRows', softwareAndSyllabus.syllabusRows)}
+        </div>
+      </div>
+
+      <!-- Engineering Story & Assembly/Calibration -->
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">設計背景・国内最終組立＆校正工程 (${engineeringStory.rows.length})</h3>
+          <button type="button" class="btn btn-sm" data-kv-add="storyRows">+ 行追加</button>
+        </div>
+        <div class="group-body">
+          <div class="field-grid" style="margin-bottom:12px;">
+            <div class="field">
+              <label class="field-label">ラベル (EYEBROW)</label>
+              <input class="input input-mono" data-bind="engineeringStory.eyebrow" value="${escapeHtml(engineeringStory.eyebrow)}">
+            </div>
+            <div class="field">
+              <label class="field-label">見出し (HEADING)</label>
+              <input class="input" data-bind="engineeringStory.heading" value="${escapeHtml(engineeringStory.heading)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">リード文 (LEAD)</label>
+              <textarea class="textarea textarea-sm" data-bind="engineeringStory.lead">${escapeHtml(engineeringStory.lead)}</textarea>
+            </div>
+          </div>
+          ${renderKvRowsHtml('storyRows', engineeringStory.rows)}
+        </div>
+      </div>
+    `;
+
+    bindSimpleFields(root);
+
+    root.querySelectorAll('[data-comp-col]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const colIdx = Number(el.dataset.compCol);
+        pushUndoSnapshot(`comparison.col.${colIdx}`);
+        state.content.comparison.columns[colIdx] = el.value;
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelector('#btn-add-comp-row').addEventListener('click', () => {
+      pushUndoSnapshot();
+      state.content.comparison.rows.push({
+        label: '新規比較項目',
+        benchtop: '-',
+        simpleUsb: '-',
+        statboard: '-'
+      });
+      renderActiveTab();
+      schedulePreviewUpdate();
+      updateToolbarIndicators();
+    });
+
+    root.querySelectorAll('[data-comp-idx]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const idx = Number(el.dataset.compIdx);
+        const field = el.dataset.compField;
+        pushUndoSnapshot(`comparison.rows.${idx}.${field}`);
+        state.content.comparison.rows[idx][field] = el.value;
+        if (field === 'label') {
+          const sum = el.closest('.item-card')?.querySelector('.item-summary');
+          if (sum) sum.textContent = el.value || '比較項目';
+        }
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-comp-move]').forEach((btn) => {
+      btn.addEventListener('click', () =>
+        moveArrayItem(state.content.comparison.rows, Number(btn.dataset.compMove), Number(btn.dataset.dir))
+      );
+    });
+
+    root.querySelectorAll('[data-comp-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushUndoSnapshot();
+        state.content.comparison.rows.splice(Number(btn.dataset.compDel), 1);
+        renderActiveTab();
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    bindKvRowEvents(root, {
+      itRows: state.content.softwareAndSyllabus.itRows,
+      syllabusRows: state.content.softwareAndSyllabus.syllabusRows,
+      storyRows: state.content.engineeringStory.rows
+    });
+  }
+
+  /* ---------- TAB 4: SPECS & CAPABILITIES ---------- */
   function renderSpecsTab(root) {
     const { specs } = state.content;
 
     root.innerHTML = `
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow">03 / 2-COLUMN DATA TABLE</p>
-          <h2 class="panel-title">スペック表編集 (${specs.rows.length} 行)</h2>
+          <p class="panel-eyebrow">04 / QUANTITATIVE SPECS &amp; CAPABILITY LIMITS</p>
+          <h2 class="panel-title">技術仕様 (${specs.rows.length} 行) ・限界開示</h2>
         </div>
-        <button type="button" class="btn btn-sm" id="btn-add-spec-row">+ 行を追加</button>
+        <button type="button" class="btn btn-sm" id="btn-add-spec-row">+ 仕様行追加</button>
       </div>
 
       <div class="group-block">
         <div class="group-head">
-          <h3 class="group-title">スペックセクション見出し</h3>
+          <h3 class="group-title">スペック見出し・設計目標フェーズ・A4 稟議印刷ボタン</h3>
         </div>
         <div class="group-body">
           <div class="field-grid">
@@ -1519,6 +2145,14 @@
             <div class="field">
               <label class="field-label">見出し (HEADING)</label>
               <input class="input" data-bind="specs.heading" value="${escapeHtml(specs.heading)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">設計目標フェーズ注記 (PHASE NOTE)</label>
+              <input class="input" data-bind="specs.phaseNote" value="${escapeHtml(specs.phaseNote)}">
+            </div>
+            <div class="field field-full">
+              <label class="field-label">A4 稟議サマリー印刷ボタン文字</label>
+              <input class="input" data-bind="specs.printSummaryLabel" value="${escapeHtml(specs.printSummaryLabel)}">
             </div>
             <div class="field field-full">
               <label class="field-label">リード文 (LEAD)</label>
@@ -1560,17 +2194,57 @@
         </div>`
         )
         .join('')}
+
+      <div class="group-block" style="margin-top:16px;">
+        <div class="group-head">
+          <h3 class="group-title">できること ／ できないこと対比表 (${specs.capabilities.length})</h3>
+          <button type="button" class="btn btn-sm" id="btn-add-cap-row">+ 対比行追加</button>
+        </div>
+        <div class="group-body">
+          <div class="field" style="margin-bottom:12px;">
+            <label class="field-label">対比表見出し (CAPABILITY TITLE)</label>
+            <input class="input" data-bind="specs.capabilityTitle" value="${escapeHtml(specs.capabilityTitle)}">
+          </div>
+          ${specs.capabilities
+            .map(
+              (cap, idx) => `
+            <div class="item-card">
+              <div class="item-head">
+                <span class="item-summary">${escapeHtml(cap.label || '項目')}</span>
+                <div class="item-actions">
+                  <button type="button" class="btn btn-sm btn-icon btn-subtle" data-cap-move="${idx}" data-dir="-1" title="上へ" ${idx === 0 ? 'disabled' : ''}>${ICON_UP}</button>
+                  <button type="button" class="btn btn-sm btn-icon btn-subtle" data-cap-move="${idx}" data-dir="1" title="下へ" ${idx === specs.capabilities.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
+                  <button type="button" class="btn btn-sm btn-icon btn-danger" data-cap-del="${idx}" title="削除">${ICON_DEL}</button>
+                </div>
+              </div>
+              <div class="item-body">
+                <div class="field">
+                  <label class="field-label">カテゴリ (LABEL)</label>
+                  <input class="input" data-cap-idx="${idx}" data-cap-field="label" value="${escapeHtml(cap.label)}">
+                </div>
+                <div class="field-grid">
+                  <div class="field">
+                    <label class="field-label">できること (CAN DO)</label>
+                    <textarea class="textarea textarea-sm" data-cap-idx="${idx}" data-cap-field="canDo">${escapeHtml(cap.canDo)}</textarea>
+                  </div>
+                  <div class="field">
+                    <label class="field-label">できないこと・制約 (CANNOT DO)</label>
+                    <textarea class="textarea textarea-sm" data-cap-idx="${idx}" data-cap-field="cannotDo">${escapeHtml(cap.cannotDo)}</textarea>
+                  </div>
+                </div>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>
     `;
 
     bindSimpleFields(root);
 
     root.querySelector('#btn-add-spec-row').addEventListener('click', () => {
       pushUndoSnapshot();
-      state.content.specs.rows.push({
-        label: '新規仕様項目',
-        value: '仕様値を入力',
-        note: ''
-      });
+      state.content.specs.rows.push({ label: '新規仕様項目', value: '仕様値を入力', note: '' });
       renderActiveTab();
       schedulePreviewUpdate();
       updateToolbarIndicators();
@@ -1583,8 +2257,7 @@
         pushUndoSnapshot(`specs.${idx}.${field}`);
         state.content.specs.rows[idx][field] = el.value;
         if (field === 'label') {
-          const card = el.closest('.item-card');
-          const sum = card?.querySelector('.item-summary');
+          const sum = el.closest('.item-card')?.querySelector('.item-summary');
           if (sum) sum.textContent = el.value || '項目未設定';
         }
         schedulePreviewUpdate();
@@ -1593,9 +2266,7 @@
     });
 
     root.querySelectorAll('[data-spec-move]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        moveArrayItem(state.content.specs.rows, Number(btn.dataset.specMove), Number(btn.dataset.dir));
-      });
+      btn.addEventListener('click', () => moveArrayItem(state.content.specs.rows, Number(btn.dataset.specMove), Number(btn.dataset.dir)));
     });
 
     root.querySelectorAll('[data-spec-del]').forEach((btn) => {
@@ -1607,9 +2278,50 @@
         updateToolbarIndicators();
       });
     });
+
+    root.querySelector('#btn-add-cap-row').addEventListener('click', () => {
+      pushUndoSnapshot();
+      state.content.specs.capabilities.push({
+        label: '新規カテゴリ',
+        canDo: '対応範囲を記述',
+        cannotDo: '非対応・限界を記述'
+      });
+      renderActiveTab();
+      schedulePreviewUpdate();
+      updateToolbarIndicators();
+    });
+
+    root.querySelectorAll('[data-cap-idx]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const idx = Number(el.dataset.capIdx);
+        const field = el.dataset.capField;
+        pushUndoSnapshot(`specs.cap.${idx}.${field}`);
+        state.content.specs.capabilities[idx][field] = el.value;
+        if (field === 'label') {
+          const sum = el.closest('.item-card')?.querySelector('.item-summary');
+          if (sum) sum.textContent = el.value || '項目';
+        }
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-cap-move]').forEach((btn) => {
+      btn.addEventListener('click', () => moveArrayItem(state.content.specs.capabilities, Number(btn.dataset.capMove), Number(btn.dataset.dir)));
+    });
+
+    root.querySelectorAll('[data-cap-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pushUndoSnapshot();
+        state.content.specs.capabilities.splice(Number(btn.dataset.capDel), 1);
+        renderActiveTab();
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
   }
 
-  /* ---------- TAB 4: LINEUP & PRICING ---------- */
+  /* ---------- TAB 5: LINEUP, SPLIT LINES, PURCHASE FLOW & WARRANTY ---------- */
   function renderLineupTab(root) {
     const { lineup, quoteConfig } = state.content;
     const taxRate = Number.isFinite(Number(quoteConfig.taxRate)) ? Number(quoteConfig.taxRate) : 0.1;
@@ -1618,8 +2330,8 @@
     root.innerHTML = `
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow">04 / MODELS, SKU &amp; TAX-INCLUDED PRICING</p>
-          <h2 class="panel-title">ラインナップ＆価格 (${lineup.items.length} SKU)</h2>
+          <p class="panel-eyebrow">05 / SKU, SPLIT LINES, PROCUREMENT &amp; WARRANTY</p>
+          <h2 class="panel-title">価格・SKU・導入フロー (${lineup.items.length} SKU)</h2>
         </div>
         <button type="button" class="btn btn-sm" id="btn-add-sku">+ SKU 追加</button>
       </div>
@@ -1655,6 +2367,11 @@
           const excl = Number(item.priceExclTax) || 0;
           const incl = Number(item.priceInclTax) || 0;
           const autoIncl = Math.floor(excl * (1 + taxRate));
+          const hasSplit = Array.isArray(item.splitLines) && item.splitLines.length > 0;
+          const splitSum = hasSplit
+            ? item.splitLines.reduce((acc, s) => acc + (Number(s.unitPriceExclTax) || 0) * (Number(s.qty) || 0), 0)
+            : 0;
+          const splitMatch = splitSum === excl;
 
           return `
             <div class="item-card" data-sku-card="${idx}">
@@ -1699,6 +2416,14 @@
                     <input class="input" data-sku-idx="${idx}" data-sku-field="unit" value="${escapeHtml(item.unit)}">
                   </div>
                   <div class="field">
+                    <label class="field-label">最大納期営業日 (LEAD DAYS MAX)</label>
+                    <input type="number" min="1" step="1" class="input input-mono" data-sku-num="${idx}" data-sku-field="leadTimeDaysMax" value="${Number(item.leadTimeDaysMax) || 10}">
+                  </div>
+                  <div class="field">
+                    <label class="field-label">納期表示テキスト (LEAD TIME)</label>
+                    <input class="input" data-sku-idx="${idx}" data-sku-field="leadTime" value="${escapeHtml(item.leadTime)}">
+                  </div>
+                  <div class="field">
                     <label class="field-label">推奨モデル指定</label>
                     <label class="toggle-wrap" style="padding-top:6px;">
                       <input type="checkbox" data-sku-rec="${idx}" ${item.recommended ? 'checked' : ''}>
@@ -1706,22 +2431,124 @@
                     </label>
                   </div>
                   <div class="field field-full">
-                    <label class="field-label">納期 (LEAD TIME)</label>
-                    <input class="input" data-sku-idx="${idx}" data-sku-field="leadTime" value="${escapeHtml(item.leadTime)}">
-                  </div>
-                  <div class="field field-full">
                     <label class="field-label">販路・会計注記 (CHANNEL NOTE)</label>
                     <input class="input" data-sku-idx="${idx}" data-sku-field="channelNote" value="${escapeHtml(item.channelNote)}">
                   </div>
                   <div class="field field-full">
-                    <label class="field-label">構成説明 (DESCRIPTION)</label>
+                    <label class="field-label">見積フォーム用短縮説明 (SHORT DESCRIPTION)</label>
+                    <input class="input" data-sku-idx="${idx}" data-sku-field="shortDescription" value="${escapeHtml(item.shortDescription)}">
+                  </div>
+                  <div class="field field-full">
+                    <label class="field-label">構成詳細説明 (DESCRIPTION)</label>
                     <textarea class="textarea textarea-sm" data-sku-idx="${idx}" data-sku-field="description">${escapeHtml(item.description)}</textarea>
+                  </div>
+
+                  <!-- Split Lines (Class Pack 10万円未満 明細分離定義) -->
+                  <div class="field field-full">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                      <label class="toggle-wrap">
+                        <input type="checkbox" data-sku-split-toggle="${idx}" ${hasSplit ? 'checked' : ''}>
+                        <span>明細分離内訳（大学会計 10万円未満区分）</span>
+                      </label>
+                      ${
+                        hasSplit
+                          ? `<button type="button" class="btn btn-sm" data-sku-split-add="${idx}">+ 内訳行追加</button>`
+                          : ''
+                      }
+                    </div>
+                    ${
+                      hasSplit
+                        ? `
+                      <div class="split-box">
+                        ${item.splitLines
+                          .map(
+                            (sl, sIdx) => `
+                          <div class="split-line-row">
+                            <div class="field-grid">
+                              <div class="field">
+                                <label class="field-label">内訳型番 (SKU)</label>
+                                <input class="input input-mono" data-sl-sku="${idx}" data-sl-idx="${sIdx}" data-sl-field="sku" value="${escapeHtml(sl.sku)}">
+                              </div>
+                              <div class="field">
+                                <label class="field-label">単位</label>
+                                <div class="inline-row">
+                                  <input class="input" data-sl-sku="${idx}" data-sl-idx="${sIdx}" data-sl-field="unit" value="${escapeHtml(sl.unit)}">
+                                  <button type="button" class="btn btn-sm btn-icon btn-danger" data-sl-del="${idx}" data-sl-idx="${sIdx}" title="内訳行削除">${ICON_DEL}</button>
+                                </div>
+                              </div>
+                              <div class="field field-full">
+                                <label class="field-label">内訳品名 (NAME)</label>
+                                <input class="input" data-sl-sku="${idx}" data-sl-idx="${sIdx}" data-sl-field="name" value="${escapeHtml(sl.name)}">
+                              </div>
+                              <div class="field">
+                                <label class="field-label">単価 税抜 (JPY / 10万円未満)</label>
+                                <input type="number" min="0" step="100" class="input input-mono" data-sl-num="${idx}" data-sl-idx="${sIdx}" data-sl-field="unitPriceExclTax" value="${Number(sl.unitPriceExclTax) || 0}">
+                              </div>
+                              <div class="field">
+                                <label class="field-label">数量 (QTY)</label>
+                                <input type="number" min="1" step="1" class="input input-mono" data-sl-num="${idx}" data-sl-idx="${sIdx}" data-sl-field="qty" value="${Number(sl.qty) || 1}">
+                              </div>
+                            </div>
+                          </div>`
+                          )
+                          .join('')}
+                        <div class="price-calc-bar">
+                          <span data-sku-split-sum="${idx}">内訳合計 ¥${formatYen(splitSum)} / SKU 税抜 ¥${formatYen(excl)} [${splitMatch ? '一致 OK' : '差額あり'}]</span>
+                        </div>
+                      </div>`
+                        : ''
+                    }
                   </div>
                 </div>
               </div>
             </div>`;
         })
         .join('')}
+
+      <!-- Core vs Kit Guide -->
+      <div class="group-block" style="margin-top:16px;">
+        <div class="group-head">
+          <h3 class="group-title">選び方・別途用意するもの (${lineup.guideRows.length})</h3>
+          <button type="button" class="btn btn-sm" data-kv-add="guideRows">+ 行追加</button>
+        </div>
+        <div class="group-body">
+          <div class="field" style="margin-bottom:10px;">
+            <label class="field-label">見出し (GUIDE TITLE)</label>
+            <input class="input" data-bind="lineup.guideTitle" value="${escapeHtml(lineup.guideTitle)}">
+          </div>
+          ${renderKvRowsHtml('guideRows', lineup.guideRows)}
+        </div>
+      </div>
+
+      <!-- Purchase Flow -->
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">購入ルート＆導入 4 ステップ (${lineup.purchaseFlowRows.length})</h3>
+          <button type="button" class="btn btn-sm" data-kv-add="purchaseFlowRows">+ 行追加</button>
+        </div>
+        <div class="group-body">
+          <div class="field" style="margin-bottom:10px;">
+            <label class="field-label">見出し (PURCHASE FLOW TITLE)</label>
+            <input class="input" data-bind="lineup.purchaseFlowTitle" value="${escapeHtml(lineup.purchaseFlowTitle)}">
+          </div>
+          ${renderKvRowsHtml('purchaseFlowRows', lineup.purchaseFlowRows)}
+        </div>
+      </div>
+
+      <!-- Warranty -->
+      <div class="group-block">
+        <div class="group-head">
+          <h3 class="group-title">保証・破損交換・保守部品 (${lineup.warrantyRows.length})</h3>
+          <button type="button" class="btn btn-sm" data-kv-add="warrantyRows">+ 行追加</button>
+        </div>
+        <div class="group-body">
+          <div class="field" style="margin-bottom:10px;">
+            <label class="field-label">見出し (WARRANTY TITLE)</label>
+            <input class="input" data-bind="lineup.warrantyTitle" value="${escapeHtml(lineup.warrantyTitle)}">
+          </div>
+          ${renderKvRowsHtml('warrantyRows', lineup.warrantyRows)}
+        </div>
+      </div>
     `;
 
     bindSimpleFields(root);
@@ -1740,9 +2567,12 @@
         priceInclTax: Math.floor(10000 * (1 + taxRate)),
         unit: '式',
         leadTime: '受注後 5–10 営業日',
+        leadTimeDaysMax: 10,
         channelNote: '',
-        description: '構成内容を入力してください。',
-        recommended: false
+        shortDescription: '構成内容の要約を入力してください。',
+        description: '構成内容の詳細を入力してください。',
+        recommended: false,
+        splitLines: null
       });
       renderActiveTab();
       schedulePreviewUpdate();
@@ -1787,11 +2617,10 @@
           }
           if (state.autoCalcTax) {
             state.content.lineup.items[idx].priceInclTax = calcIncl;
-            const inclInput = root.querySelector(
-              `[data-sku-num="${idx}"][data-sku-field="priceInclTax"]`
-            );
+            const inclInput = root.querySelector(`[data-sku-num="${idx}"][data-sku-field="priceInclTax"]`);
             if (inclInput) inclInput.value = String(calcIncl);
           }
+          updateSplitSumReadout(root, idx);
         }
         schedulePreviewUpdate();
         updateToolbarIndicators();
@@ -1823,9 +2652,7 @@
     });
 
     root.querySelectorAll('[data-sku-move]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        moveArrayItem(state.content.lineup.items, Number(btn.dataset.skuMove), Number(btn.dataset.dir));
-      });
+      btn.addEventListener('click', () => moveArrayItem(state.content.lineup.items, Number(btn.dataset.skuMove), Number(btn.dataset.dir)));
     });
 
     root.querySelectorAll('[data-sku-del]').forEach((btn) => {
@@ -1841,18 +2668,120 @@
         updateToolbarIndicators();
       });
     });
+
+    root.querySelectorAll('[data-sku-split-toggle]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const idx = Number(chk.dataset.skuSplitToggle);
+        pushUndoSnapshot();
+        if (chk.checked) {
+          const item = state.content.lineup.items[idx];
+          item.splitLines = [
+            {
+              sku: `${item.sku}-UNIT`,
+              name: `${item.name} 本体（内訳）`,
+              unitPriceExclTax: Number(item.priceExclTax) || 0,
+              qty: 1,
+              unit: '台'
+            }
+          ];
+        } else {
+          state.content.lineup.items[idx].splitLines = null;
+        }
+        renderActiveTab();
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-sku-split-add]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.skuSplitAdd);
+        pushUndoSnapshot();
+        if (!Array.isArray(state.content.lineup.items[idx].splitLines)) {
+          state.content.lineup.items[idx].splitLines = [];
+        }
+        state.content.lineup.items[idx].splitLines.push({
+          sku: 'SB-PART',
+          name: '付属品・ケース内訳',
+          unitPriceExclTax: 8000,
+          qty: 1,
+          unit: '式'
+        });
+        renderActiveTab();
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-sl-sku]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const idx = Number(el.dataset.slSku);
+        const sIdx = Number(el.dataset.slIdx);
+        const field = el.dataset.slField;
+        pushUndoSnapshot(`lineup.${idx}.sl.${sIdx}.${field}`);
+        state.content.lineup.items[idx].splitLines[sIdx][field] = el.value;
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-sl-num]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const idx = Number(el.dataset.slNum);
+        const sIdx = Number(el.dataset.slIdx);
+        const field = el.dataset.slField;
+        const val = Math.max(0, Math.floor(Number(el.value) || 0));
+        pushUndoSnapshot(`lineup.${idx}.sl.${sIdx}.${field}`);
+        state.content.lineup.items[idx].splitLines[sIdx][field] = val;
+        updateSplitSumReadout(root, idx);
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    root.querySelectorAll('[data-sl-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.slDel);
+        const sIdx = Number(btn.dataset.slIdx);
+        pushUndoSnapshot();
+        state.content.lineup.items[idx].splitLines.splice(sIdx, 1);
+        if (state.content.lineup.items[idx].splitLines.length === 0) {
+          state.content.lineup.items[idx].splitLines = null;
+        }
+        renderActiveTab();
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    bindKvRowEvents(root, {
+      guideRows: state.content.lineup.guideRows,
+      purchaseFlowRows: state.content.lineup.purchaseFlowRows,
+      warrantyRows: state.content.lineup.warrantyRows
+    });
   }
 
-  /* ---------- TAB 5: QUOTE & GAS ---------- */
+  function updateSplitSumReadout(root, skuIdx) {
+    const item = state.content.lineup.items[skuIdx];
+    const el = root.querySelector(`[data-sku-split-sum="${skuIdx}"]`);
+    if (!el || !item || !Array.isArray(item.splitLines)) return;
+    const excl = Number(item.priceExclTax) || 0;
+    const sum = item.splitLines.reduce((acc, s) => acc + (Number(s.unitPriceExclTax) || 0) * (Number(s.qty) || 0), 0);
+    el.textContent = `内訳合計 ¥${formatYen(sum)} / SKU 税抜 ¥${formatYen(excl)} [${sum === excl ? '一致 OK' : '差額あり'}]`;
+  }
+
+  /* ---------- TAB 6: QUOTE & GAS ---------- */
   function renderQuoteTab(root) {
     const qc = state.content.quoteConfig;
     const { issuer, shippingRules, options, notes } = qc;
+    const taxRate = Number.isFinite(Number(qc.taxRate)) ? Number(qc.taxRate) : 0.1;
+    const issuerDummyWarnings = detectIssuerDummyWarnings(issuer);
 
     root.innerHTML = `
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow">05 / QUOTATION ENGINE &amp; GAS WEB APP</p>
-          <h2 class="panel-title">見積書・GAS 設定</h2>
+          <p class="panel-eyebrow">06 / QUOTATION ENGINE, ISSUER &amp; GAS WEB APP</p>
+          <h2 class="panel-title">見積書・発行元・GAS 設定</h2>
         </div>
       </div>
 
@@ -1865,7 +2794,7 @@
           <div class="field">
             <label class="field-label">
               <span>GAS WEB APP URL</span>
-              <span class="field-hint">空欄時＝ブラウザ即時 PDF 発行モード</span>
+              <span class="field-hint">空欄時＝ブラウザ即時 PDF（参考見積）モード</span>
             </label>
             <input class="input input-mono" data-bind="quoteConfig.gasEndpoint" value="${escapeHtml(qc.gasEndpoint)}" placeholder="https://script.google.com/macros/s/.../exec">
           </div>
@@ -1880,41 +2809,51 @@
       <div class="group-block">
         <div class="group-head">
           <h3 class="group-title">発行元事業者情報 (ISSUER)</h3>
-          <span class="group-meta">A4 QUOTE HEADER</span>
+          <span class="group-meta">未登録・未公開項目は空欄 OK</span>
         </div>
         <div class="group-body">
-          <div class="field-grid">
+          <div class="notice-bar">
+            インボイス登録番号・所在地・電話番号・メールアドレス等は<strong>空欄のまま保存可能</strong>です（空欄の項目は見積書上で自動非表示または未登録注記を自動印字）。<code>T0000...</code> や <code>000-0000</code> 等のダミー番号は入力しないでください。
+          </div>
+          <div id="issuer-dummy-warn-slot">
+            ${
+              issuerDummyWarnings.length > 0
+                ? `<div class="warn-inline"><strong>[警告] ダミー値を検出しました</strong><br>${issuerDummyWarnings.map(escapeHtml).join('<br>')}</div>`
+                : ''
+            }
+          </div>
+          <div class="field-grid" style="margin-top:10px;">
             <div class="field field-full">
               <label class="field-label">発行元事業者名</label>
-              <input class="input" data-bind="quoteConfig.issuer.companyName" value="${escapeHtml(issuer.companyName)}">
+              <input class="input" data-bind="quoteConfig.issuer.companyName" data-issuer-check="1" value="${escapeHtml(issuer.companyName)}">
             </div>
             <div class="field">
-              <label class="field-label">代表者名</label>
-              <input class="input" data-bind="quoteConfig.issuer.representative" value="${escapeHtml(issuer.representative)}">
+              <label class="field-label">代表者名（任意・空欄可）</label>
+              <input class="input" data-bind="quoteConfig.issuer.representative" data-issuer-check="1" value="${escapeHtml(issuer.representative)}" placeholder="未公開時は空欄">
             </div>
             <div class="field">
               <label class="field-label">角印テキスト</label>
               <input class="input input-mono" data-bind="quoteConfig.issuer.stampText" value="${escapeHtml(issuer.stampText)}">
             </div>
             <div class="field">
-              <label class="field-label">郵便番号</label>
-              <input class="input input-mono" data-bind="quoteConfig.issuer.postalCode" value="${escapeHtml(issuer.postalCode)}">
+              <label class="field-label">郵便番号（任意・空欄可）</label>
+              <input class="input input-mono" data-bind="quoteConfig.issuer.postalCode" data-issuer-check="1" value="${escapeHtml(issuer.postalCode)}" placeholder="未公開時は空欄">
             </div>
             <div class="field">
-              <label class="field-label">電話番号</label>
-              <input class="input input-mono" data-bind="quoteConfig.issuer.phone" value="${escapeHtml(issuer.phone)}">
+              <label class="field-label">電話番号（任意・空欄可）</label>
+              <input class="input input-mono" data-bind="quoteConfig.issuer.phone" data-issuer-check="1" value="${escapeHtml(issuer.phone)}" placeholder="未公開時は空欄">
             </div>
             <div class="field field-full">
-              <label class="field-label">所在地</label>
-              <input class="input" data-bind="quoteConfig.issuer.address" value="${escapeHtml(issuer.address)}">
+              <label class="field-label">所在地（任意・空欄可）</label>
+              <input class="input" data-bind="quoteConfig.issuer.address" data-issuer-check="1" value="${escapeHtml(issuer.address)}" placeholder="未公開時は空欄（見積書に国内公開予定注記を自動表示）">
             </div>
             <div class="field field-full">
-              <label class="field-label">メールアドレス</label>
-              <input class="input input-mono" data-bind="quoteConfig.issuer.email" value="${escapeHtml(issuer.email)}">
+              <label class="field-label">メールアドレス（任意・空欄可）</label>
+              <input class="input input-mono" data-bind="quoteConfig.issuer.email" data-issuer-check="1" value="${escapeHtml(issuer.email)}" placeholder="正式アドレス確定前は空欄">
             </div>
             <div class="field field-full">
-              <label class="field-label">インボイス登録番号</label>
-              <input class="input input-mono" data-bind="quoteConfig.issuer.invoiceNumber" value="${escapeHtml(issuer.invoiceNumber)}">
+              <label class="field-label">インボイス登録番号（未登録時は空欄）</label>
+              <input class="input input-mono" data-bind="quoteConfig.issuer.invoiceNumber" data-issuer-check="1" value="${escapeHtml(issuer.invoiceNumber)}" placeholder="例: T1234567890123（未登録時は空欄）">
             </div>
             <div class="field field-full">
               <label class="field-label">振込先口座・支払条件</label>
@@ -1926,10 +2865,16 @@
 
       <div class="group-block">
         <div class="group-head">
-          <h3 class="group-title">税率・有効期限・送料条件・見出し</h3>
+          <h3 class="group-title">税率・明細分離・送料条件・見出し</h3>
         </div>
         <div class="group-body">
           <div class="field-grid">
+            <div class="field field-full">
+              <label class="toggle-wrap">
+                <input type="checkbox" data-bind-bool="quoteConfig.defaultSplitClassPack" ${qc.defaultSplitClassPack !== false ? 'checked' : ''}>
+                <span>Class-10 / Class-20 明細分離（10万円未満・消耗品費区分）を初期 ON にする</span>
+              </label>
+            </div>
             <div class="field">
               <label class="field-label">消費税率 (0.1 = 10%)</label>
               <input type="number" step="0.01" min="0" max="1" class="input input-mono" data-bind-num="quoteConfig.taxRate" value="${qc.taxRate}">
@@ -1972,7 +2917,7 @@
 
       <div class="group-block">
         <div class="group-head">
-          <h3 class="group-title">見積オプション項目 (${options.length})</h3>
+          <h3 class="group-title">見積オプション項目（有償上蓋・3点書類等 / ${options.length} 件）</h3>
           <button type="button" class="btn btn-sm" id="btn-add-qopt">+ オプション追加</button>
         </div>
         <div class="group-body">
@@ -1990,15 +2935,33 @@
               </div>
               <div class="item-body">
                 <div class="field-grid">
+                  <div class="field">
+                    <label class="field-label">オプション型番 (SKU)</label>
+                    <input class="input input-mono" data-qopt-idx="${idx}" data-qopt-field="sku" value="${escapeHtml(opt.sku)}">
+                  </div>
+                  <div class="field">
+                    <label class="field-label">単位 / 数量選択</label>
+                    <div class="inline-row">
+                      <input class="input" style="width:68px;" data-qopt-idx="${idx}" data-qopt-field="unit" value="${escapeHtml(opt.unit || '式')}">
+                      <label class="toggle-wrap">
+                        <input type="checkbox" data-qopt-countable="${idx}" ${opt.countable ? 'checked' : ''}>
+                        <span>数量可</span>
+                      </label>
+                    </div>
+                  </div>
                   <div class="field field-full">
                     <label class="field-label">オプション表記</label>
                     <input class="input" data-qopt-idx="${idx}" data-qopt-field="label" value="${escapeHtml(opt.label)}">
                   </div>
                   <div class="field">
-                    <label class="field-label">追加金額 税抜 (JPY)</label>
+                    <label class="field-label">追加単価 税抜 (JPY)</label>
                     <input type="number" min="0" step="100" class="input input-mono" data-qopt-num="${idx}" data-qopt-field="priceExclTax" value="${Number(opt.priceExclTax) || 0}">
                   </div>
                   <div class="field">
+                    <label class="field-label">追加単価 税込 (JPY)</label>
+                    <input type="number" min="0" step="10" class="input input-mono" data-qopt-num="${idx}" data-qopt-field="priceInclTax" value="${Number(opt.priceInclTax ?? Math.floor((Number(opt.priceExclTax) || 0) * (1 + taxRate)))}">
+                  </div>
+                  <div class="field field-full">
                     <label class="field-label">注記 (NOTE)</label>
                     <input class="input" data-qopt-idx="${idx}" data-qopt-field="note" value="${escapeHtml(opt.note)}">
                   </div>
@@ -2033,14 +2996,30 @@
 
     bindSimpleFields(root);
 
+    root.querySelectorAll('[data-issuer-check]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const warns = detectIssuerDummyWarnings(state.content.quoteConfig.issuer);
+        const slot = root.querySelector('#issuer-dummy-warn-slot');
+        if (!slot) return;
+        slot.innerHTML =
+          warns.length > 0
+            ? `<div class="warn-inline"><strong>[警告] ダミー値を検出しました</strong><br>${warns.map(escapeHtml).join('<br>')}</div>`
+            : '';
+      });
+    });
+
     root.querySelector('#btn-test-gas').addEventListener('click', testGasEndpoint);
 
     root.querySelector('#btn-add-qopt').addEventListener('click', () => {
       pushUndoSnapshot();
       state.content.quoteConfig.options.push({
         id: `opt-${Date.now().toString(36)}`,
+        sku: 'SB-OPT-NEW',
         label: '新規オプション項目',
         priceExclTax: 0,
+        priceInclTax: 0,
+        unit: '式',
+        countable: false,
         note: ''
       });
       renderActiveTab();
@@ -2059,21 +3038,36 @@
       });
     });
 
+    root.querySelectorAll('[data-qopt-countable]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const idx = Number(chk.dataset.qoptCountable);
+        pushUndoSnapshot();
+        state.content.quoteConfig.options[idx].countable = chk.checked;
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
     root.querySelectorAll('[data-qopt-num]').forEach((el) => {
       el.addEventListener('input', () => {
         const idx = Number(el.dataset.qoptNum);
         const field = el.dataset.qoptField;
+        const val = Math.max(0, Math.floor(Number(el.value) || 0));
         pushUndoSnapshot(`qopt.${idx}.${field}`);
-        state.content.quoteConfig.options[idx][field] = Math.max(0, Number(el.value) || 0);
+        state.content.quoteConfig.options[idx][field] = val;
+        if (field === 'priceExclTax' && state.autoCalcTax) {
+          const calcIncl = Math.floor(val * (1 + taxRate));
+          state.content.quoteConfig.options[idx].priceInclTax = calcIncl;
+          const inclEl = root.querySelector(`[data-qopt-num="${idx}"][data-qopt-field="priceInclTax"]`);
+          if (inclEl) inclEl.value = String(calcIncl);
+        }
         schedulePreviewUpdate();
         updateToolbarIndicators();
       });
     });
 
     root.querySelectorAll('[data-qopt-move]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        moveArrayItem(state.content.quoteConfig.options, Number(btn.dataset.qoptMove), Number(btn.dataset.dir));
-      });
+      btn.addEventListener('click', () => moveArrayItem(state.content.quoteConfig.options, Number(btn.dataset.qoptMove), Number(btn.dataset.dir)));
     });
 
     root.querySelectorAll('[data-qopt-del]').forEach((btn) => {
@@ -2105,9 +3099,7 @@
     });
 
     root.querySelectorAll('[data-qnote-move]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        moveArrayItem(state.content.quoteConfig.notes, Number(btn.dataset.qnoteMove), Number(btn.dataset.dir));
-      });
+      btn.addEventListener('click', () => moveArrayItem(state.content.quoteConfig.notes, Number(btn.dataset.qnoteMove), Number(btn.dataset.dir)));
     });
 
     root.querySelectorAll('[data-qnote-del]').forEach((btn) => {
@@ -2121,12 +3113,12 @@
     });
   }
 
-  /* ---------- TAB 6: LEGAL & DOCS ---------- */
+  /* ---------- TAB 7: LEGAL & DOCS ---------- */
   function renderLegalTab(root) {
     const dl = state.content.docsAndLegal;
     const groups = [
       { key: 'safetyGuide', label: '安全使用ガイド (SAFETY MANUAL)' },
-      { key: 'originAndCompliance', label: '原産国・法令適合表示 (ORIGIN & COMPLIANCE)' },
+      { key: 'originAndCompliance', label: '国内限定・輸出規制・原産国・法令適合' },
       { key: 'commercialLaw', label: '特定商取引法に基づく表記 (COMMERCIAL LAW)' },
       { key: 'ossLicenses', label: 'OSS ライセンス表記 (OPEN SOURCE LICENSES)' }
     ];
@@ -2134,8 +3126,8 @@
     root.innerHTML = `
       <div class="panel-header">
         <div>
-          <p class="panel-eyebrow">06 / SAFETY MANUAL, ORIGIN, TOKUSHOHO &amp; OSS</p>
-          <h2 class="panel-title">安全ガイド・特商法・OSS</h2>
+          <p class="panel-eyebrow">07 / SAFETY MANUAL, DOMESTIC LAW, TOKUSHOHO &amp; OSS</p>
+          <h2 class="panel-title">安全ガイド・国内法務・特商法・OSS</h2>
         </div>
       </div>
 
@@ -2169,38 +3161,14 @@
             <div class="group-block">
               <div class="group-head">
                 <h3 class="group-title">${escapeHtml(g.label)} (${rows.length})</h3>
-                <button type="button" class="btn btn-sm" data-legal-add="${g.key}">+ 行追加</button>
+                <button type="button" class="btn btn-sm" data-kv-add="${g.key}">+ 行追加</button>
               </div>
               <div class="group-body">
                 <div class="field" style="margin-bottom: 12px;">
                   <label class="field-label">サブ見出し (TITLE)</label>
                   <input class="input input-mono" data-bind="docsAndLegal.${g.key}.title" value="${escapeHtml(sectionObj.title)}">
                 </div>
-                ${rows
-                  .map(
-                    (row, idx) => `
-                  <div class="item-card">
-                    <div class="item-head">
-                      <span class="item-summary">${escapeHtml(row.label || '項目未設定')}</span>
-                      <div class="item-actions">
-                        <button type="button" class="btn btn-sm btn-icon btn-subtle" data-legal-move="${g.key}" data-idx="${idx}" data-dir="-1" title="上へ" ${idx === 0 ? 'disabled' : ''}>${ICON_UP}</button>
-                        <button type="button" class="btn btn-sm btn-icon btn-subtle" data-legal-move="${g.key}" data-idx="${idx}" data-dir="1" title="下へ" ${idx === rows.length - 1 ? 'disabled' : ''}>${ICON_DOWN}</button>
-                        <button type="button" class="btn btn-sm btn-icon btn-danger" data-legal-del="${g.key}" data-idx="${idx}" title="削除">${ICON_DEL}</button>
-                      </div>
-                    </div>
-                    <div class="item-body">
-                      <div class="field">
-                        <label class="field-label">項目名 (LABEL)</label>
-                        <input class="input" data-legal-group="${g.key}" data-legal-idx="${idx}" data-legal-field="label" value="${escapeHtml(row.label)}">
-                      </div>
-                      <div class="field">
-                        <label class="field-label">内容 (VALUE)</label>
-                        <textarea class="textarea textarea-sm" data-legal-group="${g.key}" data-legal-idx="${idx}" data-legal-field="value">${escapeHtml(row.value)}</textarea>
-                      </div>
-                    </div>
-                  </div>`
-                  )
-                  .join('')}
+                ${renderKvRowsHtml(g.key, rows)}
               </div>
             </div>`;
         })
@@ -2209,52 +3177,11 @@
 
     bindSimpleFields(root);
 
-    root.querySelectorAll('[data-legal-add]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.legalAdd;
-        pushUndoSnapshot();
-        state.content.docsAndLegal[key].rows.push({
-          label: '新規項目',
-          value: '内容を入力してください。'
-        });
-        renderActiveTab();
-        schedulePreviewUpdate();
-        updateToolbarIndicators();
-      });
-    });
-
-    root.querySelectorAll('[data-legal-group]').forEach((el) => {
-      el.addEventListener('input', () => {
-        const key = el.dataset.legalGroup;
-        const idx = Number(el.dataset.legalIdx);
-        const field = el.dataset.legalField;
-        pushUndoSnapshot(`legal.${key}.${idx}.${field}`);
-        state.content.docsAndLegal[key].rows[idx][field] = el.value;
-        if (field === 'label') {
-          const sum = el.closest('.item-card')?.querySelector('.item-summary');
-          if (sum) sum.textContent = el.value || '項目未設定';
-        }
-        schedulePreviewUpdate();
-        updateToolbarIndicators();
-      });
-    });
-
-    root.querySelectorAll('[data-legal-move]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.legalMove;
-        moveArrayItem(state.content.docsAndLegal[key].rows, Number(btn.dataset.idx), Number(btn.dataset.dir));
-      });
-    });
-
-    root.querySelectorAll('[data-legal-del]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.legalDel;
-        pushUndoSnapshot();
-        state.content.docsAndLegal[key].rows.splice(Number(btn.dataset.idx), 1);
-        renderActiveTab();
-        schedulePreviewUpdate();
-        updateToolbarIndicators();
-      });
+    bindKvRowEvents(root, {
+      safetyGuide: dl.safetyGuide.rows,
+      originAndCompliance: dl.originAndCompliance.rows,
+      commercialLaw: dl.commercialLaw.rows,
+      ossLicenses: dl.ossLicenses.rows
     });
   }
 
@@ -2291,6 +3218,16 @@
         const num = Number(el.value);
         pushUndoSnapshot(path);
         setByPath(state.content, path, Number.isFinite(num) ? num : 0);
+        schedulePreviewUpdate();
+        updateToolbarIndicators();
+      });
+    });
+
+    container.querySelectorAll('[data-bind-bool]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const path = chk.dataset.bindBool;
+        pushUndoSnapshot();
+        setByPath(state.content, path, Boolean(chk.checked));
         schedulePreviewUpdate();
         updateToolbarIndicators();
       });
@@ -2363,12 +3300,10 @@
     dom.validationBody = document.getElementById('validation-report-body');
     dom.toastStack = document.getElementById('toast-stack');
 
-    // Tab navigation
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Topbar actions
     dom.btnUndo.addEventListener('click', applyUndo);
     dom.btnRedo.addEventListener('click', applyRedo);
     dom.btnValidate.addEventListener('click', () => openValidationReport());
@@ -2390,7 +3325,6 @@
     dom.btnOpenJson.addEventListener('click', () => openModal('modal-json'));
     dom.btnOpenGithub.addEventListener('click', () => openModal('modal-github'));
 
-    // Modal close buttons & backdrop click
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
     });
@@ -2400,7 +3334,6 @@
       });
     });
 
-    // JSON Modal actions
     document.getElementById('btn-export-json').addEventListener('click', handleExportJson);
     document.getElementById('btn-export-js').addEventListener('click', handleExportDefaultJs);
     document.getElementById('btn-import-json-trigger').addEventListener('click', () => {
@@ -2434,7 +3367,6 @@
       }
     });
 
-    // GitHub Modal actions
     dom.ghToken.addEventListener('input', () => {
       state.githubToken = dom.ghToken.value.trim();
     });
@@ -2445,7 +3377,6 @@
     });
     dom.btnGhPublish.addEventListener('click', publishToGitHub);
 
-    // Viewport controls
     document.querySelectorAll('.viewport-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.viewport = btn.dataset.viewport;
@@ -2471,13 +3402,11 @@
       dom.previewFrame.src = `../index.html?preview=${Date.now()}`;
     });
 
-    // Preview iframe load sync (immediate + post-init safety sync)
     dom.previewFrame.addEventListener('load', () => {
       pushPreviewNow();
       setTimeout(pushPreviewNow, 150);
     });
 
-    // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 's') {
@@ -2500,7 +3429,6 @@
       }
     });
 
-    // Warn on tab close if unsaved changes exist
     window.addEventListener('beforeunload', (e) => {
       if (isDirty()) {
         e.preventDefault();

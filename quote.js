@@ -1,14 +1,32 @@
 /**
- * StatBoard Edu — Hybrid Quote Generation & Auto-Mailer Frontend Module
+ * StatBoard Edu — Hybrid Quote Generation & Auto-Mailer Frontend Module (Rev. 2)
+ * Features:
+ *   - 4-layer Japan Domestic Only hard block (CE/UKCA/FCC non-certified)
+ *   - Strict no-fallback on GAS server rejection (REGION_RESTRICTED / validation)
+ *   - Class-10 / Class-20 Pack true line-item split (< 100,000 JPY unit price)
+ *   - Academic / Corporate / Individual buyer modes & Direct / Dealer channels
+ *   - Paid option quantity pricing & placeholder-free A4 1-page official quote
+ *
  * Public API:
  *   window.StatBoardQuote = {
  *     mount(containerEl, siteContent),
  *     buildQuoteData(formState, siteContent),
- *     openPrintPreview(quoteData)
+ *     openPrintPreview(quoteData),
+ *     closePrintPreview()
  *   }
  */
 (function (global) {
   'use strict';
+
+  var PREFECTURES_47 = [
+    '北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県',
+    '茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県',
+    '新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県',
+    '静岡県', '愛知県', '三重県', '滋賀県', '京都府', '大阪府', '兵庫県',
+    '奈良県', '和歌山県', '鳥取県', '島根県', '岡山県', '広島県', '山口県',
+    '徳島県', '香川県', '愛媛県', '高知県', '福岡県', '佐賀県', '長崎県',
+    '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県'
+  ];
 
   var DEFAULT_LINEUP_ITEMS = [
     {
@@ -18,7 +36,8 @@
       priceInclTax: 18480,
       unit: '台',
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
-      description: '本体（裸基板＋全面アクリル系防湿コート：ハヤコート Mark2 AY-302）＋M3 10 mm 樹脂スペーサ＆軟質ゴム足＋出荷校正表・安全チェックリスト。※防滴カバー類は有償オプション。'
+      leadTimeMaxDays: 10,
+      description: '本体基板（防湿コート・M3樹脂脚・軟質ゴム足付）＋出荷校正表・安全チェックリスト。'
     },
     {
       sku: 'SB-EDU-20-KIT',
@@ -27,7 +46,8 @@
       priceInclTax: 21780,
       unit: '式',
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
-      description: 'Edu Core 一式＋色分け 3 芯シールドリード線（ミニワニ口／IC クリップ付）＋StatClip-SPE アダプタ＋USB-A to C ケーブル＆変換アダプタ＋教育シラバス 4 テーマ・クイックガイド。'
+      leadTimeMaxDays: 10,
+      description: 'Edu Core 一式＋3 芯シールド線＋StatClip-SPE アダプタ＋USB-A to C ケーブル＋実習シラバス 4 テーマ。'
     },
     {
       sku: 'SB-EDU-20-4P',
@@ -36,7 +56,8 @@
       priceInclTax: 79200,
       unit: 'セット',
       leadTime: '受注後 10–14 営業日',
-      description: 'Edu Kit × 4 台（単価 18,000 円相当）＋4 ポート USB ハブ（バスパワーハブまたは国内菱形 PSE 取得済製品）。'
+      leadTimeMaxDays: 14,
+      description: 'Edu Kit × 4 台＋4 ポート USB ハブ（国内菱形 PSE 取得済またはバスパワー品）。'
     },
     {
       sku: 'SB-EDU-20-10P',
@@ -45,7 +66,8 @@
       priceInclTax: 193600,
       unit: 'セット',
       leadTime: '受注後 14–21 営業日',
-      description: 'Edu Kit × 10 台＋番号管理（#01–#10）仕切り収納ケース。明細分離により全行 10 万円未満の消耗品費区分に対応。'
+      leadTimeMaxDays: 21,
+      description: 'Edu Kit × 10 台＋10 台収納用保護ケース。消耗品費区分（全行単価 10 万円未満）明細分離対応。'
     },
     {
       sku: 'SB-EDU-20-20P',
@@ -54,29 +76,122 @@
       priceInclTax: 371800,
       unit: 'セット',
       leadTime: '受注後 21–30 営業日',
-      description: 'Edu Kit × 20 台＋予備機 1 台無償添付（計 21 台）＋番号管理仕切り収納ケース。税込 371,800 円で 1 契約 50 万円未満を維持。'
+      leadTimeMaxDays: 30,
+      description: 'Edu Kit × 20 台＋20 台収納用保護ケース（保守予備基板 1 枚構成内包）。税込 371,800 円。'
+    }
+  ];
+
+  var DEFAULT_PACK_SPLITS = {
+    'SB-EDU-20-10P': [
+      {
+        sku: 'SB-EDU-20-KIT-C10',
+        name: 'StatBoard Edu Kit 本体（Class-10 Pack 内訳）',
+        unit: '台',
+        qtyPerPack: 10,
+        unitPriceExclTax: 16800,
+        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
+      },
+      {
+        sku: 'SB-CASE-10',
+        name: '10台収納用保護ケース',
+        unit: '式',
+        qtyPerPack: 1,
+        unitPriceExclTax: 8000,
+        description: '番号管理（#01–#10）仕切り付き専用収納ケース'
+      }
+    ],
+    'SB-EDU-20-20P': [
+      {
+        sku: 'SB-EDU-20-KIT-C20',
+        name: 'StatBoard Edu Kit 本体（Class-20 Pack 内訳）',
+        unit: '台',
+        qtyPerPack: 20,
+        unitPriceExclTax: 16500,
+        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
+      },
+      {
+        sku: 'SB-CASE-20',
+        name: '20台収納用保護ケース（保守予備基板1枚構成内包）',
+        unit: '式',
+        qtyPerPack: 1,
+        unitPriceExclTax: 8000,
+        description: '番号管理仕切り付き収納ケース（保守用予備基板 1 枚構成内包）'
+      }
+    ]
+  };
+
+  var DEFAULT_OPTIONS = [
+    {
+      id: 'opt-splash-cover',
+      sku: 'SB-OPT-COVER',
+      label: '防滴アクリル上蓋キット（開発中・参考価格）',
+      priceExclTax: 1800,
+      unit: '個',
+      countable: true,
+      note: '有償オプション（税抜 1,800 円／税込 1,980 円）'
+    },
+    {
+      id: 'opt-academic-3docs',
+      sku: 'SB-DOC-3SET',
+      label: '公費・大学検収用 3 点書類（見積書・納品書・請求書）同梱希望',
+      priceExclTax: 0,
+      unit: '式',
+      countable: false,
+      note: '無償対応'
     }
   ];
 
   var DEFAULT_REMARKS = [
-    '標準構成：裸基板＋M3 10 mm 樹脂スペーサ＆軟質ゴム足＋全面アクリル系防湿コート（ハヤコート Mark2 AY-302）。防滴カバー類は有償オプションです。',
-    '原産国表示：PCB/SMT 中国（JLCPCB）／最終組立・防湿コート・校正 日本。',
-    '大学・高専・公的研究機関の公費後払い、および見積書・納品書・請求書の 3 点書類発行に対応しています。',
-    'Class-10 Pack / Class-20 Pack は本体と収納ケースを明細分離して表記可能です（全行 10 万円未満・消耗品費区分）。',
-    '消費税は 10%（1 円未満切捨て）にて計算しています。'
+    '【販売地域制限】日本国内限定販売です。本製品は CE / UKCA / FCC 等の海外安全・EMC 認証を取得していないため、日本国外への発送・輸出・持ち出し・転売は承れません。',
+    '【標準構成】裸基板＋M3 10 mm 樹脂スペーサ＆軟質ゴム足＋全面アクリル系防湿コート（ハヤコート Mark2 AY-302）。防滴カバー類は有償オプションです。',
+    '【原産国表示】PCB/SMT：中国（JLCPCB）／最終組立・防湿コート・校正：日本。',
+    '【公費・会計対応】大学・高専・公的研究機関の公費後払い（3 点書類対応）および理化学商社・大学生協経由（税抜 50,000 円以上）に対応いたします。',
+    '【消費税・用途】消費税は 10%（1 円未満切捨て）にて算出しています。教育・基礎研究用途専用であり、医療・診断用途には使用できません。'
   ];
 
   var DEFAULT_ISSUER = {
-    companyName: 'StatBoard Lab（スタットボード・ラボ）',
+    companyName: 'StatBoard Lab',
     representative: '',
     postalCode: '',
     address: '',
-    email: 'sales@statboard-lab.example',
+    email: '',
     phone: '',
     invoiceNumber: '',
     bankInfo: '',
-    stampText: 'StatBoard Lab'
+    stampText: 'StatBoard\nLab'
   };
+
+  var DEALER_MIN_SUBTOTAL_EX_TAX = 50000;
+
+  var OVERSEAS_JP_KEYWORDS = [
+    '海外発送', '国外発送', '海外送付', '国外送付', '海外配送', '国外配送',
+    '海外使用', '国外使用', '海外持ち出し', '輸出', '国外へ', '海外へ',
+    'アメリカ', '米国', 'イギリス', '英国', 'ヨーロッパ', '欧州',
+    'ドイツ', 'フランス', 'イタリア', 'スペイン', 'オランダ', 'スイス',
+    'スウェーデン', 'カナダ', 'オーストラリア', 'シンガポール', '香港',
+    '台湾へ', '韓国へ', '中国へ', '転送サービス', '転送コム', 'バイイー'
+  ];
+
+  // Note: Uppercase "EU" / "E.U." is matched case-sensitively so element symbol "Eu" (Europium) never false-positives.
+  var OVERSEAS_EN_REGEX = /\b(usa|u\.s\.a\.?|united states|united kingdom|uk|u\.k\.|europe|european union|eea|germany|france|italy|spain|netherlands|switzerland|sweden|norway|canada|australia|new zealand|singapore|south korea|korea|china|taiwan|hong kong|india|overseas|international shipping|ship abroad|outside japan|export|freight forwarder|tenso|buyee|worldshopping|zenmarket)\b/i;
+  var OVERSEAS_EU_STRICT_REGEX = /\b(?:EU\b|E\.U\.(?![A-Za-z0-9_]))/;
+
+  var PLACEHOLDER_PATTERNS = [
+    /T0{6,}/i,
+    /000-0000/,
+    /\.example\b/i,
+    /正式販売開始時/,
+    /公開/,
+    /未設定/,
+    /準備中/,
+    /登録予定/,
+    /正式記載/,
+    /プレースホルダ/,
+    /設定してください/,
+    /開業届出後/,
+    /本番アドレスへ置換/,
+    /未入力/
+  ];
 
   var _stateStore = new WeakMap();
   var _activeContainer = null;
@@ -84,7 +199,7 @@
   var _globalEventsBound = false;
 
   /* ------------------------------------------------------------------------
-     Utilities
+     Utilities & Guards
      ------------------------------------------------------------------------ */
   function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -137,6 +252,34 @@
     return 'QT-' + y + m + day + '-' + String(randNum);
   }
 
+  function normalizePostalCode(raw) {
+    if (!raw || typeof raw !== 'string') return '';
+    return raw
+      .replace(/[０-９]/g, function (s) { return String.fromCharCode(s.charCodeAt(0) - 0xFEE0); })
+      .replace(/[ー−‐―－]/g, '-')
+      .replace(/\s+/g, '')
+      .trim();
+  }
+
+  function isValidJapanesePostalCode(raw) {
+    var norm = normalizePostalCode(raw);
+    if (!/^\d{3}-?\d{4}$/.test(norm)) return false;
+    var digits = norm.replace(/-/g, '');
+    return digits !== '0000000';
+  }
+
+  function formatJapanesePostalCode(raw) {
+    var digits = normalizePostalCode(raw).replace(/-/g, '');
+    if (digits.length === 7) {
+      return digits.slice(0, 3) + '-' + digits.slice(3);
+    }
+    return normalizePostalCode(raw);
+  }
+
+  function isValidPrefecture(pref) {
+    return typeof pref === 'string' && PREFECTURES_47.indexOf(pref.trim()) !== -1;
+  }
+
   function isValidEmail(email) {
     if (!email || typeof email !== 'string') return false;
     var trimmed = email.trim();
@@ -150,6 +293,53 @@
     return /^https:\/\/script\.(google|googleusercontent)\.com\/.+/.test(trimmed);
   }
 
+  function stripDomesticNegations(str) {
+    return String(str || '')
+      .replace(/(?:日本)?国外へ?(?:の)?(?:輸出|持ち出し|転売|発送)[^。、\n]{0,12}(?:しない|しません|行わない|行いません|不可|禁止|なし)/g, '')
+      .replace(/(?:海外発送|国外発送|海外持ち出し|輸出|持ち出し)(?:は)?(?:しない|しません|行わない|行いません|不可|禁止|なし)/g, '');
+  }
+
+  function detectOverseasKeyword(textList) {
+    for (var i = 0; i < textList.length; i++) {
+      var raw = String(textList[i] || '').trim();
+      if (!raw) continue;
+      var s = stripDomesticNegations(raw);
+      if (!s) continue;
+      for (var j = 0; j < OVERSEAS_JP_KEYWORDS.length; j++) {
+        if (s.indexOf(OVERSEAS_JP_KEYWORDS[j]) !== -1) {
+          return OVERSEAS_JP_KEYWORDS[j];
+        }
+      }
+      var euMatch = s.match(OVERSEAS_EU_STRICT_REGEX);
+      if (euMatch) {
+        return euMatch[0];
+      }
+      var match = s.match(OVERSEAS_EN_REGEX);
+      if (match) {
+        return match[0];
+      }
+    }
+    return null;
+  }
+
+  function hasValidIssuerEmail(issuer) {
+    return Boolean(issuer && isValidEmail(sanitizeIssuerField(issuer.email)));
+  }
+
+  function isPlaceholderValue(val) {
+    if (val === null || val === undefined) return true;
+    var s = String(val).trim();
+    if (!s) return true;
+    for (var i = 0; i < PLACEHOLDER_PATTERNS.length; i++) {
+      if (PLACEHOLDER_PATTERNS[i].test(s)) return true;
+    }
+    return false;
+  }
+
+  function sanitizeIssuerField(val) {
+    return isPlaceholderValue(val) ? '' : String(val).trim();
+  }
+
   function escapeAttrSelector(val) {
     if (global.CSS && typeof global.CSS.escape === 'function') {
       return global.CSS.escape(String(val));
@@ -157,8 +347,23 @@
     return String(val).replace(/["\\]/g, '\\$&');
   }
 
+  function extractMaxLeadDays(leadTimeStr) {
+    if (!leadTimeStr || typeof leadTimeStr !== 'string') return 10;
+    var nums = leadTimeStr.match(/\d+/g);
+    if (!nums || nums.length === 0) return 10;
+    var maxNum = 0;
+    for (var i = 0; i < nums.length; i++) {
+      var n = Number(nums[i]);
+      if (isFinite(n) && n > maxNum) maxNum = n;
+    }
+    if (leadTimeStr.indexOf('週間') !== -1) {
+      return maxNum * 7;
+    }
+    return maxNum || 10;
+  }
+
   /* ------------------------------------------------------------------------
-     Schema Normalization (100% synced with data/site-content.json)
+     Schema Normalization (Synced with data/site-content.json)
      ------------------------------------------------------------------------ */
   function normalizeLineupItem(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
@@ -180,14 +385,42 @@
       priceExclTax = Math.round(inc / 1.1);
     }
 
+    var leadTime = String(raw.leadTime || raw.delivery || '受注後 5–10 営業日').trim();
+    var leadTimeMaxDays = parseNumeric(
+      raw.leadTimeDaysMax !== undefined ? raw.leadTimeDaysMax : raw.leadTimeMaxDays,
+      extractMaxLeadDays(leadTime)
+    );
+
+    var splitLines = null;
+    if (Array.isArray(raw.splitLines) && raw.splitLines.length > 0) {
+      splitLines = raw.splitLines.map(function (row, sIdx) {
+        return {
+          sku: String(row.sku || (sku + '-' + (sIdx + 1))).trim(),
+          name: String(row.name || row.label || sku).trim(),
+          unit: String(row.unit || '式').trim(),
+          qtyPerPack: Math.max(1, Math.floor(parseNumeric(
+            row.qty !== undefined ? row.qty : (row.qtyPerPack !== undefined ? row.qtyPerPack : row.quantity),
+            1
+          ))),
+          unitPriceExclTax: Math.max(0, Math.round(parseNumeric(
+            row.unitPriceExclTax !== undefined ? row.unitPriceExclTax : row.unitPriceExTax,
+            0
+          ))),
+          description: String(row.description || '').trim()
+        };
+      });
+    }
+
     return {
       sku: sku,
       name: name,
       priceExclTax: Math.max(0, Math.round(priceExclTax)),
       unit: String(raw.unit || '台').trim(),
-      description: String(raw.description || raw.contents || raw.summary || '').trim(),
-      leadTime: String(raw.leadTime || raw.delivery || '').trim(),
-      recommended: Boolean(raw.recommended)
+      description: String(raw.shortDescription || raw.description || raw.contents || raw.summary || '').trim(),
+      leadTime: leadTime,
+      leadTimeMaxDays: leadTimeMaxDays,
+      recommended: Boolean(raw.recommended),
+      splitLines: splitLines
     };
   }
 
@@ -196,6 +429,7 @@
     if (raw.enabled === false) return null;
 
     var id = String(raw.id || raw.sku || ('opt-' + (idx + 1))).trim();
+    var sku = String(raw.sku || id.toUpperCase()).trim();
     var label = String(raw.label || raw.name || raw.title || id).trim();
     var priceExclTax = Math.max(0, Math.round(parseNumeric(
       raw.priceExclTax !== undefined ? raw.priceExclTax :
@@ -204,29 +438,68 @@
       raw.price,
       0
     )));
+    var quantifiable = raw.countable === true || raw.quantifiable === true || raw.allowQuantity === true || priceExclTax > 0;
+    var unit = String(raw.unit || (quantifiable ? '個' : '式')).trim();
     var note = String(raw.note || raw.description || '').trim();
 
     return {
       id: id,
+      sku: sku,
       label: label,
       priceExclTax: priceExclTax,
+      unit: unit,
+      quantifiable: quantifiable,
       note: note
     };
+  }
+
+  function normalizePackSplits(qc, items) {
+    var map = {};
+    var k;
+    for (k in DEFAULT_PACK_SPLITS) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULT_PACK_SPLITS, k)) {
+        map[k] = DEFAULT_PACK_SPLITS[k];
+      }
+    }
+    var rawSplits = (qc && (qc.packSplits || qc.packBreakdowns || qc.packSplitRules)) || null;
+    if (rawSplits && typeof rawSplits === 'object') {
+      for (k in rawSplits) {
+        if (Object.prototype.hasOwnProperty.call(rawSplits, k) && Array.isArray(rawSplits[k]) && rawSplits[k].length > 0) {
+          map[k] = rawSplits[k].map(function (row, idx) {
+            return {
+              sku: String(row.sku || (k + '-' + (idx + 1))).trim(),
+              name: String(row.name || row.label || k).trim(),
+              unit: String(row.unit || '式').trim(),
+              qtyPerPack: Math.max(1, Math.floor(parseNumeric(row.qty !== undefined ? row.qty : (row.qtyPerPack !== undefined ? row.qtyPerPack : row.quantity), 1))),
+              unitPriceExclTax: Math.max(0, Math.round(parseNumeric(row.unitPriceExclTax !== undefined ? row.unitPriceExclTax : row.unitPriceExTax, 0))),
+              description: String(row.description || '').trim()
+            };
+          });
+        }
+      }
+    }
+    // Primary source: per-item splitLines from siteContent.lineup.items[]
+    if (Array.isArray(items)) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i] && Array.isArray(items[i].splitLines) && items[i].splitLines.length > 0) {
+          map[items[i].sku] = items[i].splitLines;
+        }
+      }
+    }
+    return map;
   }
 
   function normalizeConfig(siteContent) {
     var content = siteContent && typeof siteContent === 'object' ? siteContent : {};
     var qc = content.quoteConfig && typeof content.quoteConfig === 'object' ? content.quoteConfig : {};
+    var rp = content.regionPolicy && typeof content.regionPolicy === 'object' ? content.regionPolicy : {};
 
-    // Tax rate (accepts 0.1 or 10)
     var rawTax = parseNumeric(qc.taxRate, 0.1);
     var taxRate = rawTax > 1 ? rawTax / 100 : rawTax;
     if (taxRate < 0 || taxRate > 0.5) taxRate = 0.1;
 
-    // Valid days
     var validDays = Math.max(1, Math.round(parseNumeric(qc.validDays, 30)));
 
-    // Shipping rules (primary keys: defaultFeeExclTax, freeThresholdExclTax, label)
     var sr = qc.shippingRules && typeof qc.shippingRules === 'object' ? qc.shippingRules : {};
     var freeThresholdExclTax = Math.max(0, Math.round(parseNumeric(
       sr.freeThresholdExclTax !== undefined ? sr.freeThresholdExclTax :
@@ -242,28 +515,32 @@
       sr.fee,
       850
     )));
-    var shippingLabel = String(sr.label || sr.note || '').trim();
 
-    // Issuer (primary keys: companyName, representative, postalCode, address, email, phone, invoiceNumber, bankInfo, stampText)
     var rawIssuer = qc.issuer && typeof qc.issuer === 'object' ? qc.issuer : {};
     var bankVal = rawIssuer.bankInfo || rawIssuer.bankAccount || rawIssuer.bank || '';
     if (bankVal && typeof bankVal === 'object') {
       bankVal = [bankVal.bankName, bankVal.branch, bankVal.accountType, bankVal.accountNumber, bankVal.accountHolder]
         .filter(Boolean).join(' ');
     }
+
+    var rawCompany = String(rawIssuer.companyName || rawIssuer.name || DEFAULT_ISSUER.companyName).trim();
+    var cleanCompany = rawCompany.replace(/（[^）]*(?:開業届出|正式屋号|プレースホルダ)[^）]*）/g, '').trim() || DEFAULT_ISSUER.companyName;
+
     var issuer = {
-      companyName: String(rawIssuer.companyName || rawIssuer.name || DEFAULT_ISSUER.companyName).trim(),
-      representative: String(rawIssuer.representative || rawIssuer.rep || '').trim(),
-      postalCode: String(rawIssuer.postalCode || rawIssuer.zip || '').trim(),
-      address: String(rawIssuer.address || '').trim(),
-      email: String(rawIssuer.email || DEFAULT_ISSUER.email).trim(),
-      phone: String(rawIssuer.phone || rawIssuer.tel || '').trim(),
-      invoiceNumber: String(rawIssuer.invoiceNumber || rawIssuer.invoiceNo || rawIssuer.registrationNumber || '').trim(),
-      bankInfo: String(bankVal || '').trim(),
-      stampText: String(rawIssuer.stampText || rawIssuer.sealText || rawIssuer.companyName || DEFAULT_ISSUER.stampText).trim()
+      companyName: cleanCompany,
+      representative: sanitizeIssuerField(rawIssuer.representative || rawIssuer.rep),
+      postalCode: sanitizeIssuerField(rawIssuer.postalCode || rawIssuer.zip),
+      address: sanitizeIssuerField(rawIssuer.address),
+      email: sanitizeIssuerField(rawIssuer.email),
+      rawEmail: String(rawIssuer.email || '').trim(),
+      phone: sanitizeIssuerField(rawIssuer.phone || rawIssuer.tel),
+      invoiceNumber: sanitizeIssuerField(rawIssuer.invoiceNumber || rawIssuer.invoiceNo || rawIssuer.registrationNumber),
+      bankInfo: sanitizeIssuerField(bankVal),
+      stampText: String(rawIssuer.stampText || rawIssuer.sealText || 'StatBoard\nLab').trim()
     };
 
-    // Lineup items
+    var hasOfficialIssuer = Boolean(issuer.address && issuer.email);
+
     var rawItems = content.lineup && Array.isArray(content.lineup.items) && content.lineup.items.length > 0
       ? content.lineup.items
       : DEFAULT_LINEUP_ITEMS;
@@ -278,41 +555,119 @@
       });
     }
 
-    // Options (checkbox-style requests / optional add-ons)
-    var rawOptions = Array.isArray(qc.options) ? qc.options : [];
+    var rawOptions = Array.isArray(qc.options) && qc.options.length > 0 ? qc.options : DEFAULT_OPTIONS;
     var options = [];
     for (var j = 0; j < rawOptions.length; j++) {
       var optNorm = normalizeOptionEntry(rawOptions[j], j);
       if (optNorm) options.push(optNorm);
     }
 
-    // Remarks / notes (primary key: notes)
     var rawNotes = Array.isArray(qc.notes) && qc.notes.length > 0 ? qc.notes
       : Array.isArray(qc.remarks) && qc.remarks.length > 0 ? qc.remarks
       : DEFAULT_REMARKS;
     var notes = rawNotes.map(function (r) { return String(r || '').trim(); }).filter(Boolean);
 
-    // GAS endpoint
-    var gasEndpoint = typeof qc.gasEndpoint === 'string' ? qc.gasEndpoint.trim() : '';
+    // Ensure domestic-only legal notice is always present in remarks
+    var hasDomesticNote = notes.some(function (n) {
+      return n.indexOf('CE') !== -1 || n.indexOf('国内限定') !== -1;
+    });
+    if (!hasDomesticNote) {
+      notes.unshift(DEFAULT_REMARKS[0]);
+    }
 
-    // Subject (primary key: subjectDefault)
+    var gasEndpoint = typeof qc.gasEndpoint === 'string' ? qc.gasEndpoint.trim() : '';
     var subject = String(qc.subjectDefault || qc.subject || qc.defaultSubject || 'StatBoard Edu（SB-EDU-20）御見積書').trim();
+
+    var regionNoticeTitle = String(
+      rp.formNoticeTitle || '日本国内限定販売 / JAPAN DOMESTIC ONLY'
+    ).trim();
+    var regionNoticeJp = String(
+      rp.formNoticeBody ||
+      rp.formNoticeJp ||
+      '本製品は CE / UKCA / FCC 等の海外安全・EMC 認証を取得していません。EU・英国・北米等、日本国外への販売・発送・輸出および海外での使用は法律上承ることができません。'
+    ).trim();
+    var regionNoticeEn = String(
+      rp.bannerTextEn ||
+      rp.formNoticeEn ||
+      'NOTICE: StatBoard Edu is sold and shipped exclusively within Japan. Not CE / UKCA / FCC certified. Export or overseas use is prohibited.'
+    ).trim();
+    var blockedTitle = String(
+      rp.blockedTitle || '日本国外への販売・発送には対応しておりません / NOT AVAILABLE OUTSIDE JAPAN'
+    ).trim();
+    var blockedBody = String(
+      rp.blockedBody ||
+      'StatBoard Edu は CE / UKCA / FCC 等の海外規制認証を取得していないため、日本国外からのご注文・国外配送・輸出向け見積書の発行は承れません。'
+    ).trim();
+    var consentDomesticLabel = String(
+      rp.consentDomesticLabel ||
+      '納品先および使用場所は日本国内であり、日本国外への輸出・持ち出し・転売を行わないことに同意します。'
+    ).trim();
+    var consentCertificationLabel = String(
+      rp.consentCertificationLabel ||
+      '本製品は CE / UKCA / FCC 等の海外規制認証を取得していない日本国内向け製品であることを確認しました。'
+    ).trim();
+    var deliveryAreaText = String(
+      rp.deliveryAreaText || '日本国内ご指定場所（国外発送不可）'
+    ).trim();
+    var exportRestrictionNote = String(
+      rp.exportRestrictionNote || '日本国内限定販売・CE / UKCA / FCC 未取得・輸出不可'
+    ).trim();
+
+    var splitDefault = qc.defaultSplitClassPack !== undefined
+      ? Boolean(qc.defaultSplitClassPack)
+      : (qc.splitPackDefault !== false);
 
     return {
       items: items,
       options: options,
+      packSplits: normalizePackSplits(qc, items),
+      splitPackDefault: splitDefault,
       taxRate: taxRate,
       validDays: validDays,
       shippingRules: {
         freeThresholdExclTax: freeThresholdExclTax,
-        defaultFeeExclTax: defaultFeeExclTax,
-        label: shippingLabel
+        defaultFeeExclTax: defaultFeeExclTax
       },
       issuer: issuer,
+      hasOfficialIssuer: hasOfficialIssuer,
       notes: notes,
       gasEndpoint: isValidGasEndpoint(gasEndpoint) ? gasEndpoint : '',
-      subject: subject
+      subject: subject,
+      regionNoticeTitle: regionNoticeTitle,
+      regionNoticeJp: regionNoticeJp,
+      regionNoticeEn: regionNoticeEn,
+      blockedTitle: blockedTitle,
+      blockedBody: blockedBody,
+      consentDomesticLabel: consentDomesticLabel,
+      consentCertificationLabel: consentCertificationLabel,
+      deliveryAreaText: deliveryAreaText,
+      exportRestrictionNote: exportRestrictionNote
     };
+  }
+
+  function resolvePaymentTerms(customerType, tradeChannel) {
+    if (tradeChannel === 'dealer') {
+      return '理化学商社・大学生協の決済規定に準拠（税抜 50,000 円以上対象）';
+    }
+    if (customerType === 'academic') {
+      return '公費後払い（検収後末締め翌月末払い）または銀行振込';
+    }
+    if (customerType === 'corporate') {
+      return '法人請求書払い（検収後末締め翌月末）または銀行振込';
+    }
+    return '銀行振込（前払い）';
+  }
+
+  function resolveTradeChannelLabel(tradeChannel) {
+    return tradeChannel === 'dealer'
+      ? '理化学商社・大学生協経由'
+      : '自社直販（銀行振込 / 公費後払い / 法人請求書払い）';
+  }
+
+  function resolveCustomerTypeLabel(customerType) {
+    if (customerType === 'corporate') return '民間企業（法人）';
+    if (customerType === 'individual') return '個人購入';
+    return '大学・高専・研究機関（公費）';
   }
 
   /* ------------------------------------------------------------------------
@@ -322,16 +677,52 @@
     var cfg = normalizeConfig(siteContent);
     var fs = formState && typeof formState === 'object' ? formState : {};
     var quantities = fs.quantities && typeof fs.quantities === 'object' ? fs.quantities : {};
+    var optionQuantities = fs.optionQuantities && typeof fs.optionQuantities === 'object' ? fs.optionQuantities : {};
     var optionSelections = fs.selectedOptions && typeof fs.selectedOptions === 'object' ? fs.selectedOptions : {};
+    var splitPackItems = fs.splitPackItems !== undefined ? Boolean(fs.splitPackItems) : cfg.splitPackDefault;
 
     var lineItems = [];
+    var rawSkuItems = [];
     var subtotalExTax = 0;
+    var maxLeadDays = 0;
+    var maxLeadTimeLabel = '';
 
     for (var i = 0; i < cfg.items.length; i++) {
       var entry = cfg.items[i];
       var rawQty = quantities[entry.sku];
       var qty = Math.max(0, Math.min(999, Math.floor(parseNumeric(rawQty, 0))));
-      if (qty > 0) {
+      if (qty <= 0) continue;
+
+      rawSkuItems.push({ sku: entry.sku, quantity: qty, name: entry.name });
+
+      if (entry.leadTimeMaxDays >= maxLeadDays) {
+        maxLeadDays = entry.leadTimeMaxDays;
+        maxLeadTimeLabel = entry.leadTime;
+      }
+
+      var splitDef = splitPackItems && cfg.packSplits[entry.sku];
+      if (splitDef && splitDef.length > 0) {
+        for (var s = 0; s < splitDef.length; s++) {
+          var part = splitDef[s];
+          var partQty = part.qtyPerPack * qty;
+          var partTotal = part.unitPriceExclTax * partQty;
+          subtotalExTax += partTotal;
+          lineItems.push({
+            sku: part.sku,
+            parentSku: entry.sku,
+            name: part.name,
+            unit: part.unit,
+            description: part.description,
+            leadTime: entry.leadTime,
+            isOption: false,
+            isSplitPart: true,
+            quantity: partQty,
+            unitPriceExTax: part.unitPriceExclTax,
+            unitPriceIncTax: Math.floor(part.unitPriceExclTax * (1 + cfg.taxRate)),
+            lineTotalExTax: partTotal
+          });
+        }
+      } else {
         var lineTotalExTax = entry.priceExclTax * qty;
         subtotalExTax += lineTotalExTax;
         lineItems.push({
@@ -341,6 +732,7 @@
           description: entry.description,
           leadTime: entry.leadTime,
           isOption: false,
+          isSplitPart: false,
           quantity: qty,
           unitPriceExTax: entry.priceExclTax,
           unitPriceIncTax: Math.floor(entry.priceExclTax * (1 + cfg.taxRate)),
@@ -349,30 +741,65 @@
       }
     }
 
-    // Selected options: priced options add to lineItems; 0-yen options add to remarks
     var selectedOptionRecords = [];
     for (var j = 0; j < cfg.options.length; j++) {
       var opt = cfg.options[j];
-      if (!optionSelections[opt.id]) continue;
-      selectedOptionRecords.push(opt);
-      if (opt.priceExclTax > 0) {
-        subtotalExTax += opt.priceExclTax;
+      if (opt.quantifiable) {
+        var oQty = Math.max(0, Math.min(999, Math.floor(parseNumeric(optionQuantities[opt.id], 0))));
+        if (oQty <= 0) continue;
+        var optTotal = opt.priceExclTax * oQty;
+        subtotalExTax += optTotal;
+        selectedOptionRecords.push({
+          id: opt.id,
+          sku: opt.sku,
+          label: opt.label,
+          note: opt.note,
+          quantity: oQty,
+          unitPriceExclTax: opt.priceExclTax
+        });
         lineItems.push({
-          sku: opt.id.toUpperCase(),
+          sku: opt.sku,
           name: opt.label,
-          unit: '式',
+          unit: opt.unit,
           description: opt.note,
           leadTime: '',
           isOption: true,
-          quantity: 1,
+          isSplitPart: false,
+          quantity: oQty,
           unitPriceExTax: opt.priceExclTax,
           unitPriceIncTax: Math.floor(opt.priceExclTax * (1 + cfg.taxRate)),
-          lineTotalExTax: opt.priceExclTax
+          lineTotalExTax: optTotal
         });
+      } else {
+        if (!optionSelections[opt.id]) continue;
+        selectedOptionRecords.push({
+          id: opt.id,
+          sku: opt.sku,
+          label: opt.label,
+          note: opt.note,
+          quantity: 1,
+          unitPriceExclTax: opt.priceExclTax
+        });
+        if (opt.priceExclTax > 0) {
+          subtotalExTax += opt.priceExclTax;
+          lineItems.push({
+            sku: opt.sku,
+            name: opt.label,
+            unit: opt.unit,
+            description: opt.note,
+            leadTime: '',
+            isOption: true,
+            isSplitPart: false,
+            quantity: 1,
+            unitPriceExTax: opt.priceExclTax,
+            unitPriceIncTax: Math.floor(opt.priceExclTax * (1 + cfg.taxRate)),
+            lineTotalExTax: opt.priceExclTax
+          });
+        }
       }
     }
 
-    var hasProductItems = lineItems.some(function (it) { return !it.isOption; });
+    var hasProductItems = rawSkuItems.length > 0;
     var hasItems = lineItems.length > 0;
     var shippingFree = hasItems && subtotalExTax >= cfg.shippingRules.freeThresholdExclTax;
     var shippingExTax = !hasItems ? 0 : (shippingFree ? 0 : cfg.shippingRules.defaultFeeExclTax);
@@ -390,8 +817,21 @@
       ? String(fs.quoteNumber).trim()
       : generateQuoteNumber(issuedAt);
 
-    var honorific = fs.honorific === '様' ? '様' : '御中';
+    var customerType = (fs.customerType === 'corporate' || fs.customerType === 'individual') ? fs.customerType : 'academic';
+    var tradeChannel = fs.tradeChannel === 'dealer' ? 'dealer' : 'direct';
+    var region = fs.region === 'OVERSEAS' ? 'OVERSEAS' : 'JP';
+    var prefecture = String(fs.prefecture || '').trim();
+    var postalCode = formatJapanesePostalCode(fs.postalCode || '');
+    var honorific = fs.honorific === '様' ? '様' : (customerType === 'individual' ? '様' : '御中');
+
     var recipient = {
+      customerType: customerType,
+      customerTypeLabel: resolveCustomerTypeLabel(customerType),
+      tradeChannel: tradeChannel,
+      tradeChannelLabel: resolveTradeChannelLabel(tradeChannel),
+      region: region,
+      prefecture: prefecture,
+      postalCode: postalCode,
       organization: String(fs.organization || '').trim(),
       department: String(fs.department || '').trim(),
       contactName: String(fs.contactName || '').trim(),
@@ -401,9 +841,12 @@
     };
 
     var remarks = cfg.notes.slice();
+    if (!sanitizeIssuerField(cfg.issuer.invoiceNumber)) {
+      remarks.push('適格請求書（インボイス）：現時点では未登録（登録完了時に正式記載）');
+    }
     for (var k = 0; k < selectedOptionRecords.length; k++) {
       var selOpt = selectedOptionRecords[k];
-      if (selOpt.priceExclTax === 0) {
+      if (selOpt.unitPriceExclTax === 0) {
         remarks.push('ご選択オプション：' + selOpt.label + (selOpt.note ? '（' + selOpt.note + '）' : ''));
       }
     }
@@ -411,15 +854,30 @@
       remarks.push('お客様ご記入事項（用途・備考）：' + recipient.purpose);
     }
 
+    var isOfficialQuote = Boolean(cfg.gasEndpoint && cfg.hasOfficialIssuer);
+    var documentTitle = isOfficialQuote ? '御 見 積 書' : '御 見 積 書（参考見積）';
+    var deliveryLocation = prefecture
+      ? ('日本国内ご指定場所（' + prefecture + (postalCode ? ' 〒' + postalCode : '') + '／国外発送不可）')
+      : cfg.deliveryAreaText;
+
     return {
       quoteNumber: quoteNumber,
+      documentTitle: documentTitle,
+      isOfficialQuote: isOfficialQuote,
       issuedAtIso: issuedAt.toISOString(),
       issuedDateStr: formatDateJP(issuedAt),
       validUntilStr: formatDateJP(validUntil),
       validDays: cfg.validDays,
       subject: cfg.subject,
+      leadTimeSummary: maxLeadTimeLabel || '受注後 5–10 営業日',
+      deliveryLocation: deliveryLocation,
+      paymentTerms: resolvePaymentTerms(customerType, tradeChannel),
+      tradeChannelLabel: recipient.tradeChannelLabel,
+      regionRestrictionText: cfg.exportRestrictionNote,
+      splitPackItems: splitPackItems,
       recipient: recipient,
       issuer: cfg.issuer,
+      rawSkuItems: rawSkuItems,
       lineItems: lineItems,
       hasProductItems: hasProductItems,
       selectedOptions: selectedOptionRecords,
@@ -435,42 +893,116 @@
       taxAmount: taxAmount,
       totalIncTax: totalIncTax,
       remarks: remarks,
+      domesticUseAgreed: Boolean(fs.domesticUseAgreed),
+      noExportAgreed: Boolean(fs.noExportAgreed),
       mode: cfg.gasEndpoint ? 'gas' : 'instant',
       gasEndpoint: cfg.gasEndpoint
     };
   }
 
+  function isDomesticCompliant(formState) {
+    if (!formState || formState.region !== 'JP') return false;
+    if (!isValidPrefecture(formState.prefecture)) return false;
+    if (!isValidJapanesePostalCode(formState.postalCode)) return false;
+    if (formState.domesticUseAgreed !== true) return false;
+    if (formState.noExportAgreed !== true) return false;
+    var badKw = detectOverseasKeyword([
+      formState.organization,
+      formState.department,
+      formState.contactName,
+      formState.purpose
+    ]);
+    return !badKw;
+  }
+
   function validateForm(formState, quoteData) {
     var errors = [];
+    if (!formState || formState.region !== 'JP') {
+      errors.push({
+        field: 'region',
+        code: 'REGION_RESTRICTED',
+        message: '日本国外への販売・発送・見積書発行は法令・認証制約（CE / UKCA / FCC 未取得）により承ることができません。'
+      });
+      return { valid: false, regionBlocked: true, errors: errors };
+    }
+
+    if (!isValidPrefecture(formState.prefecture)) {
+      errors.push({ field: 'prefecture', message: '納品先の都道府県（日本国内 47 都道府県）を選択してください。' });
+    }
+    if (!isValidJapanesePostalCode(formState.postalCode)) {
+      errors.push({ field: 'postalCode', message: '日本国内の郵便番号 7 桁（例：113-0033）を正しく入力してください。' });
+    }
+
+    var detectedOverseas = detectOverseasKeyword([
+      formState.organization,
+      formState.department,
+      formState.contactName,
+      formState.purpose
+    ]);
+    if (detectedOverseas) {
+      errors.push({
+        field: 'purpose',
+        code: 'REGION_RESTRICTED',
+        message: '日本国外向け・輸出・海外転送に関する記載（"' + detectedOverseas + '"）が検出されました。本製品は日本国内限定販売のため発行できません。'
+      });
+    }
+
+    if (formState.domesticUseAgreed !== true) {
+      errors.push({ field: 'domesticUseAgreed', message: '「日本国内納品・国内使用および輸出・転売不可」の誓約にチェックしてください。' });
+    }
+    if (formState.noExportAgreed !== true) {
+      errors.push({ field: 'noExportAgreed', message: '「CE / UKCA / FCC 等の海外規制認証未取得の確認」にチェックしてください。' });
+    }
+
     if (!quoteData.hasProductItems) {
       errors.push({ field: 'quantities', message: '見積対象の製品を 1 点以上選択してください。' });
     }
-    if (!formState.organization || !formState.organization.trim()) {
+
+    if (formState.tradeChannel === 'dealer' && quoteData.subtotalExTax < DEALER_MIN_SUBTOTAL_EX_TAX) {
+      errors.push({
+        field: 'tradeChannel',
+        code: 'DEALER_MIN_NOT_MET',
+        message: '理化学商社・大学生協経由は税抜 50,000 円以上が対象です。自社直販へ切り替えるか数量をご調整ください。'
+      });
+    }
+
+    var isIndividual = formState.customerType === 'individual';
+    if (!isIndividual && (!formState.organization || !formState.organization.trim())) {
       errors.push({ field: 'organization', message: '所属機関名（大学・高専・企業・団体名）を入力してください。' });
     }
     if (!formState.contactName || !formState.contactName.trim()) {
-      errors.push({ field: 'contactName', message: 'ご担当者名を入力してください。' });
+      errors.push({ field: 'contactName', message: 'ご担当者名（個人購入の場合はお名前）を入力してください。' });
     }
     if (!isValidEmail(formState.email)) {
       errors.push({ field: 'email', message: '有効なメールアドレスを入力してください。' });
     }
+
     return {
       valid: errors.length === 0,
+      regionBlocked: Boolean(detectedOverseas),
       errors: errors
     };
   }
 
   /* ------------------------------------------------------------------------
-     Official Japanese A4 Business Quote HTML Renderer
+     Official Japanese A4 Business Quote HTML Renderer (Placeholder-Free)
      ------------------------------------------------------------------------ */
   function buildRecipientLinesHtml(recipient) {
-    var org = escapeHtml(recipient.organization || '（所属機関名未入力）');
+    var org = escapeHtml(recipient.organization || '');
     var dept = escapeHtml(recipient.department || '');
     var contact = escapeHtml(recipient.contactName || '');
     var html = '';
 
+    if (recipient.customerType === 'individual' && !org) {
+      html += '<div class="sbq-doc-org">' + (contact || 'ご依頼者') + ' 様</div>';
+      if (dept) {
+        html += '<div class="sbq-doc-dept">' + dept + '</div>';
+      }
+      return html;
+    }
+
     if (recipient.honorific === '御中') {
-      html += '<div class="sbq-doc-org">' + org + (dept ? '' : ' 御中') + '</div>';
+      html += '<div class="sbq-doc-org">' + (org || '（所属機関名）') + (dept ? '' : ' 御中') + '</div>';
       if (dept) {
         html += '<div class="sbq-doc-dept">' + dept + ' 御中</div>';
       }
@@ -478,11 +1010,9 @@
         html += '<div class="sbq-doc-contact">ご担当：' + contact + ' 様</div>';
       }
     } else {
-      html += '<div class="sbq-doc-org">' + org + '</div>';
-      if (dept) {
-        html += '<div class="sbq-doc-dept">' + dept + '</div>';
-      }
-      html += '<div class="sbq-doc-contact">' + (contact || 'ご担当者') + ' 様</div>';
+      if (org) html += '<div class="sbq-doc-org">' + org + '</div>';
+      if (dept) html += '<div class="sbq-doc-dept">' + dept + '</div>';
+      html += '<div class="' + (org ? 'sbq-doc-contact' : 'sbq-doc-org') + '">' + (contact || 'ご担当者') + ' 様</div>';
     }
     return html;
   }
@@ -532,39 +1062,52 @@
       ? '¥0（送料無料）'
       : formatYen(q.shippingExTax);
 
+    // Strictly omit any empty or placeholder issuer lines (T0000..., 000-0000, .example, 準備中 etc.)
     var issuerLines = '';
-    var addrStr = formatPostalAddress(issuer.postalCode, issuer.address);
+    var addrStr = formatPostalAddress(sanitizeIssuerField(issuer.postalCode), sanitizeIssuerField(issuer.address));
     if (addrStr) {
       issuerLines += '<div>' + escapeHtml(addrStr) + '</div>';
+    } else {
+      issuerLines += '<div>日本国内（正式販売開始時に所在地を公開）</div>';
     }
-    if (issuer.representative) {
-      issuerLines += '<div>' + escapeHtml(formatPrefixedLine(issuer.representative, '代表：', ['代表'])) + '</div>';
+    var repStr = sanitizeIssuerField(issuer.representative);
+    if (repStr) {
+      issuerLines += '<div>' + escapeHtml(formatPrefixedLine(repStr, '代表：', ['代表'])) + '</div>';
     }
-    if (issuer.email) {
-      issuerLines += '<div>Email：' + escapeHtml(issuer.email) + '</div>';
+    var emailStr = sanitizeIssuerField(issuer.email);
+    if (emailStr) {
+      issuerLines += '<div>Email：' + escapeHtml(emailStr) + '</div>';
     }
-    if (issuer.phone) {
-      issuerLines += '<div>' + escapeHtml(formatPrefixedLine(issuer.phone, 'TEL：', ['TEL', '電話'])) + '</div>';
+    var phoneStr = sanitizeIssuerField(issuer.phone);
+    if (phoneStr) {
+      issuerLines += '<div>' + escapeHtml(formatPrefixedLine(phoneStr, 'TEL：', ['TEL', '電話'])) + '</div>';
     }
-    if (issuer.invoiceNumber) {
-      issuerLines += '<div>' + escapeHtml(formatPrefixedLine(issuer.invoiceNumber, '登録番号：', ['登録番号'])) + '</div>';
+    var invoiceStr = sanitizeIssuerField(issuer.invoiceNumber);
+    if (invoiceStr) {
+      issuerLines += '<div>' + escapeHtml(formatPrefixedLine(invoiceStr, '登録番号：', ['登録番号'])) + '</div>';
     }
 
-    var sealLines = escapeHtml(issuer.stampText || issuer.companyName || 'StatBoard\nLab').replace(/\n/g, '<br>');
+    var sealLines = escapeHtml(issuer.stampText || 'StatBoard\nLab').replace(/\n/g, '<br>');
 
     var remarksHtml = '';
     for (var r = 0; r < q.remarks.length; r++) {
       remarksHtml += '<li>' + escapeHtml(q.remarks[r]) + '</li>';
     }
 
-    var bankHtml = issuer.bankInfo
-      ? '<div class="sbq-doc-bank">' + escapeHtml(formatPrefixedLine(issuer.bankInfo, 'お振込先：', ['振込先'])) + '</div>'
+    var bankStr = sanitizeIssuerField(issuer.bankInfo);
+    var bankHtml = bankStr
+      ? '<div class="sbq-doc-bank">' + escapeHtml(formatPrefixedLine(bankStr, 'お振込先：', ['振込先'])) + '</div>'
       : '';
+
+    var titleSubHtml = q.isOfficialQuote
+      ? ''
+      : '<p class="sbq-doc-title-sub">ブラウザ発行参考見積書（正式押印版・公費三点セットはお取引手続き時に発行いたします）</p>';
 
     return ''
       + '<article class="sbq-paper" aria-label="御見積書">'
       + '  <header class="sbq-doc-header">'
-      + '    <h1 class="sbq-doc-title">御 見 積 書</h1>'
+      + '    <h1 class="sbq-doc-title">' + escapeHtml(q.documentTitle) + '</h1>'
+      +      titleSubHtml
       + '  </header>'
       + '  <div class="sbq-doc-top">'
       + '    <div class="sbq-doc-left">'
@@ -596,12 +1139,27 @@
       + '      </div>'
       + '    </div>'
       + '  </div>'
+      + '  <table class="sbq-doc-conditions">'
+      + '    <tbody>'
+      + '      <tr>'
+      + '        <th>納期目安</th><td>' + escapeHtml(q.leadTimeSummary) + '</td>'
+      + '        <th>受渡場所</th><td>' + escapeHtml(q.deliveryLocation) + '</td>'
+      + '      </tr>'
+      + '      <tr>'
+      + '        <th>支払条件</th><td>' + escapeHtml(q.paymentTerms) + '</td>'
+      + '        <th>取引形態</th><td>' + escapeHtml(q.tradeChannelLabel) + '</td>'
+      + '      </tr>'
+      + '      <tr>'
+      + '        <th>販売地域制限</th><td colspan="3">' + escapeHtml(q.regionRestrictionText) + '</td>'
+      + '      </tr>'
+      + '    </tbody>'
+      + '  </table>'
       + '  <table class="sbq-doc-items">'
       + '    <thead>'
       + '      <tr>'
-      + '        <th class="sbq-center" style="width:6%;">No.</th>'
-      + '        <th style="width:42%;">品名・仕様</th>'
-      + '        <th style="width:18%;">型番</th>'
+      + '        <th class="sbq-center" style="width:5%;">No.</th>'
+      + '        <th style="width:41%;">品名・仕様</th>'
+      + '        <th style="width:20%;">型番</th>'
       + '        <th class="sbq-center" style="width:10%;">数量</th>'
       + '        <th class="sbq-num" style="width:12%;">単価（税抜）</th>'
       + '        <th class="sbq-num" style="width:12%;">金額（税抜）</th>'
@@ -626,27 +1184,26 @@
       +        bankHtml
       + '    </div>'
       + '  </section>'
-      + '  <div class="sbq-doc-footer">' + escapeHtml(q.quoteNumber) + ' / ' + escapeHtml(issuer.companyName) + '</div>'
+      + '  <div class="sbq-doc-footer">' + escapeHtml(q.quoteNumber) + ' / ' + escapeHtml(issuer.companyName) + ' / JAPAN DOMESTIC ONLY</div>'
       + '</article>';
   }
 
   /* ------------------------------------------------------------------------
-     Mailto Builder
+     Quote Text Formatter, Clipboard Copy & Mailto Builder
      ------------------------------------------------------------------------ */
-  function buildMailtoUrl(quoteData) {
+  function buildQuotePlainText(quoteData) {
     var q = quoteData;
-    var toEmail = (q.issuer && q.issuer.email) ? q.issuer.email : DEFAULT_ISSUER.email;
-    var subject = '【見積依頼・正式発注相談】' + q.quoteNumber + ' ' + (q.recipient.organization || '');
-
     var lines = [
-      (q.issuer && q.issuer.companyName ? q.issuer.companyName : 'StatBoard Lab') + ' ご担当者様',
-      '',
-      '以下の内容にて見積書を発行いたしました。内容確認・ご発注手続きについてご連絡いたします。',
-      '',
+      '【StatBoard Edu ' + (q.isOfficialQuote ? '御見積内容' : '参考見積内容') + '】',
       '----------------------------------------',
       '見積番号：' + q.quoteNumber,
-      '発行日：' + q.issuedDateStr,
-      '所属機関：' + q.recipient.organization,
+      '発行日：' + q.issuedDateStr + '（有効期限：' + q.validUntilStr + '）',
+      '購買区分：' + q.recipient.customerTypeLabel,
+      '取引形態：' + q.recipient.tradeChannelLabel,
+      '納品先地域：日本国内（' + q.recipient.prefecture + ' 〒' + q.recipient.postalCode + '）',
+      '販売地域制限：' + q.regionRestrictionText,
+      '国内使用・輸出不可誓約：同意済（CE/UKCA/FCC 未取得確認済）',
+      q.recipient.organization ? ('所属機関：' + q.recipient.organization) : null,
       q.recipient.department ? ('部署・研究室：' + q.recipient.department) : null,
       'ご担当者名：' + q.recipient.contactName + '（宛名敬称：' + q.recipient.honorific + '）',
       '返信先メール：' + q.recipient.email,
@@ -668,23 +1225,70 @@
     lines.push('送料（税抜）：' + (q.shippingExTax === 0 ? '¥0（送料無料）' : formatYen(q.shippingExTax)));
     lines.push('消費税（' + q.taxPercent + '%）：' + formatYen(q.taxAmount));
     lines.push('合計金額（税込）：' + formatYen(q.totalIncTax));
+    lines.push('納期目安：' + q.leadTimeSummary);
+    lines.push('支払条件：' + q.paymentTerms);
 
     if (q.selectedOptions && q.selectedOptions.length > 0) {
       lines.push('----------------------------------------');
       lines.push('【ご選択オプション】');
       for (var k = 0; k < q.selectedOptions.length; k++) {
-        lines.push('- ' + q.selectedOptions[k].label);
+        lines.push('- ' + q.selectedOptions[k].label + (q.selectedOptions[k].quantity > 1 ? (' x ' + q.selectedOptions[k].quantity) : ''));
       }
     }
     if (q.recipient.purpose) {
       lines.push('----------------------------------------');
       lines.push('用途・備考：' + q.recipient.purpose);
     }
-    lines.push('');
+    return lines.join('\r\n');
+  }
 
+  function buildMailtoUrl(quoteData) {
+    var q = quoteData;
+    if (!q || !hasValidIssuerEmail(q.issuer)) return '';
+    var toEmail = sanitizeIssuerField(q.issuer.email);
+    var subject = '【見積依頼・ご発注相談】' + q.quoteNumber + ' ' + (q.recipient.organization || q.recipient.contactName || '');
+    var greeting = (q.issuer && q.issuer.companyName ? q.issuer.companyName : 'StatBoard Lab') + ' ご担当者様\r\n\r\n以下の内容にて見積書を発行いたしました。正式見積・ご発注手続きについてご連絡いたします。\r\n\r\n';
     return 'mailto:' + encodeURIComponent(toEmail)
       + '?subject=' + encodeURIComponent(subject)
-      + '&body=' + encodeURIComponent(lines.join('\r\n'));
+      + '&body=' + encodeURIComponent(greeting + buildQuotePlainText(q) + '\r\n');
+  }
+
+  function copyQuoteTextToClipboard(quoteData, triggerBtn) {
+    if (!quoteData) return;
+    var text = buildQuotePlainText(quoteData);
+    var doneFeedback = function () {
+      if (!triggerBtn) return;
+      var orig = triggerBtn.getAttribute('data-sbq-orig-label') || triggerBtn.textContent;
+      triggerBtn.setAttribute('data-sbq-orig-label', orig);
+      triggerBtn.textContent = 'コピーしました（クリップボードへ保存済）';
+      setTimeout(function () {
+        triggerBtn.textContent = orig;
+      }, 2400);
+    };
+
+    if (global.navigator && global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
+      global.navigator.clipboard.writeText(text).then(doneFeedback).catch(function () {
+        fallbackCopyText(text, doneFeedback);
+      });
+    } else {
+      fallbackCopyText(text, doneFeedback);
+    }
+  }
+
+  function fallbackCopyText(text, onDone) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (typeof onDone === 'function') onDone();
+    } catch (_e) {}
   }
 
   /* ------------------------------------------------------------------------
@@ -724,6 +1328,30 @@
     }
   }
 
+  function buildNextStepsHtml(quoteData) {
+    var hasContactChannel = Boolean(quoteData && (hasValidIssuerEmail(quoteData.issuer) || quoteData.gasEndpoint));
+    if (hasContactChannel) {
+      return ''
+        + '<div class="sbq-next-steps">'
+        + '  <p class="sbq-next-steps-title">NEXT STEPS / 発行後のご発注フロー</p>'
+        + '  <ol class="sbq-next-steps-list">'
+        + '    <li>本見積書を PDF 保存・印刷し、学内稟議・公費申請・商社手配へご提出ください。</li>'
+        + '    <li>「見積依頼メールを作成」より見積番号と発注予定をご連絡ください（公費発注書・法人請求書払い・生協伝票・銀行振込対応）。</li>'
+        + '    <li>ご発注確定後、正式見積書（押印版）・納品書・請求書の 3 点書類を発行し日本国内へ出荷いたします。</li>'
+        + '  </ol>'
+        + '</div>';
+    }
+    return ''
+      + '<div class="sbq-next-steps">'
+      + '  <p class="sbq-next-steps-title">NEXT STEPS / 参考見積書のご活用案内</p>'
+      + '  <ol class="sbq-next-steps-list">'
+      + '    <li>本参考見積書を PDF 保存・印刷し、学内・社内稟議や予算試算にご活用ください。</li>'
+      + '    <li>「見積内容をテキストコピー」で明細テキストを控えておくと、稟議書や予算メモへの転記に便利です。</li>'
+      + '    <li>正式販売開始・窓口公開後に、本見積番号を添えて正式見積・ご発注をご依頼いただけます。</li>'
+      + '  </ol>'
+      + '</div>';
+  }
+
   function ensurePreviewModal() {
     var modal = document.getElementById('sb-quote-preview-modal');
     if (!modal) {
@@ -737,22 +1365,27 @@
       modal.innerHTML = ''
         + '<div class="sbq-modal-bar">'
         + '  <div class="sbq-modal-meta">'
-        + '    <span class="sbq-modal-title">OFFICIAL QUOTATION PREVIEW / A4</span>'
+        + '    <span class="sbq-modal-title">QUOTATION PREVIEW / A4 PORTRAIT</span>'
         + '    <span class="sbq-modal-qno" data-sbq-modal-qno></span>'
         + '  </div>'
-        + '  <div class="sbq-modal-actions">'
+        + '  <div class="sbq-modal-actions" data-sbq-modal-actions>'
         + '    <button type="button" class="sbq-btn sbq-btn-inline" data-sbq-modal-print>見積書を PDF 保存 / 印刷</button>'
-        + '    <a class="sbq-btn sbq-btn-secondary sbq-btn-inline" data-sbq-modal-mailto href="#">見積依頼メールを作成</a>'
+        + '    <span data-sbq-modal-contact-slot></span>'
         + '    <button type="button" class="sbq-btn sbq-btn-secondary sbq-btn-inline" data-sbq-modal-close>閉じる</button>'
         + '  </div>'
         + '</div>'
-        + '<div class="sbq-modal-viewport" data-sbq-modal-body></div>';
+        + '<div class="sbq-modal-viewport">'
+        + '  <div data-sbq-modal-body></div>'
+        + '  <div class="sbq-modal-guide" data-sbq-modal-guide></div>'
+        + '</div>';
 
       document.body.appendChild(modal);
 
       modal.addEventListener('click', function (e) {
         if (e.target.closest('[data-sbq-modal-print]')) {
           triggerBrowserPrint(_activeModalQuote);
+        } else if (e.target.closest('[data-sbq-modal-copy]')) {
+          copyQuoteTextToClipboard(_activeModalQuote, e.target.closest('[data-sbq-modal-copy]'));
         } else if (e.target.closest('[data-sbq-modal-close]')) {
           closePrintPreview();
         }
@@ -770,11 +1403,20 @@
     var modal = ensurePreviewModal();
     var qnoEl = modal.querySelector('[data-sbq-modal-qno]');
     var bodyEl = modal.querySelector('[data-sbq-modal-body]');
-    var mailtoEl = modal.querySelector('[data-sbq-modal-mailto]');
+    var slotEl = modal.querySelector('[data-sbq-modal-contact-slot]');
+    var guideEl = modal.querySelector('[data-sbq-modal-guide]');
 
     if (qnoEl) qnoEl.textContent = quoteData.quoteNumber;
     if (bodyEl) bodyEl.innerHTML = renderQuoteSheetHtml(quoteData);
-    if (mailtoEl) mailtoEl.setAttribute('href', buildMailtoUrl(quoteData));
+    if (slotEl) {
+      var mailtoHref = buildMailtoUrl(quoteData);
+      if (mailtoHref) {
+        slotEl.innerHTML = '<a class="sbq-btn sbq-btn-secondary sbq-btn-inline" data-sbq-modal-mailto href="' + escapeHtml(mailtoHref) + '">見積依頼メールを作成</a>';
+      } else {
+        slotEl.innerHTML = '<button type="button" class="sbq-btn sbq-btn-secondary sbq-btn-inline" data-sbq-modal-copy>見積内容をテキストコピー</button>';
+      }
+    }
+    if (guideEl) guideEl.innerHTML = buildNextStepsHtml(quoteData);
 
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
@@ -808,7 +1450,7 @@
       var sku = e && e.detail && e.detail.sku ? String(e.detail.sku) : '';
       if (!sku || !_activeContainer) return;
       var entry = _stateStore.get(_activeContainer);
-      if (!entry) return;
+      if (!entry || entry.state.region !== 'JP') return;
       var cur = Math.max(0, Math.floor(parseNumeric(entry.state.quantities[sku], 0)));
       entry.state.quantities[sku] = Math.min(999, cur + 1);
       updateSummaryDom(_activeContainer, entry.state, entry.siteContent);
@@ -818,9 +1460,18 @@
   /* ------------------------------------------------------------------------
      Interactive Web Form UI (Public: mount)
      ------------------------------------------------------------------------ */
-  function createInitialState() {
+  function createInitialState(cfg) {
     return {
+      region: 'JP',
+      prefecture: '',
+      postalCode: '',
+      domesticUseAgreed: false,
+      noExportAgreed: false,
+      customerType: 'academic',
+      tradeChannel: 'direct',
+      splitPackItems: cfg ? cfg.splitPackDefault : true,
       quantities: {},
+      optionQuantities: {},
       selectedOptions: {},
       organization: '',
       department: '',
@@ -837,7 +1488,7 @@
     };
   }
 
-  function renderCatalogRowsHtml(items, quantities, taxRate) {
+  function renderCatalogRowsHtml(items, quantities, taxRate, disabledAttr) {
     var html = '';
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
@@ -848,7 +1499,7 @@
       html += ''
         + '<tr data-sbq-row="' + skuEsc + '" class="' + (qty > 0 ? 'sbq-row-active' : '') + '">'
         + '  <td class="sbq-col-item">'
-        + '    <span class="sbq-sku">' + skuEsc + (item.recommended ? ' / STANDARD' : '') + (item.leadTime ? ' / ' + escapeHtml(item.leadTime) : '') + '</span>'
+        + '    <span class="sbq-sku">' + skuEsc + (item.recommended ? ' / STANDARD' : '') + '</span>'
         + '    <span class="sbq-item-name">' + escapeHtml(item.name) + '</span>'
         + (item.description ? '<span class="sbq-item-desc">' + escapeHtml(item.description) + '</span>' : '')
         + '  </td>'
@@ -858,9 +1509,9 @@
         + '  </td>'
         + '  <td class="sbq-col-qty">'
         + '    <div class="sbq-stepper">'
-        + '      <button type="button" class="sbq-step-btn" data-sbq-dec="' + skuEsc + '" aria-label="' + escapeHtml(item.name) + ' の数量を減らす">-</button>'
-        + '      <input type="number" min="0" max="999" step="1" inputmode="numeric" class="sbq-qty-input" data-sbq-qty="' + skuEsc + '" value="' + qty + '" aria-label="' + escapeHtml(item.name) + ' の数量">'
-        + '      <button type="button" class="sbq-step-btn" data-sbq-inc="' + skuEsc + '" aria-label="' + escapeHtml(item.name) + ' の数量を増やす">+</button>'
+        + '      <button type="button" class="sbq-step-btn" data-sbq-dec="' + skuEsc + '" aria-label="' + escapeHtml(item.name) + ' の数量を減らす"' + disabledAttr + '>-</button>'
+        + '      <input type="number" min="0" max="999" step="1" inputmode="numeric" class="sbq-qty-input" data-sbq-qty="' + skuEsc + '" value="' + qty + '" aria-label="' + escapeHtml(item.name) + ' の数量"' + disabledAttr + '>'
+        + '      <button type="button" class="sbq-step-btn" data-sbq-inc="' + skuEsc + '" aria-label="' + escapeHtml(item.name) + ' の数量を増やす"' + disabledAttr + '>+</button>'
         + '    </div>'
         + '  </td>'
         + '  <td class="sbq-col-sub sbq-col-num">'
@@ -871,29 +1522,161 @@
     return html;
   }
 
-  function renderOptionsHtml(options, selectedOptions) {
+  function renderOptionsHtml(options, state, taxRate, disabledAttr) {
     if (!options || options.length === 0) return '';
     var rows = '';
     for (var i = 0; i < options.length; i++) {
       var opt = options[i];
-      var checked = Boolean(selectedOptions[opt.id]);
-      var metaText = opt.priceExclTax > 0
-        ? ('+ ' + formatYen(opt.priceExclTax) + '（税抜）')
-        : (opt.note || '無償対応');
-      rows += ''
-        + '<button type="button" role="checkbox" aria-checked="' + (checked ? 'true' : 'false') + '" '
-        + '  class="sbq-option-btn' + (checked ? ' sbq-option-checked' : '') + '" '
-        + '  data-sbq-option="' + escapeHtml(opt.id) + '">'
-        + '  <span class="sbq-option-left">'
-        + '    <span class="sbq-option-box" aria-hidden="true"></span>'
-        + '    <span class="sbq-option-label">' + escapeHtml(opt.label) + '</span>'
-        + '  </span>'
-        + '  <span class="sbq-option-meta">' + escapeHtml(metaText) + '</span>'
-        + '</button>';
+      var idEsc = escapeHtml(opt.id);
+      if (opt.quantifiable) {
+        var oQty = Math.max(0, Math.floor(parseNumeric(state.optionQuantities[opt.id], 0)));
+        var incOpt = Math.floor(opt.priceExclTax * (1 + taxRate));
+        var optSub = opt.priceExclTax * oQty;
+        rows += ''
+          + '<div class="sbq-option-qty-row' + (oQty > 0 ? ' sbq-row-active' : '') + '" data-sbq-opt-row="' + idEsc + '">'
+          + '  <div class="sbq-option-qty-info">'
+          + '    <span class="sbq-sku">' + escapeHtml(opt.sku) + '</span>'
+          + '    <span class="sbq-option-label">' + escapeHtml(opt.label) + '</span>'
+          + '    <span class="sbq-option-sub">単価：税抜 ' + escapeHtml(formatYen(opt.priceExclTax)) + '（税込 ' + escapeHtml(formatYen(incOpt)) + ' / ' + escapeHtml(opt.unit) + '）' + (opt.note ? ' — ' + escapeHtml(opt.note) : '') + '</span>'
+          + '  </div>'
+          + '  <div class="sbq-option-qty-right">'
+          + '    <div class="sbq-stepper">'
+          + '      <button type="button" class="sbq-step-btn" data-sbq-opt-dec="' + idEsc + '" aria-label="' + escapeHtml(opt.label) + ' の数量を減らす"' + disabledAttr + '>-</button>'
+          + '      <input type="number" min="0" max="999" step="1" inputmode="numeric" class="sbq-qty-input" data-sbq-opt-qty="' + idEsc + '" value="' + oQty + '" aria-label="' + escapeHtml(opt.label) + ' の数量"' + disabledAttr + '>'
+          + '      <button type="button" class="sbq-step-btn" data-sbq-opt-inc="' + idEsc + '" aria-label="' + escapeHtml(opt.label) + ' の数量を増やす"' + disabledAttr + '>+</button>'
+          + '    </div>'
+          + '    <span class="sbq-line-total ' + (oQty === 0 ? 'sbq-muted' : '') + '" data-sbq-opt-subtotal="' + idEsc + '">' + escapeHtml(formatYen(optSub)) + '</span>'
+          + '  </div>'
+          + '</div>';
+      } else {
+        var checked = Boolean(state.selectedOptions[opt.id]);
+        var metaText = opt.priceExclTax > 0
+          ? ('+ ' + formatYen(opt.priceExclTax) + '（税抜）')
+          : (opt.note || '無償対応');
+        rows += ''
+          + '<button type="button" role="checkbox" aria-checked="' + (checked ? 'true' : 'false') + '" '
+          + '  class="sbq-option-btn' + (checked ? ' sbq-option-checked' : '') + '" '
+          + '  data-sbq-option="' + idEsc + '"' + disabledAttr + '>'
+          + '  <span class="sbq-option-left">'
+          + '    <span class="sbq-option-box" aria-hidden="true"></span>'
+          + '    <span class="sbq-option-label">' + escapeHtml(opt.label) + '</span>'
+          + '  </span>'
+          + '  <span class="sbq-option-meta">' + escapeHtml(metaText) + '</span>'
+          + '</button>';
+      }
     }
     return ''
-      + '<div class="sbq-subtable-label">OPTIONS / ご要望オプション</div>'
+      + '<div class="sbq-subtable-label">OPTIONS / 有償オプション・ご要望</div>'
       + '<div class="sbq-options-list">' + rows + '</div>';
+  }
+
+  function renderPrefectureOptionsHtml(selectedPref) {
+    var html = '<option value="">都道府県を選択してください（日本国内限定）</option>';
+    for (var i = 0; i < PREFECTURES_47.length; i++) {
+      var p = PREFECTURES_47[i];
+      html += '<option value="' + escapeHtml(p) + '"' + (selectedPref === p ? ' selected' : '') + '>' + escapeHtml(p) + '</option>';
+    }
+    return html;
+  }
+
+  function applyRegionLockDom(containerEl, state) {
+    var isOverseas = state.region !== 'JP';
+    var overseasBox = containerEl.querySelector('[data-sbq-overseas-block]');
+    var lockedAreas = containerEl.querySelectorAll('[data-sbq-lockable]');
+    var submitBtn = containerEl.querySelector('[data-sbq-submit]');
+    var pledgeHint = containerEl.querySelector('[data-sbq-pledge-hint]');
+
+    if (overseasBox) overseasBox.hidden = !isOverseas;
+
+    for (var i = 0; i < lockedAreas.length; i++) {
+      lockedAreas[i].classList.toggle('sbq-locked-area', isOverseas);
+      var controls = lockedAreas[i].querySelectorAll('input, select, textarea, button');
+      for (var c = 0; c < controls.length; c++) {
+        controls[c].disabled = isOverseas;
+      }
+    }
+
+    var pledgesReady = state.domesticUseAgreed && state.noExportAgreed;
+    if (submitBtn) {
+      submitBtn.disabled = isOverseas || state.submitting;
+      submitBtn.setAttribute('aria-disabled', (isOverseas || !pledgesReady || state.submitting) ? 'true' : 'false');
+    }
+    if (pledgeHint) {
+      pledgeHint.hidden = isOverseas || pledgesReady;
+    }
+
+    var regBtns = containerEl.querySelectorAll('[data-sbq-region]');
+    for (var r = 0; r < regBtns.length; r++) {
+      var act = regBtns[r].getAttribute('data-sbq-region') === state.region;
+      regBtns[r].classList.toggle('sbq-active', act);
+      regBtns[r].setAttribute('aria-pressed', act ? 'true' : 'false');
+    }
+  }
+
+  function applyCustomerTypeDom(containerEl, state) {
+    var isIndividual = state.customerType === 'individual';
+    var isOverseas = state.region !== 'JP';
+
+    if (isIndividual && state.tradeChannel === 'dealer') {
+      state.tradeChannel = 'direct';
+    }
+
+    var orgReqEl = containerEl.querySelector('[data-sbq-org-req]');
+    var orgInput = containerEl.querySelector('[data-sbq-field="organization"]');
+    var emailInput = containerEl.querySelector('[data-sbq-field="email"]');
+
+    if (orgReqEl) orgReqEl.textContent = isIndividual ? 'OPTIONAL' : 'REQUIRED';
+    if (orgInput) {
+      if (isIndividual) {
+        orgInput.removeAttribute('required');
+        orgInput.setAttribute('placeholder', '任意（個人購入時は空欄可）');
+      } else {
+        orgInput.setAttribute('required', '');
+        orgInput.setAttribute('placeholder', state.customerType === 'corporate' ? '例：株式会社〇〇 研究開発部' : '例：〇〇大学 理工学部');
+      }
+    }
+    if (emailInput) {
+      emailInput.setAttribute(
+        'placeholder',
+        isIndividual ? 'name@domain.jp' : (state.customerType === 'corporate' ? 'name@company.co.jp' : 'name@university.ac.jp')
+      );
+    }
+
+    var ctBtns = containerEl.querySelectorAll('[data-sbq-customer-type]');
+    for (var i = 0; i < ctBtns.length; i++) {
+      var isAct = ctBtns[i].getAttribute('data-sbq-customer-type') === state.customerType;
+      ctBtns[i].classList.toggle('sbq-active', isAct);
+      ctBtns[i].setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    }
+
+    var chBtns = containerEl.querySelectorAll('[data-sbq-channel]');
+    for (var c = 0; c < chBtns.length; c++) {
+      var chVal = chBtns[c].getAttribute('data-sbq-channel');
+      var chAct = chVal === state.tradeChannel;
+      chBtns[c].classList.toggle('sbq-active', chAct);
+      chBtns[c].setAttribute('aria-pressed', chAct ? 'true' : 'false');
+      if (chVal === 'dealer') {
+        chBtns[c].disabled = isOverseas || isIndividual;
+      }
+    }
+
+    var allHon = containerEl.querySelectorAll('[data-sbq-honorific]');
+    for (var h = 0; h < allHon.length; h++) {
+      var hAct = allHon[h].getAttribute('data-sbq-honorific') === state.honorific;
+      allHon[h].classList.toggle('sbq-active', hAct);
+      allHon[h].setAttribute('aria-pressed', hAct ? 'true' : 'false');
+    }
+  }
+
+  function clearErrorStatusIfNeeded(containerEl, state) {
+    if (state && state.statusType === 'error') {
+      state.statusType = '';
+      state.statusTitle = '';
+      state.statusMessage = '';
+      state.statusErrors = [];
+      clearFieldValidationMarks(containerEl);
+      updateStatusDom(containerEl, state);
+    }
   }
 
   function updateSummaryDom(containerEl, state, siteContent) {
@@ -917,13 +1700,31 @@
       }
     }
 
+    for (var j = 0; j < cfg.options.length; j++) {
+      var opt = cfg.options[j];
+      if (!opt.quantifiable) continue;
+      var oQty = Math.max(0, Math.min(999, Math.floor(parseNumeric(state.optionQuantities[opt.id], 0))));
+      var oSel = escapeAttrSelector(opt.id);
+      var oRow = containerEl.querySelector('[data-sbq-opt-row="' + oSel + '"]');
+      var oSub = containerEl.querySelector('[data-sbq-opt-subtotal="' + oSel + '"]');
+      var oIn = containerEl.querySelector('[data-sbq-opt-qty="' + oSel + '"]');
+      if (oRow) oRow.classList.toggle('sbq-row-active', oQty > 0);
+      if (oSub) {
+        oSub.textContent = formatYen(opt.priceExclTax * oQty);
+        oSub.classList.toggle('sbq-muted', oQty === 0);
+      }
+      if (oIn && document.activeElement !== oIn) {
+        oIn.value = String(oQty);
+      }
+    }
+
     var listEl = containerEl.querySelector('[data-sbq-summary-items]');
     if (listEl) {
       if (q.lineItems.length === 0) {
         listEl.innerHTML = '<li class="sbq-summary-empty">製品が選択されていません（最低 1 点選択）</li>';
       } else {
         listEl.innerHTML = q.lineItems.map(function (it) {
-          return '<li><span>' + escapeHtml(it.name) + ' x ' + escapeHtml(it.quantity) + '</span><span>' + escapeHtml(formatYen(it.lineTotalExTax)) + '</span></li>';
+          return '<li><span>' + escapeHtml(it.name) + ' x ' + escapeHtml(it.quantity) + escapeHtml(it.unit || '') + '</span><span>' + escapeHtml(formatYen(it.lineTotalExTax)) + '</span></li>';
         }).join('');
       }
     }
@@ -953,6 +1754,15 @@
     if (elTaxLbl) elTaxLbl.textContent = '消費税（' + q.taxPercent + '%・端数切捨て）';
     if (elTax) elTax.textContent = formatYen(q.taxAmount);
     if (elTotal) elTotal.textContent = formatYen(q.totalIncTax);
+
+    var dealerHint = containerEl.querySelector('[data-sbq-dealer-hint]');
+    if (dealerHint) {
+      var showDealerWarn = state.region === 'JP' && state.tradeChannel === 'dealer' && q.subtotalExTax < DEALER_MIN_SUBTOTAL_EX_TAX;
+      dealerHint.hidden = !showDealerWarn;
+      if (showDealerWarn) {
+        dealerHint.textContent = '理化学商社・大学生協経由は税抜 ¥50,000 以上が対象です（現在 税抜 ' + formatYen(q.subtotalExTax) + '）。自社直販へ切り替えるか数量をご調整ください。';
+      }
+    }
   }
 
   function updateStatusDom(containerEl, state) {
@@ -977,11 +1787,16 @@
         + '</ul>';
     }
     if (state.lastQuote && (state.statusType === 'issued' || state.statusType === 'sent' || state.statusType === 'fallback')) {
+      var mailtoHref = buildMailtoUrl(state.lastQuote);
+      var secondaryActionHtml = mailtoHref
+        ? '<a class="sbq-btn sbq-btn-secondary" href="' + escapeHtml(mailtoHref) + '">見積依頼メールを作成</a>'
+        : '<button type="button" class="sbq-btn sbq-btn-secondary" data-sbq-copy-quote>見積内容をテキストコピー</button>';
       html += ''
         + '<div class="sbq-status-actions">'
         + '  <button type="button" class="sbq-btn sbq-btn-secondary" data-sbq-open-preview>見積書を PDF 保存 / 印刷</button>'
-        + '  <a class="sbq-btn sbq-btn-secondary" href="' + escapeHtml(buildMailtoUrl(state.lastQuote)) + '">見積依頼メールを作成</a>'
-        + '</div>';
+        + '  ' + secondaryActionHtml
+        + '</div>'
+        + buildNextStepsHtml(state.lastQuote);
     }
 
     box.innerHTML = html;
@@ -999,24 +1814,42 @@
     if (state.submitting) return;
 
     clearFieldValidationMarks(containerEl);
+
+    // Hard region lock gate
+    if (state.region !== 'JP') {
+      state.lastQuote = null;
+      state.statusType = 'error';
+      state.statusTitle = 'REGION RESTRICTED / 日本国外販売不可';
+      state.statusMessage = '日本国外への販売・発送・見積書発行は法令・認証制約（CE / UKCA / FCC 未取得）により承ることができません。';
+      state.statusErrors = [];
+      updateStatusDom(containerEl, state);
+      applyRegionLockDom(containerEl, state);
+      return;
+    }
+
     var quoteData = buildQuoteData(state, siteContent);
     var check = validateForm(state, quoteData);
 
     if (!check.valid) {
+      state.lastQuote = null;
       state.statusType = 'error';
-      state.statusTitle = 'VALIDATION ERROR';
-      state.statusMessage = '入力内容をご確認のうえ、再度実行してください。';
+      state.statusTitle = check.regionBlocked ? 'REGION RESTRICTED / 発行不可' : 'VALIDATION ERROR';
+      state.statusMessage = check.regionBlocked
+        ? '日本国内限定販売の条件を満たさないため、見積書を発行できません。'
+        : '入力内容および国内限定誓約をご確認のうえ、再度実行してください。';
       state.statusErrors = check.errors;
       updateStatusDom(containerEl, state);
 
       for (var i = 0; i < check.errors.length; i++) {
         var fieldName = check.errors[i].field;
-        var inputEl = containerEl.querySelector('[data-sbq-field="' + fieldName + '"]');
+        var inputEl = containerEl.querySelector('[data-sbq-field="' + fieldName + '"], [data-sbq-pledge="' + fieldName + '"]');
         if (inputEl) inputEl.classList.add('sbq-invalid');
       }
       var firstField = check.errors[0] && check.errors[0].field;
-      var firstInput = firstField ? containerEl.querySelector('[data-sbq-field="' + firstField + '"]') : null;
-      if (firstInput) firstInput.focus();
+      var firstEl = firstField
+        ? containerEl.querySelector('[data-sbq-field="' + firstField + '"], [data-sbq-pledge="' + firstField + '"]')
+        : null;
+      if (firstEl && typeof firstEl.focus === 'function') firstEl.focus();
       return;
     }
 
@@ -1034,12 +1867,20 @@
 
       var payload = {
         clientQuoteNumber: quoteData.quoteNumber,
+        region: 'JP',
+        prefecture: quoteData.recipient.prefecture,
+        postalCode: quoteData.recipient.postalCode,
+        domesticUseAgreed: true,
+        noExportAgreed: true,
+        customerType: quoteData.recipient.customerType,
+        tradeChannel: quoteData.recipient.tradeChannel,
+        splitPackItems: quoteData.splitPackItems,
         recipient: quoteData.recipient,
-        items: quoteData.lineItems
-          .filter(function (it) { return !it.isOption; })
-          .map(function (it) { return { sku: it.sku, quantity: it.quantity }; }),
+        items: quoteData.rawSkuItems.map(function (it) {
+          return { sku: it.sku, quantity: it.quantity };
+        }),
         selectedOptions: quoteData.selectedOptions.map(function (o) {
-          return { id: o.id, label: o.label, note: o.note };
+          return { id: o.id, sku: o.sku, label: o.label, quantity: o.quantity, note: o.note };
         })
       };
 
@@ -1053,33 +1894,70 @@
         signal: controller ? controller.signal : undefined
       })
         .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.text();
+          return res.text().then(function (text) {
+            return { status: res.status, ok: res.ok, text: text };
+          });
         })
-        .then(function (text) {
+        .then(function (resp) {
           var data = null;
           try {
-            data = JSON.parse(text);
+            data = JSON.parse(resp.text);
           } catch (_e) {
+            if (resp.status >= 400 && resp.status < 500) {
+              var reject4xx = new Error('サーバーによりリクエストが拒否されました（HTTP ' + resp.status + '）。');
+              reject4xx.isServerRejection = true;
+              throw reject4xx;
+            }
             throw new Error('INVALID_JSON');
           }
-          if (!data || !data.ok) {
-            throw new Error((data && data.error) || 'SERVER_REJECTED');
+
+          // CRITICAL: Never fall back to local PDF when server explicitly rejects!
+          if (!data || data.ok === false) {
+            var rejErr = new Error((data && data.error) || 'サーバー検証により見積書の発行が拒否されました。');
+            rejErr.isServerRejection = true;
+            rejErr.code = (data && data.code) || 'SERVER_REJECTED';
+            throw rejErr;
           }
+
           if (data.quoteNumber) {
             quoteData.quoteNumber = String(data.quoteNumber);
           }
           state.lastQuote = quoteData;
           state.statusType = 'sent';
           state.statusTitle = 'QUOTATION SENT / ' + quoteData.quoteNumber;
-          state.statusMessage = 'ご指定のメールアドレス（' + quoteData.recipient.email + '）へ正式見積書 PDF を自動送付いたしました。ブラウザ上からの即時印刷・PDF 保存もご利用いただけます。';
+          state.statusMessage = 'ご指定のメールアドレス（' + quoteData.recipient.email + '）へ正式見積書 PDF を自動送付いたしました。ブラウザ上からの印刷・PDF 保存もご利用いただけます。';
           updateStatusDom(containerEl, state);
         })
-        .catch(function () {
+        .catch(function (err) {
+          // Server rejection (REGION_RESTRICTED / validation error / 4xx): HARD STOP, NO FALLBACK!
+          if (err && err.isServerRejection) {
+            state.lastQuote = null;
+            state.statusType = 'error';
+            state.statusTitle = err.code === 'REGION_RESTRICTED'
+              ? 'REGION RESTRICTED / 発行不可'
+              : 'REQUEST REJECTED / 発行不可';
+            state.statusMessage = err.message || 'サーバー検証により見積書を発行できませんでした。';
+            state.statusErrors = [];
+            updateStatusDom(containerEl, state);
+            return;
+          }
+
+          // Pure network / transport outage ONLY — and ONLY if front-end domestic check passed!
+          if (!isDomesticCompliant(state)) {
+            state.lastQuote = null;
+            state.statusType = 'error';
+            state.statusTitle = 'REGION RESTRICTED / 発行不可';
+            state.statusMessage = '日本国内限定条件が確認できないため見積書を発行できません。';
+            updateStatusDom(containerEl, state);
+            return;
+          }
+
+          quoteData.isOfficialQuote = false;
+          quoteData.documentTitle = '御 見 積 書（参考見積）';
           state.lastQuote = quoteData;
           state.statusType = 'fallback';
-          state.statusTitle = 'QUOTATION ISSUED / ' + quoteData.quoteNumber;
-          state.statusMessage = 'メール自動送付サービスとの通信に失敗したため、ブラウザ上で正式見積書を発行いたしました。PDF 保存・印刷またはメール作成よりご利用ください。';
+          state.statusTitle = 'REFERENCE QUOTE ISSUED / ' + quoteData.quoteNumber;
+          state.statusMessage = '自動メール送付サービスに接続できなかったため、ブラウザ上で参考見積書を発行いたしました。PDF 保存・印刷またはメール作成よりご利用ください。';
           updateStatusDom(containerEl, state);
           openPrintPreview(quoteData);
         })
@@ -1087,17 +1965,17 @@
           if (timeoutId) clearTimeout(timeoutId);
           state.submitting = false;
           if (submitBtn) {
-            submitBtn.disabled = false;
             submitBtn.textContent = originalBtnText;
           }
+          applyRegionLockDom(containerEl, state);
         });
       return;
     }
 
-    // Mode 2: Instant Browser A4 PDF Mode
+    // Mode 2: Instant Browser Reference Quote PDF Mode (Domestic checks already passed)
     state.lastQuote = quoteData;
     state.statusType = 'issued';
-    state.statusTitle = 'QUOTATION ISSUED / ' + quoteData.quoteNumber;
+    state.statusTitle = (quoteData.isOfficialQuote ? 'QUOTATION ISSUED / ' : 'REFERENCE QUOTE ISSUED / ') + quoteData.quoteNumber;
     state.statusMessage = '見積書が発行されました（見積番号：' + quoteData.quoteNumber + '）。PDF 保存・印刷が可能です。';
     updateStatusDom(containerEl, state);
     openPrintPreview(quoteData);
@@ -1111,22 +1989,68 @@
 
     var cfg = normalizeConfig(siteContent);
     var prevEntry = _stateStore.get(containerEl);
-    var state = prevEntry ? prevEntry.state : createInitialState();
+    var state = prevEntry ? prevEntry.state : createInitialState(cfg);
 
     _stateStore.set(containerEl, { state: state, siteContent: siteContent });
 
+    var isOverseas = state.region !== 'JP';
+    var disabledAttr = isOverseas ? ' disabled' : '';
+
     var submitLabel = cfg.gasEndpoint
       ? '見積書 PDF をメール送付・発行'
-      : '正式見積書を発行・PDF プレビュー';
+      : '参考見積書を発行・PDF プレビュー';
+
+    var hasPackSku = cfg.items.some(function (it) {
+      return Boolean(cfg.packSplits[it.sku]);
+    });
+
+    var packSplitHtml = hasPackSku
+      ? ''
+        + '<div class="sbq-subtable-label">ACCOUNTING BREAKDOWN / 大学・公費会計 明細分離</div>'
+        + '<div class="sbq-options-list">'
+        + '  <button type="button" role="checkbox" aria-checked="' + (state.splitPackItems ? 'true' : 'false') + '" '
+        + '    class="sbq-option-btn' + (state.splitPackItems ? ' sbq-option-checked' : '') + '" '
+        + '    data-sbq-split-pack' + disabledAttr + '>'
+        + '    <span class="sbq-option-left">'
+        + '      <span class="sbq-option-box" aria-hidden="true"></span>'
+        + '      <span>'
+        + '        <span class="sbq-option-label">10 万円未満・消耗品費区分で明細分離する（大学・公費標準）</span>'
+        + '        <span class="sbq-option-sub">Class-10 Pack / Class-20 Pack 選択時に本体単価（¥16,800 / ¥16,500）と収納ケース（¥8,000）へ自動展開し、全行単価 10 万円未満で印字します。</span>'
+        + '      </span>'
+        + '    </span>'
+        + '    <span class="sbq-option-meta">推奨</span>'
+        + '  </button>'
+        + '</div>'
+      : '';
 
     containerEl.innerHTML = ''
       + '<form class="sbq-root" data-sbq-form novalidate>'
+      + '  <div class="sbq-legal-banner" role="note" aria-label="日本国内限定販売のご案内">'
+      + '    <p class="sbq-legal-banner-title">' + escapeHtml(cfg.regionNoticeTitle) + '</p>'
+      + '    <p class="sbq-legal-banner-jp">' + escapeHtml(cfg.regionNoticeJp) + '</p>'
+      + '    <p class="sbq-legal-banner-en">' + escapeHtml(cfg.regionNoticeEn) + '</p>'
+      + '  </div>'
       + '  <div class="sbq-layout">'
       + '    <div class="sbq-main">'
       + '      <div class="sbq-block">'
       + '        <div class="sbq-step-header">'
-      + '          <h3 class="sbq-step-title">01 / PRODUCT SELECTION</h3>'
-      + '          <span class="sbq-step-note">数量 1 点以上を選択（価格は税抜・税込併記）</span>'
+      + '          <h3 class="sbq-step-title">01 / DELIVERY &amp; USE REGION（納品・使用地域）</h3>'
+      + '          <span class="sbq-step-note">必須確認（CE / UKCA / FCC 未取得）</span>'
+      + '        </div>'
+      + '        <div class="sbq-segment-group" role="radiogroup" aria-label="納品・使用地域">'
+      + '          <button type="button" class="sbq-segment-btn' + (state.region === 'JP' ? ' sbq-active' : '') + '" data-sbq-region="JP" aria-pressed="' + (state.region === 'JP' ? 'true' : 'false') + '">日本国内（国内配送・国内使用）</button>'
+      + '          <button type="button" class="sbq-segment-btn' + (state.region === 'OVERSEAS' ? ' sbq-active' : '') + '" data-sbq-region="OVERSEAS" aria-pressed="' + (state.region === 'OVERSEAS' ? 'true' : 'false') + '">日本国外（EU / EEA / UK / USA / その他海外）</button>'
+      + '        </div>'
+      + '        <div class="sbq-overseas-block" data-sbq-overseas-block role="alert"' + (isOverseas ? '' : ' hidden') + '>'
+      + '          <div class="sbq-overseas-tag">' + escapeHtml(cfg.blockedTitle) + '</div>'
+      + '          <p class="sbq-overseas-jp">' + escapeHtml(cfg.blockedBody) + '</p>'
+      + '          <p class="sbq-overseas-en">Sales, shipment, and quotation issuance outside Japan are strictly prohibited. StatBoard Edu is not certified under CE, UKCA, FCC, or other non-Japanese regulatory regimes and cannot be exported, forwarded, or used outside Japan.</p>'
+      + '        </div>'
+      + '      </div>'
+      + '      <div class="sbq-block" data-sbq-lockable>'
+      + '        <div class="sbq-step-header">'
+      + '          <h3 class="sbq-step-title">02 / PRODUCT SELECTION（製品・数量選択）</h3>'
+      + '          <span class="sbq-step-note">数量 1 点以上を選択（税抜・税込併記）</span>'
       + '        </div>'
       + '        <table class="sbq-table">'
       + '          <thead>'
@@ -1137,43 +2061,93 @@
       + '              <th class="sbq-col-sub sbq-col-num">小計（税抜）</th>'
       + '            </tr>'
       + '          </thead>'
-      + '          <tbody>' + renderCatalogRowsHtml(cfg.items, state.quantities, cfg.taxRate) + '</tbody>'
+      + '          <tbody>' + renderCatalogRowsHtml(cfg.items, state.quantities, cfg.taxRate, disabledAttr) + '</tbody>'
       + '        </table>'
-      +          renderOptionsHtml(cfg.options, state.selectedOptions)
+      +          packSplitHtml
+      +          renderOptionsHtml(cfg.options, state, cfg.taxRate, disabledAttr)
       + '      </div>'
-      + '      <div class="sbq-block">'
+      + '      <div class="sbq-block" data-sbq-lockable>'
       + '        <div class="sbq-step-header">'
-      + '          <h3 class="sbq-step-title">02 / RECIPIENT DETAILS</h3>'
-      + '          <span class="sbq-step-note">公費・大学検収用 宛名情報</span>'
+      + '          <h3 class="sbq-step-title">03 / BUYER &amp; RECIPIENT DETAILS（購買区分・宛名・納品先）</h3>'
+      + '          <span class="sbq-step-note">公費・法人・個人すべて対応（日本国内限定）</span>'
       + '        </div>'
       + '        <div class="sbq-form-grid">'
+      + '          <div class="sbq-field sbq-field-full">'
+      + '            <span class="sbq-label"><span>購買区分</span><span class="sbq-req">SELECT</span></span>'
+      + '            <div class="sbq-segment-group sbq-segment-group-3" role="radiogroup" aria-label="購買区分">'
+      + '              <button type="button" class="sbq-segment-btn' + (state.customerType === 'academic' ? ' sbq-active' : '') + '" data-sbq-customer-type="academic" aria-pressed="' + (state.customerType === 'academic' ? 'true' : 'false') + '"' + disabledAttr + '>大学・高専・研究機関（公費）</button>'
+      + '              <button type="button" class="sbq-segment-btn' + (state.customerType === 'corporate' ? ' sbq-active' : '') + '" data-sbq-customer-type="corporate" aria-pressed="' + (state.customerType === 'corporate' ? 'true' : 'false') + '"' + disabledAttr + '>民間企業（法人）</button>'
+      + '              <button type="button" class="sbq-segment-btn' + (state.customerType === 'individual' ? ' sbq-active' : '') + '" data-sbq-customer-type="individual" aria-pressed="' + (state.customerType === 'individual' ? 'true' : 'false') + '"' + disabledAttr + '>個人購入</button>'
+      + '            </div>'
+      + '          </div>'
+      + '          <div class="sbq-field sbq-field-full">'
+      + '            <span class="sbq-label"><span>取引形態</span><span class="sbq-req">SELECT</span></span>'
+      + '            <div class="sbq-segment-group" role="radiogroup" aria-label="取引形態">'
+      + '              <button type="button" class="sbq-segment-btn' + (state.tradeChannel === 'direct' ? ' sbq-active' : '') + '" data-sbq-channel="direct" aria-pressed="' + (state.tradeChannel === 'direct' ? 'true' : 'false') + '"' + disabledAttr + '>自社直販（銀行振込 / 公費後払い / 法人請求書払い）</button>'
+      + '              <button type="button" class="sbq-segment-btn' + (state.tradeChannel === 'dealer' ? ' sbq-active' : '') + '" data-sbq-channel="dealer" aria-pressed="' + (state.tradeChannel === 'dealer' ? 'true' : 'false') + '"' + disabledAttr + '>理化学商社・大学生協経由（税抜 5 万円以上）</button>'
+      + '            </div>'
+      + '          </div>'
       + '          <div class="sbq-field">'
-      + '            <label class="sbq-label" for="sbq-org"><span>所属機関名（大学・企業・団体）</span><span class="sbq-req">REQUIRED</span></label>'
-      + '            <input id="sbq-org" type="text" class="sbq-input" data-sbq-field="organization" autocomplete="organization" placeholder="例：〇〇大学 理工学部" value="' + escapeHtml(state.organization) + '" required>'
+      + '            <label class="sbq-label" for="sbq-pref"><span>納品先 都道府県（日本国内）</span><span class="sbq-req">REQUIRED</span></label>'
+      + '            <select id="sbq-pref" class="sbq-select" data-sbq-field="prefecture" required' + disabledAttr + '>' + renderPrefectureOptionsHtml(state.prefecture) + '</select>'
+      + '          </div>'
+      + '          <div class="sbq-field">'
+      + '            <label class="sbq-label" for="sbq-zip"><span>納品先 郵便番号（7 桁）</span><span class="sbq-req">REQUIRED</span></label>'
+      + '            <input id="sbq-zip" type="text" inputmode="numeric" maxlength="8" class="sbq-input" data-sbq-field="postalCode" autocomplete="postal-code" placeholder="例：113-0033" value="' + escapeHtml(state.postalCode) + '" required' + disabledAttr + '>'
+      + '          </div>'
+      + '          <div class="sbq-field">'
+      + '            <label class="sbq-label" for="sbq-org"><span>所属機関名（大学・企業・団体）</span><span class="sbq-req" data-sbq-org-req>' + (state.customerType === 'individual' ? 'OPTIONAL' : 'REQUIRED') + '</span></label>'
+      + '            <input id="sbq-org" type="text" class="sbq-input" data-sbq-field="organization" autocomplete="organization" placeholder="例：〇〇大学 理工学部" value="' + escapeHtml(state.organization) + '"' + (state.customerType === 'individual' ? '' : ' required') + disabledAttr + '>'
       + '          </div>'
       + '          <div class="sbq-field">'
       + '            <label class="sbq-label" for="sbq-dept"><span>部署・研究室名</span><span class="sbq-req">OPTIONAL</span></label>'
-      + '            <input id="sbq-dept" type="text" class="sbq-input" data-sbq-field="department" placeholder="例：応用化学科 電気化学研究室" value="' + escapeHtml(state.department) + '">'
+      + '            <input id="sbq-dept" type="text" class="sbq-input" data-sbq-field="department" placeholder="例：応用化学科 電気化学研究室" value="' + escapeHtml(state.department) + '"' + disabledAttr + '>'
       + '          </div>'
       + '          <div class="sbq-field">'
-      + '            <label class="sbq-label" for="sbq-contact"><span>ご担当者名</span><span class="sbq-req">REQUIRED</span></label>'
-      + '            <input id="sbq-contact" type="text" class="sbq-input" data-sbq-field="contactName" autocomplete="name" placeholder="例：山田 太郎" value="' + escapeHtml(state.contactName) + '" required>'
+      + '            <label class="sbq-label" for="sbq-contact"><span>ご担当者名 / お名前</span><span class="sbq-req">REQUIRED</span></label>'
+      + '            <input id="sbq-contact" type="text" class="sbq-input" data-sbq-field="contactName" autocomplete="name" placeholder="例：山田 太郎" value="' + escapeHtml(state.contactName) + '" required' + disabledAttr + '>'
       + '          </div>'
       + '          <div class="sbq-field">'
       + '            <span class="sbq-label"><span>宛名敬称</span><span class="sbq-req">SELECT</span></span>'
-      + '            <div class="sbq-honorific-group" role="radiogroup" aria-label="宛名敬称">'
-      + '              <button type="button" class="sbq-honorific-btn ' + (state.honorific === '御中' ? 'sbq-active' : '') + '" data-sbq-honorific="御中" aria-pressed="' + (state.honorific === '御中' ? 'true' : 'false') + '">御中（法人・研究室宛）</button>'
-      + '              <button type="button" class="sbq-honorific-btn ' + (state.honorific === '様' ? 'sbq-active' : '') + '" data-sbq-honorific="様" aria-pressed="' + (state.honorific === '様' ? 'true' : 'false') + '">様（個人・担当者宛）</button>'
+      + '            <div class="sbq-segment-group sbq-honorific-group" role="radiogroup" aria-label="宛名敬称">'
+      + '              <button type="button" class="sbq-segment-btn' + (state.honorific === '御中' ? ' sbq-active' : '') + '" data-sbq-honorific="御中" aria-pressed="' + (state.honorific === '御中' ? 'true' : 'false') + '"' + disabledAttr + '>御中（法人・団体）</button>'
+      + '              <button type="button" class="sbq-segment-btn' + (state.honorific === '様' ? ' sbq-active' : '') + '" data-sbq-honorific="様" aria-pressed="' + (state.honorific === '様' ? 'true' : 'false') + '"' + disabledAttr + '>様（個人・ご担当）</button>'
       + '            </div>'
       + '          </div>'
       + '          <div class="sbq-field sbq-field-full">'
       + '            <label class="sbq-label" for="sbq-email"><span>メールアドレス</span><span class="sbq-req">REQUIRED</span></label>'
-      + '            <input id="sbq-email" type="email" class="sbq-input" data-sbq-field="email" autocomplete="email" placeholder="example@university.ac.jp" value="' + escapeHtml(state.email) + '" required>'
+      + '            <input id="sbq-email" type="email" class="sbq-input" data-sbq-field="email" autocomplete="email" placeholder="name@university.ac.jp" value="' + escapeHtml(state.email) + '" required' + disabledAttr + '>'
       + '          </div>'
       + '          <div class="sbq-field sbq-field-full">'
-      + '            <label class="sbq-label" for="sbq-purpose"><span>用途・備考（納品希望時期・商社経由希望など）</span><span class="sbq-req">OPTIONAL</span></label>'
-      + '            <textarea id="sbq-purpose" class="sbq-textarea" data-sbq-field="purpose" placeholder="例：前期学生実験向け導入、大学生協経由での手配希望など">' + escapeHtml(state.purpose) + '</textarea>'
+      + '            <label class="sbq-label" for="sbq-purpose"><span>用途・備考（納品希望時期・商社名など）</span><span class="sbq-req">OPTIONAL</span></label>'
+      + '            <textarea id="sbq-purpose" class="sbq-textarea" data-sbq-field="purpose" placeholder="例：前期学生実験向け導入、大学生協経由での手配希望など"' + disabledAttr + '>' + escapeHtml(state.purpose) + '</textarea>'
       + '          </div>'
+      + '        </div>'
+      + '      </div>'
+      + '      <div class="sbq-block" data-sbq-lockable>'
+      + '        <div class="sbq-step-header">'
+      + '          <h3 class="sbq-step-title">04 / DOMESTIC USE AGREEMENT（日本国内限定 法的誓約）</h3>'
+      + '          <span class="sbq-step-note">2 項目とも必須（未チェック時は発行不可）</span>'
+      + '        </div>'
+      + '        <div class="sbq-pledge-list">'
+      + '          <button type="button" role="checkbox" aria-checked="' + (state.domesticUseAgreed ? 'true' : 'false') + '" '
+      + '            class="sbq-option-btn' + (state.domesticUseAgreed ? ' sbq-option-checked' : '') + '" '
+      + '            data-sbq-pledge="domesticUseAgreed"' + disabledAttr + '>'
+      + '            <span class="sbq-option-left">'
+      + '              <span class="sbq-option-box" aria-hidden="true"></span>'
+      + '              <span class="sbq-option-label">' + escapeHtml(cfg.consentDomesticLabel) + '</span>'
+      + '            </span>'
+      + '            <span class="sbq-option-meta">必須</span>'
+      + '          </button>'
+      + '          <button type="button" role="checkbox" aria-checked="' + (state.noExportAgreed ? 'true' : 'false') + '" '
+      + '            class="sbq-option-btn' + (state.noExportAgreed ? ' sbq-option-checked' : '') + '" '
+      + '            data-sbq-pledge="noExportAgreed"' + disabledAttr + '>'
+      + '            <span class="sbq-option-left">'
+      + '              <span class="sbq-option-box" aria-hidden="true"></span>'
+      + '              <span class="sbq-option-label">' + escapeHtml(cfg.consentCertificationLabel) + '</span>'
+      + '            </span>'
+      + '            <span class="sbq-option-meta">必須</span>'
+      + '          </button>'
       + '        </div>'
       + '      </div>'
       + '    </div>'
@@ -1187,13 +2161,17 @@
       + '        <div class="sbq-calc-row"><dt data-sbq-calc-tax-label>消費税（10%・端数切捨て）</dt><dd data-sbq-calc-tax>¥0</dd></div>'
       + '        <div class="sbq-calc-row sbq-calc-total"><dt>税込合計</dt><dd data-sbq-calc-total>¥0</dd></div>'
       + '      </dl>'
-      + '      <button type="submit" class="sbq-btn" data-sbq-submit>' + escapeHtml(submitLabel) + '</button>'
-      + '      <p class="sbq-legal-note">A4 縦 1 ページ形式の正式見積書（見積番号・有効期限・消費税内訳・原産国表記付）を発行します。公費・大学検収提出にそのままご利用いただけます。</p>'
+      + '      <div class="sbq-dealer-hint" data-sbq-dealer-hint role="note" hidden></div>'
+      + '      <div class="sbq-pledge-hint" data-sbq-pledge-hint>手順 04 の日本国内限定誓約 2 項目にチェックすると見積書を発行できます。</div>'
+      + '      <button type="submit" class="sbq-btn" data-sbq-submit' + disabledAttr + '>' + escapeHtml(submitLabel) + '</button>'
+      + '      <p class="sbq-legal-note">A4 縦 1 ページ形式の見積書（納期・受渡場所・支払条件・原産国・国内限定条項付）を発行します。日本国内納品・国内使用限定です。</p>'
       + '      <div class="sbq-status" data-sbq-status role="status" aria-live="polite" hidden></div>'
       + '    </aside>'
       + '  </div>'
       + '</form>';
 
+    applyRegionLockDom(containerEl, state);
+    applyCustomerTypeDom(containerEl, state);
     updateSummaryDom(containerEl, state, siteContent);
     updateStatusDom(containerEl, state);
 
@@ -1206,8 +2184,30 @@
         var st = entry.state;
         var sc = entry.siteContent;
 
+        // 1. Region Switcher (always active)
+        var regBtn = e.target.closest('[data-sbq-region]');
+        if (regBtn) {
+          var nextRegion = regBtn.getAttribute('data-sbq-region') === 'OVERSEAS' ? 'OVERSEAS' : 'JP';
+          st.region = nextRegion;
+          clearErrorStatusIfNeeded(containerEl, st);
+          if (nextRegion === 'OVERSEAS') {
+            st.lastQuote = null;
+            st.statusType = '';
+            st.statusErrors = [];
+            updateStatusDom(containerEl, st);
+          }
+          applyRegionLockDom(containerEl, st);
+          applyCustomerTypeDom(containerEl, st);
+          updateSummaryDom(containerEl, st, sc);
+          return;
+        }
+
+        if (st.region !== 'JP') return;
+
+        // 2. Product Quantity Steppers
         var incBtn = e.target.closest('[data-sbq-inc]');
         if (incBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
           var skuInc = incBtn.getAttribute('data-sbq-inc');
           var curInc = Math.max(0, Math.floor(parseNumeric(st.quantities[skuInc], 0)));
           st.quantities[skuInc] = Math.min(999, curInc + 1);
@@ -1217,6 +2217,7 @@
 
         var decBtn = e.target.closest('[data-sbq-dec]');
         if (decBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
           var skuDec = decBtn.getAttribute('data-sbq-dec');
           var curDec = Math.max(0, Math.floor(parseNumeric(st.quantities[skuDec], 0)));
           st.quantities[skuDec] = Math.max(0, curDec - 1);
@@ -1224,8 +2225,42 @@
           return;
         }
 
+        // 3. Paid Option Quantity Steppers
+        var optIncBtn = e.target.closest('[data-sbq-opt-inc]');
+        if (optIncBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
+          var optIncId = optIncBtn.getAttribute('data-sbq-opt-inc');
+          var curOptInc = Math.max(0, Math.floor(parseNumeric(st.optionQuantities[optIncId], 0)));
+          st.optionQuantities[optIncId] = Math.min(999, curOptInc + 1);
+          updateSummaryDom(containerEl, st, sc);
+          return;
+        }
+
+        var optDecBtn = e.target.closest('[data-sbq-opt-dec]');
+        if (optDecBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
+          var optDecId = optDecBtn.getAttribute('data-sbq-opt-dec');
+          var curOptDec = Math.max(0, Math.floor(parseNumeric(st.optionQuantities[optDecId], 0)));
+          st.optionQuantities[optDecId] = Math.max(0, curOptDec - 1);
+          updateSummaryDom(containerEl, st, sc);
+          return;
+        }
+
+        // 4. Class Pack Split Toggle
+        var splitBtn = e.target.closest('[data-sbq-split-pack]');
+        if (splitBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
+          st.splitPackItems = !st.splitPackItems;
+          splitBtn.classList.toggle('sbq-option-checked', st.splitPackItems);
+          splitBtn.setAttribute('aria-checked', st.splitPackItems ? 'true' : 'false');
+          updateSummaryDom(containerEl, st, sc);
+          return;
+        }
+
+        // 5. Zero-yen Checkbox Option
         var optBtn = e.target.closest('[data-sbq-option]');
         if (optBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
           var optId = optBtn.getAttribute('data-sbq-option');
           var nextChecked = !st.selectedOptions[optId];
           st.selectedOptions[optId] = nextChecked;
@@ -1235,8 +2270,39 @@
           return;
         }
 
+        // 6. Customer Type Switcher (auto-switches honorific & enforces direct channel for individual)
+        var ctBtn = e.target.closest('[data-sbq-customer-type]');
+        if (ctBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
+          var nextCt = ctBtn.getAttribute('data-sbq-customer-type');
+          if (nextCt === 'academic' || nextCt === 'corporate' || nextCt === 'individual') {
+            st.customerType = nextCt;
+            st.honorific = nextCt === 'individual' ? '様' : '御中';
+            if (nextCt === 'individual') {
+              st.tradeChannel = 'direct';
+            }
+            applyCustomerTypeDom(containerEl, st);
+            updateSummaryDom(containerEl, st, sc);
+          }
+          return;
+        }
+
+        // 7. Trade Channel Switcher
+        var chBtn = e.target.closest('[data-sbq-channel]');
+        if (chBtn && !chBtn.disabled) {
+          clearErrorStatusIfNeeded(containerEl, st);
+          var nextCh = chBtn.getAttribute('data-sbq-channel') === 'dealer' ? 'dealer' : 'direct';
+          if (st.customerType === 'individual' && nextCh === 'dealer') return;
+          st.tradeChannel = nextCh;
+          applyCustomerTypeDom(containerEl, st);
+          updateSummaryDom(containerEl, st, sc);
+          return;
+        }
+
+        // 8. Honorific Switcher
         var honBtn = e.target.closest('[data-sbq-honorific]');
         if (honBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
           st.honorific = honBtn.getAttribute('data-sbq-honorific') === '様' ? '様' : '御中';
           var allHon = containerEl.querySelectorAll('[data-sbq-honorific]');
           for (var h = 0; h < allHon.length; h++) {
@@ -1247,18 +2313,43 @@
           return;
         }
 
+        // 9. Domestic Legal Pledge Checkboxes
+        var pledgeBtn = e.target.closest('[data-sbq-pledge]');
+        if (pledgeBtn) {
+          clearErrorStatusIfNeeded(containerEl, st);
+          var pKey = pledgeBtn.getAttribute('data-sbq-pledge');
+          if (pKey === 'domesticUseAgreed' || pKey === 'noExportAgreed') {
+            st[pKey] = !st[pKey];
+            pledgeBtn.classList.toggle('sbq-option-checked', st[pKey]);
+            pledgeBtn.setAttribute('aria-checked', st[pKey] ? 'true' : 'false');
+            pledgeBtn.classList.remove('sbq-invalid');
+            applyRegionLockDom(containerEl, st);
+            applyCustomerTypeDom(containerEl, st);
+          }
+          return;
+        }
+
+        // 10. Open Preview / Copy Quote Text
         var previewBtn = e.target.closest('[data-sbq-open-preview]');
         if (previewBtn && st.lastQuote) {
           openPrintPreview(st.lastQuote);
+          return;
+        }
+
+        var copyBtn = e.target.closest('[data-sbq-copy-quote]');
+        if (copyBtn && st.lastQuote) {
+          copyQuoteTextToClipboard(st.lastQuote, copyBtn);
           return;
         }
       });
 
       containerEl.addEventListener('input', function (e) {
         var entry = _stateStore.get(containerEl);
-        if (!entry) return;
+        if (!entry || entry.state.region !== 'JP') return;
         var st = entry.state;
         var sc = entry.siteContent;
+
+        clearErrorStatusIfNeeded(containerEl, st);
 
         var qtyAttr = e.target.getAttribute('data-sbq-qty');
         if (qtyAttr) {
@@ -1268,6 +2359,26 @@
           return;
         }
 
+        var optQtyAttr = e.target.getAttribute('data-sbq-opt-qty');
+        if (optQtyAttr) {
+          var ov = Math.max(0, Math.min(999, Math.floor(parseNumeric(e.target.value, 0))));
+          st.optionQuantities[optQtyAttr] = ov;
+          updateSummaryDom(containerEl, st, sc);
+          return;
+        }
+
+        var fieldAttr = e.target.getAttribute('data-sbq-field');
+        if (fieldAttr && Object.prototype.hasOwnProperty.call(st, fieldAttr)) {
+          st[fieldAttr] = e.target.value;
+          e.target.classList.remove('sbq-invalid');
+        }
+      });
+
+      containerEl.addEventListener('change', function (e) {
+        var entry = _stateStore.get(containerEl);
+        if (!entry || entry.state.region !== 'JP') return;
+        var st = entry.state;
+        clearErrorStatusIfNeeded(containerEl, st);
         var fieldAttr = e.target.getAttribute('data-sbq-field');
         if (fieldAttr && Object.prototype.hasOwnProperty.call(st, fieldAttr)) {
           st[fieldAttr] = e.target.value;
@@ -1289,6 +2400,7 @@
     mount: mount,
     buildQuoteData: buildQuoteData,
     openPrintPreview: openPrintPreview,
-    closePrintPreview: closePrintPreview
+    closePrintPreview: closePrintPreview,
+    validateForm: validateForm
   };
 })(window);

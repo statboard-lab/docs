@@ -1,6 +1,7 @@
 /* ==========================================================================
    StatBoard Edu — Quote Form (Monochrome UI) & Official A4 Print Styles
-   - Web UI: pure monochrome (#000000 / #FFFFFF), sharp 90-deg corners
+   - Web UI: pure monochrome (#000000 / #FFFFFF / >= #A8A8A8 WCAG AA)
+   - Strict 90-degree corners, zero shadows, zero emojis, >= 44px touch targets
    - Print / PDF Sheet: formal white A4 portrait 1-page Japanese quote
    ========================================================================== */
 
@@ -29,9 +30,92 @@
   line-height: 1.65;
 }
 
+/* Domestic-Only Legal Statement Banner */
+.sbq-legal-banner {
+  margin-bottom: 32px;
+  padding: 18px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-left: 3px solid #FFFFFF;
+  background: #0A0A0A;
+}
+
+.sbq-legal-banner-title {
+  margin: 0 0 6px;
+  font-family: 'Barlow', 'Noto Sans JP', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.sbq-legal-banner-jp {
+  margin: 0 0 6px;
+  font-size: 0.88rem;
+  color: #FFFFFF;
+  line-height: 1.6;
+  word-break: auto-phrase;
+}
+
+.sbq-legal-banner-en {
+  margin: 0;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  color: #B8B8B8;
+  line-height: 1.5;
+}
+
+/* Overseas Hard Block Notice */
+.sbq-overseas-block {
+  margin-top: 16px;
+  padding: 20px 22px;
+  border: 1px solid #FFFFFF;
+  border-left: 4px solid #FFFFFF;
+  background: #0E0E0E;
+}
+
+.sbq-overseas-block[hidden] {
+  display: none;
+}
+
+.sbq-overseas-tag {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-family: 'Barlow', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.sbq-overseas-jp {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  line-height: 1.6;
+  word-break: auto-phrase;
+}
+
+.sbq-overseas-en {
+  margin: 0;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.84rem;
+  color: #C4C4C4;
+  line-height: 1.55;
+}
+
+.sbq-locked-area {
+  opacity: 0.35;
+  pointer-events: none;
+  user-select: none;
+}
+
 .sbq-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 368px;
   gap: 48px;
   align-items: start;
 }
@@ -40,7 +124,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   padding-bottom: 12px;
   margin-bottom: 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.35);
@@ -51,19 +136,75 @@
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
   font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #FFFFFF;
 }
 
 .sbq-step-note {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.8rem;
+  color: #B0B0B0;
   letter-spacing: 0.04em;
 }
 
 .sbq-block + .sbq-block {
-  margin-top: 48px;
+  margin-top: 44px;
+}
+
+/* Segmented Controls (Region / Customer Type / Trade Channel / Honorific) */
+.sbq-segment-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.sbq-segment-group-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sbq-segment-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: #D0D0D0;
+  font-family: 'Noto Sans JP', 'Barlow', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.sbq-honorific-group .sbq-segment-btn {
+  white-space: nowrap;
+}
+
+.sbq-segment-btn + .sbq-segment-btn {
+  border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.sbq-segment-btn:hover,
+.sbq-segment-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  outline: none;
+}
+
+.sbq-segment-btn.sbq-active {
+  background: #FFFFFF;
+  color: #000000;
+  font-weight: 700;
+}
+
+.sbq-segment-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 /* Product Selection Table (Hairline Stoic Table) */
@@ -75,13 +216,13 @@
 
 .sbq-table thead th {
   padding: 0 8px 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.6);
+  color: #B8B8B8;
   text-align: left;
 }
 
@@ -98,38 +239,38 @@
 
 .sbq-table tbody td {
   padding: 16px 8px 16px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   vertical-align: middle;
 }
 
 .sbq-table tbody tr.sbq-row-active td {
-  border-bottom-color: rgba(255, 255, 255, 0.45);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
 }
 
 .sbq-col-item {
-  width: 44%;
+  width: 40%;
 }
 
 .sbq-col-price {
-  width: 18%;
+  width: 19%;
 }
 
 .sbq-col-qty {
-  width: 20%;
+  width: 24%;
 }
 
 .sbq-col-sub {
-  width: 18%;
+  width: 17%;
 }
 
 .sbq-sku {
   display: block;
   font-family: 'Barlow', monospace;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.58);
+  color: #B0B0B0;
   margin-bottom: 2px;
 }
 
@@ -141,11 +282,14 @@
 }
 
 .sbq-item-desc {
-  display: block;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   margin-top: 4px;
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.62);
-  line-height: 1.5;
+  font-size: 0.8rem;
+  color: #B0B0B0;
+  line-height: 1.48;
 }
 
 .sbq-price-main {
@@ -155,32 +299,36 @@
   font-weight: 600;
   color: #FFFFFF;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sbq-price-sub {
   display: block;
-  font-size: 0.74rem;
-  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.76rem;
+  color: #B0B0B0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* Stepper Control */
+/* Stepper Control (>= 44x44px touch targets) */
 .sbq-stepper {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.42);
   background: transparent;
 }
 
 .sbq-step-btn {
-  width: 32px;
-  height: 36px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
   color: #FFFFFF;
   font-family: 'Barlow', sans-serif;
-  font-size: 1rem;
+  font-size: 1.15rem;
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -193,17 +341,22 @@
   outline: none;
 }
 
+.sbq-step-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 .sbq-qty-input {
   width: 48px;
-  height: 36px;
+  height: 44px;
   padding: 0 4px;
   border: 0;
-  border-left: 1px solid rgba(255, 255, 255, 0.25);
-  border-right: 1px solid rgba(255, 255, 255, 0.25);
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  border-right: 1px solid rgba(255, 255, 255, 0.28);
   background: transparent;
   color: #FFFFFF;
   font-family: 'Barlow', sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -227,10 +380,11 @@
   font-weight: 600;
   color: #FFFFFF;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sbq-line-total.sbq-muted {
-  color: rgba(255, 255, 255, 0.35);
+  color: #A8A8A8;
   font-weight: 400;
 }
 
@@ -239,16 +393,17 @@
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.65);
+  color: #C0C0C0;
 }
 
-/* Request Options (Checkbox-style Monochrome Hairline Rows) */
-.sbq-options-list {
+/* Request Options & Pack-Split Checkboxes (Monochrome Hairline Rows, >= 44px) */
+.sbq-options-list,
+.sbq-pledge-list {
   display: flex;
   flex-direction: column;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .sbq-option-btn {
@@ -257,9 +412,10 @@
   justify-content: space-between;
   gap: 16px;
   width: 100%;
-  padding: 14px 4px;
+  min-height: 48px;
+  padding: 12px 6px;
   border: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   background: transparent;
   color: #FFFFFF;
   text-align: left;
@@ -269,12 +425,18 @@
 
 .sbq-option-btn:hover,
 .sbq-option-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   outline: none;
 }
 
 .sbq-option-btn.sbq-option-checked {
-  border-bottom-color: rgba(255, 255, 255, 0.45);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+}
+
+.sbq-option-btn.sbq-invalid {
+  border-left: 3px solid #FFFFFF;
+  padding-left: 10px;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .sbq-option-left {
@@ -285,11 +447,11 @@
 }
 
 .sbq-option-box {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
   margin-top: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.65);
   background: transparent;
   display: inline-flex;
   align-items: center;
@@ -318,24 +480,60 @@
   font-weight: 500;
   color: #FFFFFF;
   line-height: 1.5;
+  word-break: auto-phrase;
+}
+
+.sbq-option-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: #B0B0B0;
+  line-height: 1.45;
+  word-break: auto-phrase;
 }
 
 .sbq-option-meta {
   flex: 0 0 auto;
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.06em;
+  color: #B8B8B8;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* Priced Quantifiable Option Row */
+.sbq-option-qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.sbq-option-qty-row.sbq-row-active {
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+}
+
+.sbq-option-qty-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sbq-option-qty-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 /* Recipient Details Form */
 .sbq-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 28px;
+  gap: 22px 26px;
 }
 
 .sbq-field {
@@ -354,46 +552,64 @@
   justify-content: space-between;
   gap: 8px;
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.85);
+  color: #E8E8E8;
 }
 
 .sbq-req {
   font-family: 'Barlow', sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.55);
+  color: #B0B0B0;
 }
 
 .sbq-input,
+.sbq-select,
 .sbq-textarea {
   width: 100%;
-  padding: 12px 14px;
-  background: transparent;
+  min-height: 46px;
+  padding: 11px 14px;
+  background: #000000;
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   font-family: 'Noto Sans JP', 'Barlow', sans-serif;
   font-size: 0.94rem;
   line-height: 1.5;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
+.sbq-select {
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23FFFFFF' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position: calc(100% - 14px) 50%;
+  background-size: 12px 8px;
+  background-repeat: no-repeat;
+}
+
+.sbq-select option {
+  background: #000000;
+  color: #FFFFFF;
+}
+
 .sbq-input::placeholder,
 .sbq-textarea::placeholder {
-  color: rgba(255, 255, 255, 0.35);
+  color: #A8A8A8;
 }
 
 .sbq-input:focus,
+.sbq-select:focus,
 .sbq-textarea:focus {
   outline: none;
   border-color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.04);
+  background-color: #0D0D0D;
 }
 
 .sbq-input.sbq-invalid,
+.sbq-select.sbq-invalid,
 .sbq-textarea.sbq-invalid {
   border-color: #FFFFFF;
   border-left-width: 3px;
@@ -404,55 +620,26 @@
   resize: vertical;
 }
 
-/* Honorific Segmented Toggle */
-.sbq-honorific-group {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-.sbq-honorific-btn {
-  height: 46px;
-  padding: 0 12px;
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.72);
-  font-family: 'Noto Sans JP', 'Barlow', sans-serif;
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.sbq-honorific-btn + .sbq-honorific-btn {
-  border-left: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-.sbq-honorific-btn.sbq-active {
-  background: #FFFFFF;
-  color: #000000;
-  font-weight: 600;
-}
-
-.sbq-honorific-btn:focus-visible {
-  outline: 1px solid #FFFFFF;
-  outline-offset: -3px;
+.sbq-field-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #B0B0B0;
+  line-height: 1.45;
 }
 
 /* Summary Column (Right Sticky Panel) */
 .sbq-summary {
   position: sticky;
   top: 96px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  padding: 28px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  padding: 26px 24px;
   background: #000000;
 }
 
 .sbq-summary-title {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
   font-size: 0.85rem;
   font-weight: 600;
@@ -463,9 +650,9 @@
 
 .sbq-summary-items {
   margin: 0 0 18px;
-  padding: 0 0 16px;
+  padding: 0 0 14px;
   list-style: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
   font-size: 0.82rem;
 }
 
@@ -474,12 +661,17 @@
   justify-content: space-between;
   gap: 12px;
   padding: 4px 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: #E4E4E4;
   font-variant-numeric: tabular-nums;
+  word-break: auto-phrase;
+}
+
+.sbq-summary-items li > span:last-child {
+  white-space: nowrap;
 }
 
 .sbq-summary-empty {
-  color: rgba(255, 255, 255, 0.45) !important;
+  color: #B0B0B0 !important;
 }
 
 .sbq-calc-list {
@@ -492,9 +684,9 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding: 7px 0;
+  padding: 6px 0;
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.78);
+  color: #D4D4D4;
   font-variant-numeric: tabular-nums;
 }
 
@@ -508,12 +700,13 @@
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
   font-weight: 600;
   color: #FFFFFF;
+  white-space: nowrap;
 }
 
 .sbq-shipping-hint {
   margin: 4px 0 8px;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.56);
+  font-size: 0.78rem;
+  color: #B0B0B0;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -542,6 +735,36 @@
   color: #FFFFFF;
 }
 
+.sbq-pledge-hint {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 0.78rem;
+  color: #D0D0D0;
+  line-height: 1.5;
+  word-break: auto-phrase;
+}
+
+.sbq-pledge-hint[hidden] {
+  display: none;
+}
+
+.sbq-dealer-hint {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #FFFFFF;
+  border-left: 3px solid #FFFFFF;
+  background: #0D0D0D;
+  font-size: 0.78rem;
+  color: #FFFFFF;
+  line-height: 1.5;
+  word-break: auto-phrase;
+}
+
+.sbq-dealer-hint[hidden] {
+  display: none;
+}
+
 /* SpaceX Ghost Button (Bottom-up white fill inversion) */
 .sbq-btn {
   position: relative;
@@ -552,12 +775,12 @@
   width: 100%;
   min-height: 52px;
   padding: 14px 24px;
-  margin-top: 24px;
+  margin-top: 20px;
   background: transparent;
   color: #FFFFFF;
   border: 2px solid #FFFFFF;
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -591,7 +814,7 @@
 }
 
 .sbq-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -605,32 +828,33 @@
 
 .sbq-btn-secondary {
   border-width: 1px;
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.6);
   min-height: 44px;
   margin-top: 10px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .sbq-btn-inline {
   width: auto;
-  min-height: 40px;
-  padding: 8px 18px;
+  min-height: 44px;
+  padding: 10px 18px;
   margin-top: 0;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .sbq-legal-note {
   margin: 14px 0 0;
-  font-size: 0.74rem;
-  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.78rem;
+  color: #B0B0B0;
   line-height: 1.55;
+  word-break: auto-phrase;
 }
 
-/* Status & Validation Messages (Strict Monochrome) */
+/* Status & Next Steps Box (Strict Monochrome) */
 .sbq-status {
   margin-top: 20px;
   padding: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-left: 3px solid #FFFFFF;
   background: #0A0A0A;
   font-size: 0.84rem;
@@ -645,22 +869,23 @@
   display: inline-block;
   margin-bottom: 6px;
   font-family: 'Barlow', monospace;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #FFFFFF;
 }
 
 .sbq-status-msg {
   margin: 0;
-  color: rgba(255, 255, 255, 0.9);
+  color: #F0F0F0;
+  word-break: auto-phrase;
 }
 
 .sbq-status-list {
   margin: 8px 0 0;
   padding-left: 18px;
-  color: rgba(255, 255, 255, 0.88);
+  color: #F0F0F0;
 }
 
 .sbq-status-actions {
@@ -668,6 +893,34 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.sbq-next-steps {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.sbq-next-steps-title {
+  margin: 0 0 8px;
+  font-family: 'Barlow', 'Noto Sans JP', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+
+.sbq-next-steps-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: #D4D4D4;
+  line-height: 1.55;
+}
+
+.sbq-next-steps-list li + li {
+  margin-top: 4px;
 }
 
 /* --------------------------------------------------------------------------
@@ -696,7 +949,7 @@
   gap: 12px;
   padding: 14px 24px;
   background: #000000;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
 }
 
 .sbq-modal-meta {
@@ -710,7 +963,7 @@
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
   font-size: 0.85rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #FFFFFF;
 }
@@ -719,7 +972,7 @@
   font-family: 'Barlow', monospace;
   font-size: 0.82rem;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.65);
+  color: #B8B8B8;
 }
 
 .sbq-modal-actions {
@@ -732,11 +985,22 @@
 .sbq-modal-viewport {
   flex: 1 1 auto;
   overflow: auto;
-  padding: 28px 16px 48px;
+  padding: 24px 16px 48px;
   background: #141414;
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.sbq-modal-guide {
+  width: 210mm;
+  max-width: 100%;
+  padding: 16px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-left: 3px solid #FFFFFF;
+  background: #000000;
+  color: #E8E8E8;
 }
 
 /* --------------------------------------------------------------------------
@@ -745,13 +1009,13 @@
 .sbq-paper {
   width: 210mm;
   min-height: 297mm;
-  padding: 14mm 15mm 12mm;
+  padding: 12mm 14mm 10mm;
   background: #FFFFFF;
   color: #111111;
   border: 1px solid #333333;
   font-family: 'Noto Sans JP', 'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
-  font-size: 9.5pt;
-  line-height: 1.5;
+  font-size: 9pt;
+  line-height: 1.45;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -759,40 +1023,47 @@
 .sbq-doc-header {
   text-align: center;
   border-bottom: 2px solid #111111;
-  padding-bottom: 3.5mm;
-  margin-bottom: 6mm;
+  padding-bottom: 3mm;
+  margin-bottom: 4.5mm;
 }
 
 .sbq-doc-title {
   margin: 0;
-  font-size: 19pt;
+  font-size: 17.5pt;
   font-weight: 700;
-  letter-spacing: 0.45em;
-  text-indent: 0.45em;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
   color: #111111;
+}
+
+.sbq-doc-title-sub {
+  margin: 1.2mm 0 0;
+  font-size: 7.5pt;
+  color: #444444;
+  letter-spacing: 0.04em;
 }
 
 .sbq-doc-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8mm;
-  margin-bottom: 6mm;
+  gap: 6mm;
+  margin-bottom: 4mm;
 }
 
 .sbq-doc-left {
-  flex: 1 1 56%;
+  flex: 1 1 53%;
   min-width: 0;
 }
 
 .sbq-doc-recipient {
   border-bottom: 1.5px solid #111111;
-  padding-bottom: 2mm;
-  margin-bottom: 2.5mm;
+  padding-bottom: 1.8mm;
+  margin-bottom: 2mm;
 }
 
 .sbq-doc-org {
-  font-size: 12.5pt;
+  font-size: 12pt;
   font-weight: 700;
   color: #111111;
   line-height: 1.35;
@@ -800,28 +1071,28 @@
 }
 
 .sbq-doc-dept {
-  font-size: 10pt;
+  font-size: 9.5pt;
   font-weight: 500;
   color: #222222;
-  margin-top: 1mm;
+  margin-top: 0.8mm;
 }
 
 .sbq-doc-contact {
-  font-size: 10pt;
+  font-size: 9.5pt;
   font-weight: 500;
   color: #111111;
-  margin-top: 1mm;
+  margin-top: 0.8mm;
 }
 
 .sbq-doc-greeting {
-  margin: 3mm 0 2.5mm;
-  font-size: 9pt;
+  margin: 2mm 0 1.8mm;
+  font-size: 8.6pt;
   color: #222222;
 }
 
 .sbq-doc-subject {
-  margin: 0 0 4mm;
-  font-size: 9.5pt;
+  margin: 0 0 3mm;
+  font-size: 9pt;
   color: #111111;
 }
 
@@ -833,7 +1104,7 @@
   border-top: 2px solid #111111;
   border-bottom: 2px solid #111111;
   background: #F4F4F4;
-  padding: 3mm 4mm;
+  padding: 2.5mm 3.5mm;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -841,7 +1112,7 @@
 }
 
 .sbq-doc-total-label {
-  font-size: 9.5pt;
+  font-size: 9pt;
   font-weight: 700;
   color: #111111;
   white-space: nowrap;
@@ -853,37 +1124,38 @@
 
 .sbq-doc-total-val {
   font-family: 'Barlow', 'Noto Sans JP', sans-serif;
-  font-size: 16pt;
+  font-size: 15pt;
   font-weight: 700;
   color: #111111;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .sbq-doc-total-tax {
   display: block;
-  font-size: 8pt;
+  font-size: 7.6pt;
   color: #444444;
   font-variant-numeric: tabular-nums;
 }
 
 .sbq-doc-right {
-  flex: 0 0 40%;
+  flex: 0 0 44%;
   min-width: 0;
 }
 
 .sbq-doc-meta {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 4.5mm;
-  font-size: 8.5pt;
+  margin-bottom: 3.5mm;
+  font-size: 8pt;
 }
 
 .sbq-doc-meta th {
   text-align: left;
   font-weight: 500;
   color: #444444;
-  padding: 0.8mm 2mm 0.8mm 0;
+  padding: 0.7mm 2mm 0.7mm 0;
   border-bottom: 1px solid #DDDDDD;
   white-space: nowrap;
 }
@@ -892,80 +1164,112 @@
   text-align: right;
   font-weight: 600;
   color: #111111;
-  padding: 0.8mm 0;
+  padding: 0.7mm 0;
   border-bottom: 1px solid #DDDDDD;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sbq-doc-issuer-wrap {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 3mm;
+  gap: 2.5mm;
 }
 
 .sbq-doc-issuer {
   flex: 1 1 auto;
-  font-size: 8.2pt;
-  line-height: 1.5;
+  min-width: 0;
+  font-size: 7.8pt;
+  line-height: 1.45;
   color: #222222;
 }
 
 .sbq-doc-issuer-name {
-  font-size: 10pt;
+  font-size: 9pt;
   font-weight: 700;
   color: #111111;
-  margin-bottom: 1mm;
+  margin-bottom: 0.8mm;
+  white-space: nowrap;
 }
 
 .sbq-doc-seal {
-  flex: 0 0 15mm;
-  width: 15mm;
-  height: 15mm;
+  flex: 0 0 14mm;
+  width: 14mm;
+  height: 14mm;
   border: 1px solid #777777;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: 6.5pt;
+  font-size: 6pt;
   line-height: 1.25;
   color: #555555;
   font-weight: 600;
   padding: 1mm;
 }
 
+/* Upper Conditions Table (Lead time / Delivery / Payment / Channel / Region) */
+.sbq-doc-conditions {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 3.5mm;
+  font-size: 7.8pt;
+}
+
+.sbq-doc-conditions th {
+  width: 14%;
+  background: #F4F4F4;
+  color: #222222;
+  font-weight: 600;
+  text-align: left;
+  padding: 1.3mm 2mm;
+  border: 1px solid #CCCCCC;
+  white-space: nowrap;
+}
+
+.sbq-doc-conditions td {
+  width: 36%;
+  color: #111111;
+  padding: 1.3mm 2mm;
+  border: 1px solid #CCCCCC;
+}
+
 /* Line Items Table on A4 Quote */
 .sbq-doc-items {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 2mm;
-  font-size: 8.8pt;
+  margin-top: 1.5mm;
+  font-size: 8.4pt;
 }
 
 .sbq-doc-items thead th {
   background: #222222;
   color: #FFFFFF;
   font-weight: 600;
-  padding: 2.2mm 2.5mm;
+  padding: 1.8mm 2.2mm;
   border: 1px solid #222222;
   text-align: left;
-  font-size: 8.2pt;
+  font-size: 7.9pt;
+  white-space: nowrap;
 }
 
 .sbq-doc-items thead th.sbq-num,
 .sbq-doc-items tbody td.sbq-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sbq-doc-items thead th.sbq-center,
 .sbq-doc-items tbody td.sbq-center {
   text-align: center;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sbq-doc-items tbody td {
-  padding: 2.3mm 2.5mm;
+  padding: 1.9mm 2.2mm;
   border: 1px solid #CCCCCC;
   vertical-align: top;
   color: #111111;
@@ -973,14 +1277,15 @@
 
 .sbq-doc-item-spec {
   display: block;
-  font-size: 7.5pt;
+  font-size: 7pt;
   color: #555555;
-  margin-top: 0.6mm;
+  margin-top: 0.4mm;
+  line-height: 1.35;
 }
 
 .sbq-doc-sku {
   font-family: 'Barlow', monospace;
-  font-size: 8pt;
+  font-size: 7.6pt;
   color: #333333;
   white-space: nowrap;
 }
@@ -989,20 +1294,20 @@
 .sbq-doc-totals-wrap {
   display: flex;
   justify-content: flex-end;
-  margin-top: 3mm;
+  margin-top: 2.5mm;
 }
 
 .sbq-doc-totals {
   width: 48%;
   border-collapse: collapse;
-  font-size: 8.8pt;
+  font-size: 8.4pt;
 }
 
 .sbq-doc-totals th {
   text-align: left;
   font-weight: 500;
   color: #333333;
-  padding: 1.8mm 2.5mm;
+  padding: 1.5mm 2.2mm;
   border: 1px solid #CCCCCC;
   background: #F8F8F8;
 }
@@ -1011,9 +1316,10 @@
   text-align: right;
   font-weight: 600;
   color: #111111;
-  padding: 1.8mm 2.5mm;
+  padding: 1.5mm 2.2mm;
   border: 1px solid #CCCCCC;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sbq-doc-totals tr.sbq-doc-grand th,
@@ -1022,28 +1328,28 @@
   color: #FFFFFF;
   border-color: #222222;
   font-weight: 700;
-  font-size: 9.5pt;
+  font-size: 9pt;
 }
 
 /* Bank & Remarks Box */
 .sbq-doc-section {
-  margin-top: 5mm;
+  margin-top: 3.5mm;
   border: 1px solid #999999;
 }
 
 .sbq-doc-section-head {
   background: #F2F2F2;
   border-bottom: 1px solid #999999;
-  padding: 1.4mm 3mm;
-  font-size: 8.2pt;
+  padding: 1.2mm 2.8mm;
+  font-size: 7.8pt;
   font-weight: 700;
   color: #111111;
 }
 
 .sbq-doc-section-body {
-  padding: 2.5mm 3.5mm;
-  font-size: 8pt;
-  line-height: 1.55;
+  padding: 2mm 3mm;
+  font-size: 7.5pt;
+  line-height: 1.45;
   color: #222222;
 }
 
@@ -1053,22 +1359,22 @@
 }
 
 .sbq-doc-remarks-list li {
-  margin-bottom: 0.8mm;
+  margin-bottom: 0.5mm;
 }
 
 .sbq-doc-bank {
-  margin-top: 2.5mm;
-  padding-top: 2mm;
+  margin-top: 2mm;
+  padding-top: 1.6mm;
   border-top: 1px dashed #BBBBBB;
-  font-size: 8pt;
+  font-size: 7.5pt;
   color: #222222;
 }
 
 .sbq-doc-footer {
-  margin-top: 4mm;
+  margin-top: 3mm;
   text-align: right;
-  font-size: 7.4pt;
-  color: #666666;
+  font-size: 7pt;
+  color: #555555;
 }
 
 /* Dedicated Print Root (Hidden on Screen) */
@@ -1094,6 +1400,16 @@
     gap: 20px;
   }
 
+  .sbq-segment-group,
+  .sbq-segment-group-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .sbq-segment-btn + .sbq-segment-btn {
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
   .sbq-table {
     table-layout: auto;
   }
@@ -1105,9 +1421,9 @@
   .sbq-table tbody tr {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 8px 12px;
+    gap: 10px 12px;
     padding: 16px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
   }
 
   .sbq-table tbody td {
@@ -1135,22 +1451,30 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
     width: auto;
   }
 
   .sbq-table tbody td.sbq-col-sub::before {
     content: "SUBTOTAL";
     font-family: 'Barlow', sans-serif;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     letter-spacing: 0.12em;
-    color: rgba(255, 255, 255, 0.55);
+    color: #B0B0B0;
+  }
+
+  .sbq-option-qty-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sbq-option-qty-right {
+    justify-content: space-between;
   }
 
   .sbq-modal-viewport {
     padding: 12px 8px 32px;
-    justify-content: flex-start;
   }
 
   .sbq-paper {
@@ -1162,7 +1486,11 @@
 
   .sbq-doc-top {
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
+  }
+
+  .sbq-doc-issuer-name {
+    white-space: normal;
   }
 
   .sbq-doc-totals {
@@ -1210,19 +1538,24 @@
     margin: 0 !important;
     background: #FFFFFF !important;
     color: #111111 !important;
-    font-size: 8.5pt !important;
-    line-height: 1.4 !important;
+    font-size: 8.2pt !important;
+    line-height: 1.38 !important;
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-header {
-    padding-bottom: 2.5mm !important;
-    margin-bottom: 4mm !important;
+    padding-bottom: 2mm !important;
+    margin-bottom: 3.2mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-title {
-    font-size: 17pt !important;
+    font-size: 16pt !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-title-sub {
+    font-size: 7pt !important;
+    margin-top: 0.8mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-top {
@@ -1230,120 +1563,138 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: flex-start !important;
-    gap: 6mm !important;
-    margin-bottom: 4mm !important;
+    gap: 5mm !important;
+    margin-bottom: 3mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-left {
-    flex: 1 1 56% !important;
+    flex: 1 1 53% !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-right {
-    flex: 0 0 41% !important;
+    flex: 0 0 44% !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-org {
-    font-size: 11.5pt !important;
+    font-size: 11pt !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-dept,
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-contact {
-    font-size: 9.2pt !important;
-  }
-
-  body.sbq-print-mode #sb-quote-print-root .sbq-doc-greeting {
-    margin: 2mm 0 1.5mm !important;
-    font-size: 8.4pt !important;
-  }
-
-  body.sbq-print-mode #sb-quote-print-root .sbq-doc-subject {
-    margin: 0 0 3mm !important;
     font-size: 8.8pt !important;
   }
 
-  body.sbq-print-mode #sb-quote-print-root .sbq-doc-total-box {
-    padding: 2.2mm 3.5mm !important;
-  }
-
-  body.sbq-print-mode #sb-quote-print-root .sbq-doc-total-val {
-    font-size: 14.5pt !important;
-  }
-
-  body.sbq-print-mode #sb-quote-print-root .sbq-doc-meta {
-    margin-bottom: 3mm !important;
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-greeting {
+    margin: 1.5mm 0 1.2mm !important;
     font-size: 8pt !important;
   }
 
-  body.sbq-print-mode #sb-quote-print-root .sbq-doc-issuer {
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-subject {
+    margin: 0 0 2.2mm !important;
+    font-size: 8.4pt !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-total-box {
+    padding: 2mm 3mm !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-total-val {
+    font-size: 13.8pt !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-meta {
+    margin-bottom: 2.5mm !important;
     font-size: 7.6pt !important;
-    line-height: 1.42 !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-issuer {
+    font-size: 7.3pt !important;
+    line-height: 1.38 !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-issuer-name {
-    font-size: 9.2pt !important;
+    font-size: 8.6pt !important;
+    white-space: nowrap !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-seal {
+    width: 13mm !important;
+    height: 13mm !important;
+    flex-basis: 13mm !important;
+    font-size: 5.8pt !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-conditions {
+    margin-bottom: 2.5mm !important;
+    font-size: 7.3pt !important;
+  }
+
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-conditions th,
+  body.sbq-print-mode #sb-quote-print-root .sbq-doc-conditions td {
+    padding: 1mm 1.8mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-items {
-    margin-top: 1.5mm !important;
-    font-size: 8.2pt !important;
+    margin-top: 1mm !important;
+    font-size: 7.9pt !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-items thead th {
-    padding: 1.6mm 2mm !important;
-    font-size: 7.8pt !important;
+    padding: 1.3mm 1.8mm !important;
+    font-size: 7.5pt !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-items tbody td {
-    padding: 1.6mm 2mm !important;
+    padding: 1.3mm 1.8mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-item-spec {
-    font-size: 6.9pt !important;
-    line-height: 1.35 !important;
-    margin-top: 0.4mm !important;
+    font-size: 6.6pt !important;
+    line-height: 1.3 !important;
+    margin-top: 0.3mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-totals-wrap {
-    margin-top: 2.2mm !important;
+    margin-top: 2mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-totals {
     width: 48% !important;
-    font-size: 8.2pt !important;
+    font-size: 7.9pt !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-totals th,
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-totals td {
-    padding: 1.3mm 2.2mm !important;
+    padding: 1.1mm 2mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-section {
-    margin-top: 3.5mm !important;
+    margin-top: 2.5mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-section-head {
-    padding: 1.1mm 2.5mm !important;
-    font-size: 7.8pt !important;
+    padding: 0.9mm 2.2mm !important;
+    font-size: 7.4pt !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-section-body {
-    padding: 2mm 3mm !important;
-    font-size: 7.4pt !important;
-    line-height: 1.42 !important;
+    padding: 1.6mm 2.6mm !important;
+    font-size: 7pt !important;
+    line-height: 1.36 !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-remarks-list li {
-    margin-bottom: 0.5mm !important;
+    margin-bottom: 0.4mm !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-bank {
-    margin-top: 1.8mm !important;
-    padding-top: 1.5mm !important;
-    font-size: 7.4pt !important;
+    margin-top: 1.4mm !important;
+    padding-top: 1.2mm !important;
+    font-size: 7pt !important;
   }
 
   body.sbq-print-mode #sb-quote-print-root .sbq-doc-footer {
-    margin-top: 2.5mm !important;
-    font-size: 7pt !important;
+    margin-top: 2mm !important;
+    font-size: 6.8pt !important;
   }
 }

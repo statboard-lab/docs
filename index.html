@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StatBoard Edu (SB-EDU-20) — 教育・研究向け精密ポテンショスタット</title>
-  <meta name="description" content="印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。1 人 1 台の電気化学実習を実現する教育特化型ポテンショスタット StatBoard Edu（SB-EDU-20 Rev. 4.1）公式技術・見積サイト。">
+  <title>StatBoard Edu（SB-EDU-20）— 教育・研究向け USB ポテンショスタット［日本国内限定］</title>
+  <meta name="description" content="1人1台の電気化学を、税込18,480円から。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。USB-C 接続・Chrome/Edge で即計測できる教育特化型ポテンショスタット StatBoard Edu（SB-EDU-20 Rev. 4.1）。日本国内限定販売。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
@@ -25,11 +25,11 @@
       </a>
 
       <nav class="site-nav" id="site-nav" aria-label="Primary Navigation">
-        <a href="#overview" class="nav-link">OVERVIEW</a>
-        <a href="#hardware" class="nav-link">HARDWARE</a>
-        <a href="#specs" class="nav-link">SPECS</a>
-        <a href="#lineup" class="nav-link">LINEUP</a>
-        <a href="#quote" class="nav-link">QUOTE</a>
+        <a href="#overview" class="nav-link is-active">概要 OVERVIEW</a>
+        <a href="#hardware" class="nav-link">設計 HARDWARE</a>
+        <a href="#specs" class="nav-link">仕様 SPECS</a>
+        <a href="#lineup" class="nav-link">価格 LINEUP</a>
+        <a href="#quote" class="nav-link">見積 QUOTE</a>
       </nav>
 
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="メニューを開く">
@@ -40,25 +40,38 @@
     </div>
   </header>
 
+  <div class="region-notice-bar" id="region-notice-bar" role="region" aria-label="Japan Domestic Sales Notice" hidden>
+    <div class="region-notice-inner">
+      <p class="region-notice-text" id="region-notice-text">NOTICE: StatBoard Edu is sold and shipped exclusively within Japan. Not CE / UKCA / FCC certified. Export or overseas use is prohibited.</p>
+      <button type="button" class="region-notice-close" id="region-notice-close" aria-label="通知を閉じる">CLOSE</button>
+    </div>
+  </div>
+
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
     <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile Navigation"></nav>
   </div>
 
   <main id="main-content">
-    <div id="sections-main"></div>
+    <div id="section-hero-root"></div>
+
+    <section id="comparison" class="data-section" aria-labelledby="comparison-heading"></section>
+
+    <section id="hardware" class="data-section hardware-section" aria-labelledby="hardware-heading"></section>
+
+    <section id="software" class="data-section software-section" aria-labelledby="software-heading"></section>
+
+    <section id="engineering-note" class="data-section" aria-labelledby="engineering-note-heading"></section>
 
     <section id="specs" class="data-section" aria-labelledby="specs-heading"></section>
 
     <section id="lineup" class="data-section" aria-labelledby="lineup-heading"></section>
 
-    <div id="sections-pre-quote"></div>
-
     <section id="quote" class="data-section quote-section" aria-labelledby="quote-heading">
       <div class="data-inner">
         <div class="data-header">
-          <p class="eyebrow" id="quote-eyebrow">INSTANT QUOTATION</p>
-          <h2 class="data-heading" id="quote-heading">REQUEST A QUOTE</h2>
-          <p class="data-lead" id="quote-lead">必要数量とご担当者様情報を入力すると、日本の大学・法人検収に対応した A4 正式見積書を即時発行します。</p>
+          <p class="eyebrow" id="quote-eyebrow">QUOTATION / 見積書作成・導入相談</p>
+          <h2 class="data-heading" id="quote-heading">見積書を作成・導入相談</h2>
+          <p class="data-lead" id="quote-lead">大学公費・民間法人・個人購入のすべてに対応。品目と数量を選択すると A4 見積書を即時発行できます（日本国内限定販売）。</p>
         </div>
         <div id="quote-app-root"></div>
       </div>
@@ -68,6 +81,8 @@
   </main>
 
   <footer class="site-footer" id="site-footer"></footer>
+
+  <div id="sb-summary-print-root" class="sb-summary-print-root" aria-hidden="true"></div>
 
   <script src="data/default-content.js"></script>
   <script src="quote.js"></script>
