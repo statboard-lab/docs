@@ -79,14 +79,15 @@
     return headerH + noticeH + extra;
   }
 
-  function easeOutQuint(t) {
-    var inv = 1 - t;
-    return 1 - inv * inv * inv * inv * inv;
+  function easeInOutQuart(t) {
+    return t < 0.5
+      ? 8 * t * t * t * t
+      : 1 - Math.pow(-2 * t + 2, 4) / 2;
   }
 
   function computeScrollDuration(distance) {
     var absDist = Math.abs(distance);
-    return Math.round(Math.max(480, Math.min(900, 460 + absDist * 0.14)));
+    return Math.round(Math.max(680, Math.min(1150, 620 + absDist * 0.12)));
   }
 
   function isInsideHiddenAncestor(el) {
@@ -149,7 +150,7 @@
     var startY = getScrollY();
     var delta = clampedTarget - startY;
 
-    if (Math.abs(delta) < 2 || prefersReducedMotion()) {
+    if (Math.abs(delta) < 2) {
       global.scrollTo(0, clampedTarget);
       if (onComplete) onComplete(false);
       return;
@@ -185,7 +186,7 @@
       if (startTime === null) startTime = timestamp;
       var elapsed = timestamp - startTime;
       var progress = Math.min(1, elapsed / duration);
-      var eased = easeOutQuint(progress);
+      var eased = easeInOutQuart(progress);
       var currentY = startY + delta * eased;
 
       global.scrollTo(0, currentY);
