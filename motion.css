@@ -1,0 +1,258 @@
+/* ==========================================================================
+   StatBoard Edu — Monochrome Precision Motion System
+   Design language: SpaceX / Precision Industrial Instruments
+   Constraints:
+     - Strict 90-degree geometry (border-radius: 0)
+     - Zero box-shadow, zero drop-shadow, zero backdrop-filter
+     - Strict monochrome (#000000, #FFFFFF, rgba(255, 255, 255, ...))
+     - GPU-composited properties (transform, opacity) & sharp deceleration
+   ========================================================================== */
+
+:root {
+  --motion-ease: var(--ease-sharp, cubic-bezier(0.19, 1, 0.22, 1));
+  --motion-dur-reveal: 0.65s;
+  --motion-dur-tab: 0.38s;
+  --motion-dur-accordion: 0.34s;
+  --motion-dur-pulse: 1.1s;
+}
+
+/* ==========================================================================
+   1. 1px Precision Scroll Progress Bar
+   ========================================================================== */
+
+.scroll-progress-bar {
+  position: fixed;
+  top: calc(var(--header-height, 76px) - 1px);
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background-color: #FFFFFF;
+  opacity: 0.85;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+  pointer-events: none;
+  z-index: 101;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.site-header > .scroll-progress-bar {
+  position: absolute;
+  top: auto;
+  bottom: -1px;
+  left: 0;
+}
+
+/* ==========================================================================
+   2. Precision Scroll Reveal (Progressive Enhancement — Safe Without JS)
+   ========================================================================== */
+
+html.sb-motion-ready [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity var(--motion-dur-reveal) var(--motion-ease),
+    transform var(--motion-dur-reveal) var(--motion-ease);
+  will-change: opacity, transform;
+}
+
+html.sb-motion-ready [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+html.sb-motion-ready [data-reveal][data-reveal-delay="0"] {
+  transition-delay: 0ms;
+}
+
+html.sb-motion-ready [data-reveal][data-reveal-delay="1"] {
+  transition-delay: 50ms;
+}
+
+html.sb-motion-ready [data-reveal][data-reveal-delay="2"] {
+  transition-delay: 100ms;
+}
+
+html.sb-motion-ready [data-reveal][data-reveal-delay="3"] {
+  transition-delay: 150ms;
+}
+
+html.sb-motion-ready [data-reveal][data-reveal-delay="4"] {
+  transition-delay: 200ms;
+}
+
+/* ==========================================================================
+   3. 4-Tab Hub Sliding Indicator & Quiet Panel Entrance
+   ========================================================================== */
+
+.tech-hub-tabs {
+  position: relative;
+}
+
+.tech-tab-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background-color: #FFFFFF;
+  transform: translate3d(0, 0, 0) scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--motion-dur-tab) var(--motion-ease),
+    opacity 0.2s var(--motion-ease);
+  will-change: transform;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (min-width: 961px) {
+  html.sb-motion-ready .tech-hub-tabs .tech-tab.is-active {
+    border-bottom-color: transparent;
+  }
+}
+
+@media (max-width: 960px) {
+  .tech-tab-indicator {
+    display: none;
+  }
+
+  html.sb-motion-ready .tech-hub-tabs .tech-tab.is-active {
+    border-bottom-color: #FFFFFF;
+  }
+}
+
+@keyframes sbTabPanelEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tech-panel.is-tab-entering {
+  animation: sbTabPanelEnter var(--motion-dur-tab) var(--motion-ease) both;
+}
+
+/* ==========================================================================
+   4. Quote SKU Auto-Select Precision Highlight Pulse (No Shadow, 0px Radius)
+   ========================================================================== */
+
+@keyframes sbFocusPulse {
+  0% {
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+  18% {
+    background-color: rgba(255, 255, 255, 0.14);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.sb-focus-pulse,
+tr.sb-focus-pulse > td {
+  animation: sbFocusPulse var(--motion-dur-pulse) var(--motion-ease) both;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   5. Hero Parallax Optimization & Quiet Accordion Reveal
+   ========================================================================== */
+
+.hero-media-wrap {
+  overflow: hidden;
+}
+
+.visual-bg {
+  will-change: transform;
+}
+
+@keyframes sbAccordionReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.inline-accordion[open] .inline-accordion-body {
+  animation: sbAccordionReveal var(--motion-dur-accordion) var(--motion-ease) both;
+}
+
+/* ==========================================================================
+   6. Accessibility — Reduced Motion Guard
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html.sb-motion-ready [data-reveal],
+  html.sb-motion-ready [data-reveal].is-revealed {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .tech-tab-indicator {
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .tech-panel.is-tab-entering,
+  .sb-focus-pulse,
+  tr.sb-focus-pulse > td,
+  .inline-accordion[open] .inline-accordion-body {
+    animation: none !important;
+  }
+
+  .visual-bg {
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ==========================================================================
+   7. Print Safety Guard — Prevent Blank A4 Quote / Approval Sheets
+   ========================================================================== */
+
+@media print {
+  [data-reveal],
+  html.sb-motion-ready [data-reveal],
+  html.sb-motion-ready [data-reveal].is-revealed {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    will-change: auto !important;
+  }
+
+  .scroll-progress-bar,
+  .tech-tab-indicator {
+    display: none !important;
+  }
+
+  .tech-panel.is-tab-entering,
+  .sb-focus-pulse,
+  tr.sb-focus-pulse > td,
+  .inline-accordion[open] .inline-accordion-body {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .visual-bg {
+    transform: none !important;
+    will-change: auto !important;
+  }
+}

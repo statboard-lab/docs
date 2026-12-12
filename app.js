@@ -146,11 +146,13 @@
     if (navEl) {
       navEl.innerHTML = items
         .map(function (item, idx) {
+          var isQuote = item && item.href === '#quote';
           return (
             '<a href="' +
             escapeHtml(sanitizeHref(item.href)) +
             '" class="nav-link' +
             (idx === 0 ? ' is-active' : '') +
+            (isQuote ? ' nav-link--cta' : '') +
             '">' +
             escapeHtml(item.label) +
             '</a>'
@@ -273,8 +275,8 @@
       (sec.imageCaption
         ? '<p class="media-caption">' + escapeHtml(sec.imageCaption) + '</p>'
         : '') +
-      '<a href="#comparison" class="scroll-cue" aria-label="次のセクションへスクロール">' +
-      '<span class="scroll-cue-label">SCROLL</span>' +
+      '<a href="#lineup" class="scroll-cue" aria-label="価格・モデル一覧へスクロール">' +
+      '<span class="scroll-cue-label">LINEUP</span>' +
       '<span class="scroll-cue-line" aria-hidden="true"></span>' +
       '</a>' +
       '</div>' +
@@ -895,8 +897,63 @@
       })
       .join('');
 
+    function findItemBySku(sku) {
+      for (var k = 0; k < items.length; k++) {
+        if (items[k] && items[k].sku === sku) return items[k];
+      }
+      return null;
+    }
+
+    function priceTextForItem(item, fallbackIncl, fallbackExcl) {
+      if (!item) {
+        return { incl: fallbackIncl, excl: fallbackExcl, unit: '式' };
+      }
+      var ex = Number(item.priceExclTax) || fallbackExcl;
+      var inc =
+        item.priceInclTax !== undefined && item.priceInclTax !== null
+          ? Number(item.priceInclTax)
+          : Math.floor(ex * (1 + rate));
+      return { incl: inc, excl: ex, unit: item.unit || '台' };
+    }
+
+    var kitItem = findItemBySku('SB-EDU-20-KIT');
+    var pack4Item = findItemBySku('SB-EDU-20-4P');
+    var pack20Item = findItemBySku('SB-EDU-20-20P');
+    var kitPrice = priceTextForItem(kitItem, 21780, 19800);
+    var pack4Price = priceTextForItem(pack4Item, 79200, 72000);
+    var pack20Price = priceTextForItem(pack20Item, 371800, 338000);
+
+    var fastTrackHtml =
+      '<div class="fast-track-block">' +
+      '<p class="fast-track-kicker">QUICK SELECTION / 目的別おすすめモデル（ワンクリックで見積フォームへ追加）</p>' +
+      '<div class="fast-track-grid">' +
+      '<div class="fast-track-col">' +
+      '<p class="fast-track-step">01 / 個人・1台目評価</p>' +
+      '<h3 class="fast-track-title">StatBoard Edu Kit</h3>' +
+      '<p class="fast-track-price">税込 ' + escapeHtml(formatYen(kitPrice.incl)) + ' 円 <span class="fast-track-excl">（税抜 ' + escapeHtml(formatYen(kitPrice.excl)) + ' 円）</span></p>' +
+      '<p class="fast-track-desc">初めての方はこれ。本体＋色分け3芯シールド線＋StatClip-SPE＋USBケーブル＋4テーマ実習ガイド一式。</p>' +
+      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-KIT" data-buyer-type="individual"><span>1台で見積を作成する</span></a>' +
+      '</div>' +
+      '<div class="fast-track-col">' +
+      '<p class="fast-track-step">02 / 研究室・企業 R&amp;D</p>' +
+      '<h3 class="fast-track-title">Lab 4-Pack</h3>' +
+      '<p class="fast-track-price">税込 ' + escapeHtml(formatYen(pack4Price.incl)) + ' 円 <span class="fast-track-excl">（税抜 ' + escapeHtml(formatYen(pack4Price.excl)) + ' 円）</span></p>' +
+      '<p class="fast-track-desc">Edu Kit × 4台＋4ポートUSBハブ。法人請求書払い（検収後翌月末）・商社経由・3点書類発行に対応。</p>' +
+      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-4P" data-buyer-type="corporate"><span>4台パックで見積を作成</span></a>' +
+      '</div>' +
+      '<div class="fast-track-col">' +
+      '<p class="fast-track-step">03 / 学生実習・学科導入</p>' +
+      '<h3 class="fast-track-title">Class-20 Pack</h3>' +
+      '<p class="fast-track-price">税込 ' + escapeHtml(formatYen(pack20Price.incl)) + ' 円 <span class="fast-track-excl">（税抜 ' + escapeHtml(formatYen(pack20Price.excl)) + ' 円）</span></p>' +
+      '<p class="fast-track-desc">Edu Kit × 20台＋収納ケース（保守予備基板1枚込）。見積PDFで全行単価10万円未満（消耗品費区分）へ自動分離。</p>' +
+      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-20P" data-buyer-type="academic"><span>20台パックで見積を作成</span></a>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
+
     el.innerHTML =
       '<div class="data-inner">' +
+      '<div class="data-header-row">' +
       '<div class="data-header">' +
       (lineup.eyebrow
         ? '<p class="eyebrow">' + escapeHtml(lineup.eyebrow) + '</p>'
@@ -908,51 +965,71 @@
         ? '<p class="data-lead">' + formatCopyHtml(lineup.lead) + '</p>'
         : '') +
       '</div>' +
-      (Array.isArray(lineup.guideRows) && lineup.guideRows.length
-        ? '<div class="sub-block">' +
-          '<h3 class="subtable-title">' +
-          escapeHtml(lineup.guideTitle || 'Core vs Kit の選び方') +
-          '</h3>' +
-          '<table class="data-table"><tbody>' +
-          renderSimpleTableRows(lineup.guideRows) +
-          '</tbody></table>' +
-          '</div>'
-        : '') +
+      '<button type="button" class="ghost-btn ghost-btn--compact" id="print-summary-btn-lineup"><span>A4 稟議用 製品概要シートを印刷</span></button>' +
+      '</div>' +
+      fastTrackHtml +
       '<div class="sub-block">' +
-      '<h3 class="subtable-title">MODELS &amp; PACKS / 製品ラインナップ（税込総額表示）</h3>' +
+      '<h3 class="subtable-title">MODELS &amp; PACKS / 全 5 モデル一覧（税込総額表示）</h3>' +
       '<table class="data-table"><tbody>' +
       rowsHtml +
       '</tbody></table>' +
       '</div>' +
+      (Array.isArray(lineup.guideRows) && lineup.guideRows.length
+        ? '<details class="inline-accordion" open>' +
+          '<summary class="inline-accordion-summary">' +
+          '<span>' + escapeHtml(lineup.guideTitle || 'Core vs Kit の選び方・別途用意するもの') + '</span>' +
+          '<span class="inline-accordion-icon" aria-hidden="true"></span>' +
+          '</summary>' +
+          '<div class="inline-accordion-body">' +
+          '<table class="data-table"><tbody>' +
+          renderSimpleTableRows(lineup.guideRows) +
+          '</tbody></table>' +
+          '</div>' +
+          '</details>'
+        : '') +
       (Array.isArray(lineup.purchaseFlowRows) && lineup.purchaseFlowRows.length
-        ? '<div class="sub-block">' +
-          '<h3 class="subtable-title">' +
-          escapeHtml(lineup.purchaseFlowTitle || '購入ルートと導入フロー') +
-          '</h3>' +
+        ? '<details class="inline-accordion">' +
+          '<summary class="inline-accordion-summary">' +
+          '<span>' + escapeHtml(lineup.purchaseFlowTitle || '購入ルートと導入フロー（個人・法人・大学公費）') + '</span>' +
+          '<span class="inline-accordion-icon" aria-hidden="true"></span>' +
+          '</summary>' +
+          '<div class="inline-accordion-body">' +
           '<table class="data-table"><tbody>' +
           renderSimpleTableRows(lineup.purchaseFlowRows) +
           '</tbody></table>' +
-          '</div>'
+          '</div>' +
+          '</details>'
         : '') +
       (Array.isArray(lineup.warrantyRows) && lineup.warrantyRows.length
-        ? '<div class="sub-block">' +
-          '<h3 class="subtable-title">' +
-          escapeHtml(lineup.warrantyTitle || '保証・修理・保守部品') +
-          '</h3>' +
+        ? '<details class="inline-accordion">' +
+          '<summary class="inline-accordion-summary">' +
+          '<span>' + escapeHtml(lineup.warrantyTitle || '保証・学生破損時の交換・保守部品') + '</span>' +
+          '<span class="inline-accordion-icon" aria-hidden="true"></span>' +
+          '</summary>' +
+          '<div class="inline-accordion-body">' +
           '<table class="data-table"><tbody>' +
           renderSimpleTableRows(lineup.warrantyRows) +
           '</tbody></table>' +
-          '</div>'
+          '</div>' +
+          '</details>'
         : '') +
       '</div>';
+
+    var printLineupBtn = document.getElementById('print-summary-btn-lineup');
+    if (printLineupBtn) {
+      printLineupBtn.addEventListener('click', printApprovalSummary);
+    }
 
     var selectLinks = el.querySelectorAll('[data-select-sku]');
     for (var i = 0; i < selectLinks.length; i++) {
       selectLinks[i].addEventListener('click', function (ev) {
         var sku = ev.currentTarget.getAttribute('data-select-sku');
+        var buyerType = ev.currentTarget.getAttribute('data-buyer-type') || '';
         if (!sku) return;
         window.dispatchEvent(
-          new CustomEvent('statboard:select-sku', { detail: { sku: sku } })
+          new CustomEvent('statboard:select-sku', {
+            detail: { sku: sku, buyerType: buyerType }
+          })
         );
       });
     }
@@ -1180,12 +1257,14 @@
 
     var scrollY = window.scrollY + 140;
     var activeHref = navLinks[0].getAttribute('href');
+    var bestTop = -Infinity;
 
     for (var i = 0; i < navLinks.length; i++) {
       var href = navLinks[i].getAttribute('href');
       if (!href || href.indexOf('#') !== 0) continue;
       var target = document.querySelector(href);
-      if (target && target.offsetTop <= scrollY) {
+      if (target && target.offsetTop <= scrollY && target.offsetTop >= bestTop) {
+        bestTop = target.offsetTop;
         activeHref = href;
       }
     }
@@ -1193,6 +1272,97 @@
     for (var j = 0; j < navLinks.length; j++) {
       var isMatch = navLinks[j].getAttribute('href') === activeHref;
       navLinks[j].classList.toggle('is-active', isMatch);
+    }
+  }
+
+  function activateTechTab(tabKey) {
+    var key = tabKey || 'specs';
+    var tabs = document.querySelectorAll('[data-tech-tab]');
+    var panels = document.querySelectorAll('[data-tech-panel]');
+    for (var i = 0; i < tabs.length; i++) {
+      var isMatch = tabs[i].getAttribute('data-tech-tab') === key;
+      tabs[i].classList.toggle('is-active', isMatch);
+      tabs[i].setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    }
+    for (var j = 0; j < panels.length; j++) {
+      var pMatch = panels[j].getAttribute('data-tech-panel') === key;
+      panels[j].hidden = !pMatch;
+    }
+  }
+
+  function resolveTabForHash(hash) {
+    if (!hash) return null;
+    if (hash === '#specs') return 'specs';
+    if (
+      hash === '#hardware' ||
+      hash === '#hardware-top-view' ||
+      hash === '#hardware-layers-view' ||
+      hash === '#hardware-diagrams'
+    ) {
+      return 'hardware';
+    }
+    if (hash === '#engineering-note') return 'engineering';
+    if (hash === '#docs-legal') return 'legal';
+    return null;
+  }
+
+  function updateStickyCtaBar() {
+    var bar = document.getElementById('sticky-cta-bar');
+    if (!bar) return;
+    var hero = document.getElementById('section-hero-root');
+    var quote = document.getElementById('quote');
+    var footer = document.getElementById('site-footer');
+    var scrollY = window.scrollY || window.pageYOffset || 0;
+    var heroBottom = hero ? hero.offsetTop + hero.offsetHeight - 140 : 520;
+    var pastHero = scrollY > heroBottom;
+    var inQuote = false;
+    if (quote) {
+      var rect = quote.getBoundingClientRect();
+      if (rect.top < window.innerHeight - 100 && rect.bottom > 100) {
+        inQuote = true;
+      }
+    }
+    var inFooter = false;
+    if (footer) {
+      var fRect = footer.getBoundingClientRect();
+      if (fRect.top < window.innerHeight - 40) {
+        inFooter = true;
+      }
+    }
+    bar.classList.toggle('is-visible', pastHero && !inQuote && !inFooter);
+  }
+
+  function syncStickyCtaCopy(content) {
+    var bar = document.getElementById('sticky-cta-bar');
+    if (!bar || !content) return;
+    var priceEl = bar.querySelector('.sticky-cta-price');
+    var items =
+      content.lineup && Array.isArray(content.lineup.items)
+        ? content.lineup.items
+        : [];
+    if (!priceEl || !items.length) return;
+    var rate =
+      content.quoteConfig && isFinite(Number(content.quoteConfig.taxRate))
+        ? Number(content.quoteConfig.taxRate)
+        : 0.1;
+    var minIncl = Infinity;
+    var kitIncl = null;
+    for (var i = 0; i < items.length; i++) {
+      var ex = Number(items[i].priceExclTax) || 0;
+      var inc =
+        items[i].priceInclTax !== undefined && items[i].priceInclTax !== null
+          ? Number(items[i].priceInclTax)
+          : Math.floor(ex * (1 + rate));
+      if (inc > 0 && inc < minIncl) minIncl = inc;
+      if (items[i].sku === 'SB-EDU-20-KIT') kitIncl = inc;
+    }
+    if (isFinite(minIncl)) {
+      priceEl.textContent =
+        '税込 ' +
+        formatYen(minIncl) +
+        ' 円〜' +
+        (kitIncl ? '（入門 Kit ' + formatYen(kitIncl) + ' 円）' : '') +
+        '／日本国内限定';
     }
   }
 
@@ -1204,19 +1374,34 @@
     renderNav(content.nav);
     renderRegionNotice(content.regionPolicy);
     renderHero(content.sections, content.regionPolicy);
-    renderComparison(content.comparison);
-    renderHardware(content.hardwareDetails, content.sections);
-    renderSoftware(content.softwareAndSyllabus, content.sections);
-    renderEngineeringStory(content.engineeringStory);
-    renderSpecs(content.specs);
     renderLineup(
       content.lineup,
       content.quoteConfig ? content.quoteConfig.taxRate : 0.1
     );
+    renderComparison(content.comparison);
+    renderSoftware(content.softwareAndSyllabus, content.sections);
     renderQuoteSection(content);
+    renderSpecs(content.specs);
+    renderHardware(content.hardwareDetails, content.sections);
+    renderEngineeringStory(content.engineeringStory);
     renderDocsAndLegal(content.docsAndLegal);
     renderFooter(content.footer);
+    syncStickyCtaCopy(content);
+
+    var initialTab = resolveTabForHash(window.location.hash);
+    if (initialTab) {
+      activateTechTab(initialTab);
+    }
+
     updateActiveNavLink();
+    updateStickyCtaBar();
+
+    if (
+      window.StatBoardMotion &&
+      typeof window.StatBoardMotion.refresh === 'function'
+    ) {
+      window.StatBoardMotion.refresh();
+    }
   }
 
   function closeMobileMenu() {
@@ -1248,10 +1433,53 @@
         }
       }
       updateActiveNavLink();
+      updateStickyCtaBar();
     }
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
+
+    var techTabs = document.querySelectorAll('[data-tech-tab]');
+    for (var t = 0; t < techTabs.length; t++) {
+      techTabs[t].addEventListener('click', function (ev) {
+        if (window.StatBoardMotion) return;
+        var key = ev.currentTarget.getAttribute('data-tech-tab');
+        if (key) activateTechTab(key);
+      });
+    }
+
+    document.addEventListener('click', function (ev) {
+      if (
+        window.StatBoardMotion &&
+        typeof window.StatBoardMotion.scrollToHash === 'function'
+      ) {
+        return;
+      }
+      var anchor = ev.target && ev.target.closest ? ev.target.closest('a[href^="#"]') : null;
+      if (!anchor) return;
+      var href = anchor.getAttribute('href');
+      var targetTab = resolveTabForHash(href);
+      if (targetTab) {
+        activateTechTab(targetTab);
+        var hub = document.getElementById('technical-hub');
+        if (hub) {
+          ev.preventDefault();
+          var targetEl = document.querySelector(href) || hub;
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+
+    window.addEventListener('hashchange', function () {
+      if (
+        window.StatBoardMotion &&
+        typeof window.StatBoardMotion.scrollToHash === 'function'
+      ) {
+        return;
+      }
+      var targetTab = resolveTabForHash(window.location.hash);
+      if (targetTab) activateTechTab(targetTab);
+    });
 
     if (toggle && menu) {
       toggle.addEventListener('click', function () {

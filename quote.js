@@ -1445,12 +1445,23 @@
       }
     });
 
-    // Listen to "ADD TO QUOTE" clicks dispatched from app.js (#lineup)
+    // Listen to "ADD TO QUOTE" / Fast-Track clicks dispatched from app.js (#lineup)
     global.addEventListener('statboard:select-sku', function (e) {
       var sku = e && e.detail && e.detail.sku ? String(e.detail.sku) : '';
+      var buyerType =
+        e && e.detail && e.detail.buyerType ? String(e.detail.buyerType) : '';
       if (!sku || !_activeContainer) return;
       var entry = _stateStore.get(_activeContainer);
       if (!entry || entry.state.region !== 'JP') return;
+      if (
+        buyerType === 'individual' ||
+        buyerType === 'corporate' ||
+        buyerType === 'academic'
+      ) {
+        entry.state.customerType = buyerType;
+        entry.state.honorific = buyerType === 'individual' ? '様' : '御中';
+        applyCustomerTypeDom(_activeContainer, entry.state);
+      }
       var cur = Math.max(0, Math.floor(parseNumeric(entry.state.quantities[sku], 0)));
       entry.state.quantities[sku] = Math.min(999, cur + 1);
       updateSummaryDom(_activeContainer, entry.state, entry.siteContent);

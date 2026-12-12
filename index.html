@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="quote-print.css">
 </head>
 <body>
@@ -26,10 +27,10 @@
 
       <nav class="site-nav" id="site-nav" aria-label="Primary Navigation">
         <a href="#overview" class="nav-link is-active">概要 OVERVIEW</a>
-        <a href="#hardware" class="nav-link">設計 HARDWARE</a>
-        <a href="#specs" class="nav-link">仕様 SPECS</a>
         <a href="#lineup" class="nav-link">価格 LINEUP</a>
-        <a href="#quote" class="nav-link">見積 QUOTE</a>
+        <a href="#comparison" class="nav-link">比較 VALUE</a>
+        <a href="#technical-hub" class="nav-link">技術・法務 DOCS</a>
+        <a href="#quote" class="nav-link nav-link--cta">見積 QUOTE</a>
       </nav>
 
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="メニューを開く">
@@ -54,17 +55,11 @@
   <main id="main-content">
     <div id="section-hero-root"></div>
 
+    <section id="lineup" class="data-section lineup-section" aria-labelledby="lineup-heading"></section>
+
     <section id="comparison" class="data-section" aria-labelledby="comparison-heading"></section>
 
-    <section id="hardware" class="data-section hardware-section" aria-labelledby="hardware-heading"></section>
-
     <section id="software" class="data-section software-section" aria-labelledby="software-heading"></section>
-
-    <section id="engineering-note" class="data-section" aria-labelledby="engineering-note-heading"></section>
-
-    <section id="specs" class="data-section" aria-labelledby="specs-heading"></section>
-
-    <section id="lineup" class="data-section" aria-labelledby="lineup-heading"></section>
 
     <section id="quote" class="data-section quote-section" aria-labelledby="quote-heading">
       <div class="data-inner">
@@ -77,8 +72,43 @@
       </div>
     </section>
 
-    <section id="docs-legal" class="data-section" aria-labelledby="docs-legal-heading"></section>
+    <section id="technical-hub" class="data-section tech-hub-section" aria-labelledby="tech-hub-heading">
+      <div class="data-inner">
+        <div class="data-header">
+          <p class="eyebrow">TECHNICAL DOCUMENTATION &amp; LEGAL / 技術仕様・設計図版・安全法務</p>
+          <h2 class="data-heading" id="tech-hub-heading">技術詳細・回路設計・安全マニュアル</h2>
+          <p class="data-lead">定量仕様、4 層基板アートワーク・回路ブロック図、設計背景、および基板裏面 QR コード対応の安全マニュアル・特定商取引法表記をタブ切替で閲覧できます。</p>
+        </div>
+
+        <div class="tech-hub-tabs" role="tablist" aria-label="技術詳細・法務カテゴリ">
+          <button type="button" class="tech-tab is-active" id="tab-btn-specs" role="tab" aria-selected="true" aria-controls="specs" data-tech-tab="specs">01 / 定量仕様・動作限界</button>
+          <button type="button" class="tech-tab" id="tab-btn-hardware" role="tab" aria-selected="false" aria-controls="hardware" data-tech-tab="hardware">02 / ハードウェア・回路図</button>
+          <button type="button" class="tech-tab" id="tab-btn-engineering" role="tab" aria-selected="false" aria-controls="engineering-note" data-tech-tab="engineering">03 / 設計背景・国内校正</button>
+          <button type="button" class="tech-tab" id="tab-btn-legal" role="tab" aria-selected="false" aria-controls="docs-legal" data-tech-tab="legal">04 / 安全ガイド・法務・OSS</button>
+        </div>
+
+        <div class="tech-hub-panels">
+          <section id="specs" class="tech-panel" role="tabpanel" aria-labelledby="tab-btn-specs" data-tech-panel="specs"></section>
+          <section id="hardware" class="tech-panel hardware-section" role="tabpanel" aria-labelledby="tab-btn-hardware" data-tech-panel="hardware" hidden></section>
+          <section id="engineering-note" class="tech-panel" role="tabpanel" aria-labelledby="tab-btn-engineering" data-tech-panel="engineering" hidden></section>
+          <section id="docs-legal" class="tech-panel" role="tabpanel" aria-labelledby="tab-btn-legal" data-tech-panel="legal" hidden></section>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <aside class="sticky-cta-bar" id="sticky-cta-bar" aria-label="購入・見積ショートカット">
+    <div class="sticky-cta-inner">
+      <div class="sticky-cta-meta">
+        <span class="sticky-cta-brand">STATBOARD EDU</span>
+        <span class="sticky-cta-price">税込 18,480 円〜（入門 Kit 21,780 円）／日本国内限定</span>
+      </div>
+      <div class="sticky-cta-actions">
+        <a href="#lineup" class="sticky-cta-link">モデルを選ぶ</a>
+        <a href="#quote" class="ghost-btn ghost-btn--bar"><span>見積書を作成</span></a>
+      </div>
+    </div>
+  </aside>
 
   <footer class="site-footer" id="site-footer"></footer>
 
@@ -86,6 +116,7 @@
 
   <script src="data/default-content.js"></script>
   <script src="quote.js"></script>
+  <script src="motion.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

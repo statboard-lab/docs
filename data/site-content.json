@@ -26,9 +26,9 @@
   },
   "nav": [
     { "id": "nav-overview", "label": "概要 OVERVIEW", "href": "#overview" },
-    { "id": "nav-hardware", "label": "設計 HARDWARE", "href": "#hardware" },
-    { "id": "nav-specs", "label": "仕様 SPECS", "href": "#specs" },
     { "id": "nav-lineup", "label": "価格 LINEUP", "href": "#lineup" },
+    { "id": "nav-comparison", "label": "比較 VALUE", "href": "#comparison" },
+    { "id": "nav-docs", "label": "技術・法務 DOCS", "href": "#technical-hub" },
     { "id": "nav-quote", "label": "見積 QUOTE", "href": "#quote" }
   ],
   "sections": [
@@ -41,10 +41,10 @@
       "heading": "1人1台の電気化学を、18,480円から。",
       "body": "USB-C 接続・Chrome / Edge で即計測。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。個人1台から大学公費20台・法人請求書払いまで対応（初号試作検証中・参考見積 PDF 作成対応）。",
       "subNotice": "日本国内限定販売（CE / UKCA / FCC 未取得のため国外発送・持ち出し・輸出不可）",
-      "ctaLabel": "見積書を作成・導入相談",
-      "ctaHref": "#quote",
-      "secondaryCtaLabel": "価格・モデル比較を見る",
-      "secondaryCtaHref": "#lineup",
+      "ctaLabel": "価格・モデルを選ぶ",
+      "ctaHref": "#lineup",
+      "secondaryCtaLabel": "すぐ見積書を作成",
+      "secondaryCtaHref": "#quote",
       "image": "assets/hero-instrument.jpg",
       "imageAlt": "StatBoard Edu（SB-EDU-20 Rev. 4.1）3D設計モデル斜視図。USB-C、RP2040、アナログ計測回路、内蔵ダミーセルおよび4色テスト端子を実装。",
       "imageCaption": "Rev. 4.1 3D設計モデル（初号試作実写へ順次差替）",
