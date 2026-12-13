@@ -90,12 +90,12 @@
       "enabled": true,
       "eyebrow": "BROWSER WORKSTATION / Chrome・Edge WebSerial",
       "heading": "インストール不要。つないで 30 秒で CV 掃引",
-      "body": "Chrome または Edge から直接 USB 接続し、50/60 Hz 自動判定 PLC 積分で商用電源ハムを除去しながらリアルタイム描画。測定データは端末内のみに留まり、外部サーバーへ送信しない。掲載画面は開発ベース機（CoreStat v3.0）での WebSerial UI 稼働画面および内蔵理論ダミーセル波形（[THEORY]）表示例であり、StatBoard Edu Rev. 4.1 正式版では ±10 µA〜±10 mA 4 レンジ・最大 500 mV/s・SWV/OCV 仕様へ最適化予定。",
-      "ctaLabel": "IT 要件・シラバスを見る",
-      "ctaHref": "#software-details",
+      "body": "Chrome または Edge から直接 USB 接続し、50/60 Hz 自動判定 PLC 積分で商用電源ハムを除去しながらリアルタイム描画。測定データは端末内のみに留まり、外部サーバーへ送信しない。StatBoard Edu Rev. 4.1 専用 WebSerial 計測ワークステーション画面（内蔵仮想エミュレータ描画例）。実機がなくてもブラウザから今すぐ起動して操作感・ピーク解析・CSV 出力を事前体験可能。",
+      "ctaLabel": "Web 計測アプリを今すぐ体験する",
+      "ctaHref": "./app/index.html",
       "image": "assets/webui-screen.jpg",
-      "imageAlt": "開発ベース機（CoreStat v3.0）での WebSerial UI 稼働画面および内蔵理論ダミーセル波形（[THEORY]）表示例。",
-      "imageCaption": "開発ベース機（CoreStat v3.0）WebSerial UI 稼働画面・内蔵理論ダミーセル波形（[THEORY]）表示例（StatBoard Edu Rev. 4.1 正式版では 4 レンジ・最大 500 mV/s・SWV/OCV 仕様へ最適化予定）",
+      "imageAlt": "StatBoard Edu（SB-EDU-20 Rev. 4.1）専用 WebSerial 計測ワークステーション画面（内蔵仮想エミュレータでのフェリシアン化カリウム CV 描画例）。",
+      "imageCaption": "StatBoard Edu Rev. 4.1 専用 WebSerial 計測ワークステーション画面（内蔵仮想エミュレータ描画例）。ブラウザから今すぐ起動して操作感・CSV 出力を事前体験可能",
       "overlayOpacity": 0.7,
       "align": "left"
     }

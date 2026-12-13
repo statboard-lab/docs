@@ -21,6 +21,7 @@
     if (
       trimmed.indexOf('#') === 0 ||
       trimmed.indexOf('/') === 0 ||
+      trimmed.indexOf('./') === 0 ||
       trimmed.indexOf('https://') === 0 ||
       trimmed.indexOf('http://') === 0 ||
       trimmed.indexOf('mailto:') === 0
