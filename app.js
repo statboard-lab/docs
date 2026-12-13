@@ -525,7 +525,7 @@
       '<text x="510" y="192" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="600">B. スクリーン印刷電極接続（StatClip-SPE アダプタ）</text>' +
       '<text x="510" y="214" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="11">・標準 2.54 mm ピッチ 3 電極 SPE（DropSens / バイオデバイステクノロジー等）</text>' +
       '<text x="510" y="234" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11">PIN PITCH 2.54 mm:  [ WE ] —— [ RE ] —— [ CE ]   (50 µL DROPLET)</text>' +
-      '<text x="510" y="254" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">※ PET 基材 SPE および本体防湿コートは有機溶媒不可（水系緩衝液専用）</text>' +
+      '<text x="510" y="254" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">※ 裸基板（非防水）のため本体への液滴・有機溶媒の飛散厳禁（水系緩衝液は十分離隔）</text>' +
       '</svg>'
     );
   }
@@ -709,14 +709,16 @@
       renderSimpleTableRows(sw.itRows) +
       '</tbody></table>' +
       '</div>' +
-      '<div class="sub-block">' +
-      '<h3 class="subtable-title">' +
-      escapeHtml(sw.syllabusTitle || '付属 4 テーマ実習シラバス') +
-      '</h3>' +
-      '<table class="data-table"><tbody>' +
-      renderSimpleTableRows(sw.syllabusRows) +
-      '</tbody></table>' +
-      '</div>' +
+      (Array.isArray(sw.syllabusRows) && sw.syllabusRows.length
+        ? '<div class="sub-block">' +
+          '<h3 class="subtable-title">' +
+          escapeHtml(sw.syllabusTitle || '実習ガイド') +
+          '</h3>' +
+          '<table class="data-table"><tbody>' +
+          renderSimpleTableRows(sw.syllabusRows) +
+          '</tbody></table>' +
+          '</div>'
+        : '') +
       '</div>';
   }
 
@@ -850,6 +852,23 @@
             ? Number(item.priceInclTax)
             : Math.floor(excl * (1 + rate));
 
+        var targetHtml = item.targetSummary
+          ? '<p class="lineup-target">' + formatCopyHtml(item.targetSummary) + '</p>'
+          : '';
+        var contentsHtml =
+          Array.isArray(item.contents) && item.contents.length
+            ? '<div class="lineup-contents">' +
+              '<span class="lineup-contents-label">内容物</span>' +
+              '<ul class="lineup-contents-list">' +
+              item.contents
+                .map(function (c) {
+                  return '<li>' + formatCopyHtml(c) + '</li>';
+                })
+                .join('') +
+              '</ul>' +
+              '</div>'
+            : '<span class="cell-primary">' + formatCopyHtml(item.description) + '</span>';
+
         return (
           '<tr>' +
           '<th scope="row">' +
@@ -879,9 +898,8 @@
           escapeHtml(item.unit || '台') +
           '）</span>' +
           '</div>' +
-          '<span class="cell-primary">' +
-          formatCopyHtml(item.description) +
-          '</span>' +
+          targetHtml +
+          contentsHtml +
           (item.leadTime
             ? '<span class="lineup-leadtime">納期目安：' +
               escapeHtml(item.leadTime) +
@@ -932,7 +950,7 @@
       '<p class="fast-track-step">01 / 個人・1台目評価</p>' +
       '<h3 class="fast-track-title">StatBoard Edu Kit</h3>' +
       '<p class="fast-track-price">税込 ' + escapeHtml(formatYen(kitPrice.incl)) + ' 円 <span class="fast-track-excl">（税抜 ' + escapeHtml(formatYen(kitPrice.excl)) + ' 円）</span></p>' +
-      '<p class="fast-track-desc">初めての方はこれ。本体＋色分け3芯シールド線＋StatClip-SPE＋USBケーブル＋4テーマ実習ガイド一式。</p>' +
+      '<p class="fast-track-desc">初めての方はこれ。本体＋色分け3芯シールド線＋StatClip-SPE＋USBケーブル＋クイックスタートガイド一式。</p>' +
       '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-KIT" data-buyer-type="individual"><span>1台で見積を作成する</span></a>' +
       '</div>' +
       '<div class="fast-track-col">' +
@@ -1225,7 +1243,7 @@
       lineupRows +
       '</tbody></table>' +
       '<div class="sbs-foot">' +
-      '原産国表示：PCB/SMT 中国（JLCPCB）／最終組立・防湿コート・校正 日本 ｜ 保証：1 年間無償保証・過失破損時有償基板交換目安 税込 9,900 円 ｜ 防滴アクリル上蓋キット（参考税込 1,980 円）有償オプション対応' +
+      '原産国表示：PCB/SMT 中国（JLCPCB）／最終組立・校正 日本 ｜ 保証：1 年間無償保証・過失破損時有償基板交換目安 税込 9,900 円' +
       '</div>' +
       '</div>'
     );
