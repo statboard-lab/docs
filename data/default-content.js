@@ -343,11 +343,11 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
       },
       {
         "label": "既に電極・セルをお持ちの研究室・増設：StatBoard Edu（税込 19,800 円）",
-        "value": "本体（裸基板＋M3 10 mm 樹脂スペーサ）、色分け 3 芯シールドリード線（30 cm）、USB-A to C ケーブル＆変換アダプタ、個別校正表・ガイドの標準全部入り構成。"
+        "value": "本体（裸基板＋M3 10 mm 樹脂スペーサ）、USB-C to C ケーブル（データ通信対応・USB-A 変換アダプタ付）、個別校正表・ガイドの標準構成（電極リード線は非同梱）。"
       },
       {
         "label": "別途ご準備いただくもの（非同梱）",
-        "value": "PC（Chrome / Edge 動作可能な Windows・macOS・Linux・ChromeOS。※iPad / iPhone 非対応）、電解液・試薬。標準モデル単体の場合は電極（市販 SPE または φ3 mm 作用極・白金対極・Ag/AgCl 参照極）およびビーカー・セル。"
+        "value": "PC（Chrome / Edge 動作可能な Windows・macOS・Linux・ChromeOS。※iPad / iPhone 非対応）、電解液・試薬。標準モデル単体の場合は電極（市販 SPE または φ3 mm 作用極・白金対極・Ag/AgCl 参照極）、ビーカー・セル、および市販ミニワニ口リード線 3 本（赤・青・黒等）。"
       }
     ],
     "items": [
@@ -360,15 +360,15 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         "leadTime": "受注後 5–10 営業日（在庫時 3 営業日以内）",
         "leadTimeDaysMax": 10,
         "channelNote": "標準モデル／法人請求書払い対応／商社・生協経由（合計税抜 5 万円以上）／自社直販・スイッチサイエンス取扱予定",
-        "targetSummary": "既に電極・セルをお持ちの研究室や 2 台目以降の増設向け。リード線・USB ケーブルまで全部入りの標準モデル。",
+        "targetSummary": "既に電極・ワニ口リード線をお持ちの研究室や 2 台目以降の増設向け。データ通信対応 USB ケーブル付属の標準モデル。",
         "contents": [
           "StatBoard Edu 本体（裸基板＋M3 10 mm 樹脂スペーサ）",
-          "色分け 3 芯シールドリード線（30 cm・ミニワニ口／IC クリップ付）",
-          "USB-A to C ケーブル＆変換アダプタ",
-          "個別出荷校正表・クイックスタートガイド・安全チェックリスト"
+          "USB-C to C ケーブル（データ通信対応・USB-A 変換アダプタ付）",
+          "個別出荷校正表・クイックスタートガイド・安全チェックリスト",
+          "※電極リード線（市販ミニワニ口リード線等）は非同梱"
         ],
-        "shortDescription": "本体（裸基板＋樹脂スペーサ）＋3 芯シールド線＋USB ケーブル＋校正表・ガイド。",
-        "description": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋色分け 3 芯シールドリード線（30 cm）＋USB-A to C ケーブル＆変換アダプタ＋個別校正表・クイックスタートガイド・安全チェックリスト。",
+        "shortDescription": "本体（裸基板＋樹脂スペーサ）＋USB-C to C ケーブル（USB-A 変換付）＋校正表・ガイド（※電極リード線非同梱）。",
+        "description": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋USB-C to C ケーブル（データ通信対応・USB-A 変換アダプタ付）＋個別校正表・クイックスタートガイド・安全チェックリスト（※電極リード線非同梱）。",
         "recommended": false,
         "stripePaymentLinkUrl": "",
         "splitLines": null
@@ -384,8 +384,8 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         "channelNote": "初回・個人推奨／法人請求書払い対応／商社・生協経由（合計税抜 5 万円以上）／自社直販",
         "targetSummary": "電極をお持ちでない個人・他分野研究室・初回評価向け。届いたその日に溶液 1 滴で CV 測定を開始できる。",
         "contents": [
-          "StatBoard Edu 標準一式（本体＋3 芯シールド線＋USB ケーブル＋校正表・ガイド）",
-          "専用 3 電極 SPE クリップアダプタ（WE / RE / CE 物理色ラベル貼付済）",
+          "StatBoard Edu 標準一式（本体＋USB ケーブル＋校正表・ガイド）",
+          "専用 3 電極 SPE クリップアダプタ（ワニ口クリップ 3 本付・WE / RE / CE 物理色ラベル貼付済）",
           "改質カーボン 3 電極 SPE（2.54 mm ピッチ・WE φ4 mm・Ag/AgCl 参照極）× 10 枚",
           "StatBoard Edu 専用 接続色対応ガイド"
         ],
@@ -521,7 +521,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
       },
       {
         "label": "消耗アクセサリ単品供給",
-        "value": "色分け 3 芯シールドリード線および SPE 電極スターターセットは追加購入に対応。"
+        "value": "SPE 電極スターターセットは追加購入に対応。汎用セル用の電極リード線は市販ミニワニ口クリップ等をご利用ください。"
       }
     ]
   },

@@ -517,7 +517,7 @@
       /* Right Top: 3-Core Shielded Lead to Standard Electrodes */
       '<text x="496" y="22" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">ELECTRODE COMPATIBILITY</text>' +
       '<rect x="496" y="42" width="448" height="108" stroke="#FFFFFF" stroke-width="1"/>' +
-      '<text x="510" y="64" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="600">A. 汎用三電極セル接続（付属 3 芯シールドリード線 30 cm）</text>' +
+      '<text x="510" y="64" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="600">A. 汎用三電極セル接続（市販ミニワニ口リード線・非同梱）</text>' +
       '<text x="510" y="86" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="11">・BAS / 北斗電工 / ALS 等の市販 φ3 mm 作用極・白金線対極・Ag/AgCl 参照極へ直結</text>' +
       '<text x="510" y="106" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">・色分けミニワニ口 / IC クリップ（黒:CE / 青:RE / 赤:WE / 緑:シールド GND）</text>' +
       '<text x="510" y="126" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">・高抵抗な塩橋・ガラスフリット H 型セル（Rs ≤ 1 kΩ）にも対応</text>' +
@@ -540,7 +540,7 @@
       '<text x="16" y="22" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">BUILT-IN 0.1% DUMMY CELL SELF-CHECK (NO REAGENTS)</text>' +
       '<rect x="16" y="38" width="424" height="72" stroke="#FFFFFF" stroke-width="1"/>' +
       '<text x="28" y="58" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="11.5" font-weight="600">STEP 1 — J2 (CELL) TO J3 (上辺右 白×3 端子)</text>' +
-      '<text x="28" y="77" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10.5">試薬不要。付属リード線で J2 と J3 の 3 ピンを色対応で直結：</text>' +
+      '<text x="28" y="77" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="10.5">試薬不要。市販ミニワニ口リード線で J2 と J3 の 3 ピンを色対応で直結：</text>' +
       '<text x="28" y="96" fill="#FFFFFF" font-family="Barlow, sans-serif" font-size="10">J3 左=CE:BK(黒) — 10kΩ — 中=RE:BU(青) — 1kΩ — 右=WE:R(赤)</text>' +
       '<line x1="228" y1="110" x2="228" y2="128" stroke="#FFFFFF" stroke-width="1"/>' +
       '<polygon points="228,128 224,121 232,121" fill="#FFFFFF"/>' +

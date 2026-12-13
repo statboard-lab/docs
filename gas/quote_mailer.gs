@@ -110,7 +110,7 @@ var CONFIG = {
       unitPriceExTax: 18000,
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
       leadTimeMaxDays: 10,
-      description: '本体（裸基板＋M3 10 mm 樹脂スペーサ）＋3 芯シールド線＋USB-A to C ケーブル＋個別校正表・ガイド。'
+      description: '本体（裸基板＋M3 10 mm 樹脂スペーサ）＋USB-C to C ケーブル（USB-A 変換付）＋個別校正表・ガイド（※電極リード線非同梱）。'
     },
     'SB-EDU-20-SPE': {
       name: 'StatBoard Edu SPE スターター',
