@@ -57,12 +57,13 @@
     return n;
   }
 
-  /* Wrap common unit/brand tokens in nowrap spans to prevent awkward line splits */
+  /* Wrap unit/price/brand/spec tokens in nowrap spans (single-pass to prevent nested spans) */
   function formatCopyHtml(str) {
     var escaped = escapeHtml(str);
-    return escaped
-      .replace(/(StatBoard\s+(?:Edu|Lab|Pro)|SB-EDU-20(?:-[A-Z0-9]+)?|Rev\.\s*4\.1)/g, '<span class="nw">$1</span>')
-      .replace(/([±+\-−]?\d+(?:[.,–\-〜]\d+)*\s?(?:mV\/s|mV\/LSB|mVpp|µVrms|MHz|kHz|Hz|mV|mA|µA|nA|kΩ|MΩ|Ω|mm|cm|µL|℃|V|営業日|年間|円|台|名|人|年))/g, '<span class="nw">$1</span>');
+    return escaped.replace(
+      /(StatBoard\s+(?:Edu|Lab|Pro)|SB-EDU-20(?:-[A-Z0-9]+)?|Rev\.\s*4\.1|StatClip-SPE|50\/60\s?Hz|CE\s*\/\s*UKCA\s*\/\s*FCC|Chrome\s*\/\s*Edge|USB\s+Type-C|USB-C|76(?:\.0)?\s*×\s*50(?:\.0)?\s*mm|(?:税込|税抜)\s*\d[\d,]*(?:万)?\s?円|[±+\-−]?\d+(?:[.,–\-〜]\d+)*\s?(?:mV\/s|mV\/LSB|mVpp|µVrms|SPS|MHz|kHz|Hz|mV|mA|µA|nA|pA|kΩ|MΩ|Ω|mm|cm|µL|℃|V|営業日|年間|万円|モデル|ステップ|ポート|レンジ|方式|項目|円|台|名|人|年|秒|分|芯|枚|点|段|層|色|%))/g,
+      '<span class="nw nowrap">$1</span>'
+    );
   }
 
   function shouldShowOverseasNotice(regionPolicy) {
@@ -326,7 +327,7 @@
         ? '<p class="eyebrow">' + escapeHtml(comp.eyebrow) + '</p>'
         : '') +
       '<h2 class="data-heading" id="comparison-heading">' +
-      escapeHtml(comp.heading || 'BENCHMARK') +
+      formatCopyHtml(comp.heading || 'BENCHMARK') +
       '</h2>' +
       (comp.lead
         ? '<p class="data-lead">' + formatCopyHtml(comp.lead) + '</p>'
@@ -632,31 +633,31 @@
       '<div class="diagram-svg-frame">' +
       buildSvgBlockDiagram() +
       '</div>' +
-      '<p class="diagram-note">電源部（左下）と WE 微小電流ノード（右端）を 4 層基板上で分離配置。USB 5 V 単一給電から対称両電源を生成し、CE-WE 短絡時も絶対最大定格内（23.6 mA）へ抑制する。</p>' +
+      '<p class="diagram-note">電源部（左下）と WE 微小電流ノード（右端）を 4 層基板上で分離。USB 5 V 単一給電から対称両電源を生成し、CE-WE 短絡時も 23.6 mA 以下へ制限する。</p>' +
       '</div>' +
       '<div class="diagram-block">' +
       '<h3 class="subtable-title">' +
-      escapeHtml(
+      formatCopyHtml(
         details.terminalMapTitle ||
-          'FIG. 02 — 端子・LED・ボタン配列 ＆ 電極接続互換マップ'
+          'FIG. 02 — 端子・LED・ボタン配列＆電極接続互換マップ'
       ) +
       '</h3>' +
       '<div class="diagram-svg-frame">' +
       buildSvgTerminalMap() +
       '</div>' +
-      '<p class="diagram-note">J2（4 色チェック端子）へ汎用ミニワニ口／IC クリップを直結可能。既存研究室の φ3 mm 電極・Ag/AgCl 参照極と、2.54 mm ピッチ市販 SPE の双方に対応する。</p>' +
+      '<p class="diagram-note">J2（4 色チェック端子）へミニワニ口／IC クリップを直結。市販 φ3 mm 電極・Ag/AgCl 参照極と、2.54 mm ピッチ SPE の双方に対応する。</p>' +
       '</div>' +
       '<div class="diagram-block">' +
       '<h3 class="subtable-title">' +
-      escapeHtml(
+      formatCopyHtml(
         details.selfCheckTitle ||
-          'FIG. 03 — 内蔵 0.1% ダミーセル自己点検フロー ＆ 対称コンプライアンス特性'
+          'FIG. 03 — 内蔵 0.1% ダミーセル自己点検フロー＆対称コンプライアンス特性'
       ) +
       '</h3>' +
       '<div class="diagram-svg-frame">' +
       buildSvgSelfCheckAndCompliance() +
       '</div>' +
-      '<p class="diagram-note">TI TPS65130 の完全安定化出力により、USB ハブ下流の 4.40 V 低下時でも 10 mA 負荷で正負対称 ±6.0 V のコンプライアンスを維持する。</p>' +
+      '<p class="diagram-note">TI TPS65130 の安定化出力により、USB 4.40 V 低下時でも 10 mA 負荷で正負対称 ±6.0 V コンプライアンスを維持する。</p>' +
       '</div>' +
       '</div>' +
       '</div>';
@@ -801,7 +802,7 @@
         ? '<p class="eyebrow">' + escapeHtml(specs.eyebrow) + '</p>'
         : '') +
       '<h2 class="data-heading" id="specs-heading">' +
-      escapeHtml(specs.heading || 'SPECIFICATIONS') +
+      formatCopyHtml(specs.heading || 'SPECIFICATIONS') +
       '</h2>' +
       (specs.lead
         ? '<p class="data-lead">' + formatCopyHtml(specs.lead) + '</p>'
@@ -944,28 +945,28 @@
 
     var fastTrackHtml =
       '<div class="fast-track-block">' +
-      '<p class="fast-track-kicker">QUICK SELECTION / 目的別おすすめモデル（ワンクリックで見積フォームへ追加）</p>' +
+      '<p class="fast-track-kicker">QUICK SELECTION / 目的別おすすめモデル</p>' +
       '<div class="fast-track-grid">' +
       '<div class="fast-track-col">' +
-      '<p class="fast-track-step">01 / 個人・1台目評価</p>' +
+      '<p class="fast-track-step">01 / 個人・1 台目評価</p>' +
       '<h3 class="fast-track-title">StatBoard Edu Kit</h3>' +
-      '<p class="fast-track-price">税込 ' + escapeHtml(formatYen(kitPrice.incl)) + ' 円 <span class="fast-track-excl">（税抜 ' + escapeHtml(formatYen(kitPrice.excl)) + ' 円）</span></p>' +
-      '<p class="fast-track-desc">初めての方はこれ。本体＋色分け3芯シールド線＋StatClip-SPE＋USBケーブル＋クイックスタートガイド一式。</p>' +
-      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-KIT" data-buyer-type="individual"><span>1台で見積を作成する</span></a>' +
+      '<p class="fast-track-price"><span class="nw nowrap">税込 ' + escapeHtml(formatYen(kitPrice.incl)) + ' 円</span> <span class="fast-track-excl nw nowrap">（税抜 ' + escapeHtml(formatYen(kitPrice.excl)) + ' 円）</span></p>' +
+      '<p class="fast-track-desc">' + formatCopyHtml('初めての 1 台向け標準セット。本体、色分け 3 芯シールド線、StatClip-SPE、USB ケーブル一式。法人請求書払い対応。') + '</p>' +
+      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-KIT" data-buyer-type="individual"><span>1 台で見積作成</span></a>' +
       '</div>' +
       '<div class="fast-track-col">' +
       '<p class="fast-track-step">02 / 研究室・企業 R&amp;D</p>' +
       '<h3 class="fast-track-title">Lab 4-Pack</h3>' +
-      '<p class="fast-track-price">税込 ' + escapeHtml(formatYen(pack4Price.incl)) + ' 円 <span class="fast-track-excl">（税抜 ' + escapeHtml(formatYen(pack4Price.excl)) + ' 円）</span></p>' +
-      '<p class="fast-track-desc">Edu Kit × 4台＋4ポートUSBハブ。法人請求書払い（検収後翌月末）・商社経由・3点書類発行に対応。</p>' +
-      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-4P" data-buyer-type="corporate"><span>4台パックで見積を作成</span></a>' +
+      '<p class="fast-track-price"><span class="nw nowrap">税込 ' + escapeHtml(formatYen(pack4Price.incl)) + ' 円</span> <span class="fast-track-excl nw nowrap">（税抜 ' + escapeHtml(formatYen(pack4Price.excl)) + ' 円）</span></p>' +
+      '<p class="fast-track-desc">' + formatCopyHtml('Edu Kit × 4 台と 4 ポート USB ハブ。法人請求書払い・商社経由・3 点書類発行に対応します。') + '</p>' +
+      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-4P" data-buyer-type="corporate"><span>4 台パックで見積作成</span></a>' +
       '</div>' +
       '<div class="fast-track-col">' +
       '<p class="fast-track-step">03 / 学生実習・学科導入</p>' +
       '<h3 class="fast-track-title">Class-20 Pack</h3>' +
-      '<p class="fast-track-price">税込 ' + escapeHtml(formatYen(pack20Price.incl)) + ' 円 <span class="fast-track-excl">（税抜 ' + escapeHtml(formatYen(pack20Price.excl)) + ' 円）</span></p>' +
-      '<p class="fast-track-desc">Edu Kit × 20台＋収納ケース（保守予備基板1枚込）。見積PDFで全行単価10万円未満（消耗品費区分）へ自動分離。</p>' +
-      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-20P" data-buyer-type="academic"><span>20台パックで見積を作成</span></a>' +
+      '<p class="fast-track-price"><span class="nw nowrap">税込 ' + escapeHtml(formatYen(pack20Price.incl)) + ' 円</span> <span class="fast-track-excl nw nowrap">（税抜 ' + escapeHtml(formatYen(pack20Price.excl)) + ' 円）</span></p>' +
+      '<p class="fast-track-desc">' + formatCopyHtml('Edu Kit × 20 台と収納ケース（保守予備基板 1 枚込）。見積 PDF で全行単価 10 万円未満へ自動分離します。') + '</p>' +
+      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-20P" data-buyer-type="academic"><span>20 台パックで見積作成</span></a>' +
       '</div>' +
       '</div>' +
       '</div>';
@@ -978,17 +979,17 @@
         ? '<p class="eyebrow">' + escapeHtml(lineup.eyebrow) + '</p>'
         : '') +
       '<h2 class="data-heading" id="lineup-heading">' +
-      escapeHtml(lineup.heading || 'LINEUP') +
+      formatCopyHtml(lineup.heading || 'LINEUP') +
       '</h2>' +
       (lineup.lead
         ? '<p class="data-lead">' + formatCopyHtml(lineup.lead) + '</p>'
         : '') +
       '</div>' +
-      '<button type="button" class="ghost-btn ghost-btn--compact" id="print-summary-btn-lineup"><span>A4 稟議用 製品概要シートを印刷</span></button>' +
+      '<button type="button" class="ghost-btn ghost-btn--compact" id="print-summary-btn-lineup"><span>A4 稟議用シートを印刷</span></button>' +
       '</div>' +
       fastTrackHtml +
       '<div class="sub-block">' +
-      '<h3 class="subtable-title">MODELS &amp; PACKS / 全 5 モデル一覧（税込総額表示）</h3>' +
+      '<h3 class="subtable-title">MODELS &amp; PACKS / 全 5 モデル一覧</h3>' +
       '<table class="data-table"><tbody>' +
       rowsHtml +
       '</tbody></table>' +
@@ -1063,7 +1064,7 @@
 
     if (eyebrowEl && qc.eyebrow) eyebrowEl.textContent = String(qc.eyebrow);
     if (headingEl && qc.heading) headingEl.textContent = String(qc.heading);
-    if (leadEl && qc.lead) leadEl.textContent = String(qc.lead);
+    if (leadEl && qc.lead) leadEl.innerHTML = formatCopyHtml(String(qc.lead));
 
     if (!rootEl) return;
     if (
@@ -1380,7 +1381,7 @@
         '税込 ' +
         formatYen(minIncl) +
         ' 円〜' +
-        (kitIncl ? '（入門 Kit ' + formatYen(kitIncl) + ' 円）' : '') +
+        (kitIncl ? '（Kit ' + formatYen(kitIncl) + ' 円）' : '') +
         '／日本国内限定';
     }
   }
