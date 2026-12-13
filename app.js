@@ -61,7 +61,7 @@
   function formatCopyHtml(str) {
     var escaped = escapeHtml(str);
     return escaped.replace(
-      /(StatBoard\s+(?:Edu|Lab|Pro)|SB-EDU-20(?:-[A-Z0-9]+)?|StatClip-SPE|50\/60\s?Hz|CE\s*\/\s*UKCA\s*\/\s*FCC|Chrome\s*\/\s*Edge|USB\s+Type-C|USB-C|76(?:\.0)?\s*×\s*50(?:\.0)?\s*mm|(?:税込|税抜)\s*\d[\d,]*(?:万)?\s?円|[±+\-−]?\d+(?:[.,–\-〜]\d+)*\s?(?:mV\/s|mV\/LSB|mVpp|µVrms|SPS|MHz|kHz|Hz|mV|mA|µA|nA|pA|kΩ|MΩ|Ω|mm|cm|µL|℃|V|営業日|年間|万円|モデル|ステップ|ポート|レンジ|方式|項目|円|台|名|人|年|秒|分|芯|枚|点|段|層|色|%))/g,
+      /(StatBoard\s+(?:Edu|Lab|Pro)|SB-EDU-20(?:-[A-Z0-9]+)?|SB-OPT-[A-Z0-9]+|SPE\s*スターター|USB-C\s+to\s+C|USB\s+Type-C|USB-C|USB-A|50\/60\s?Hz|CE\s*\/\s*UKCA\s*\/\s*FCC|Chrome\s*\/\s*Edge|WE:赤|RE:青|CE:黒|非\s?PLC|非同梱|銀行振込|送料無料|1\s*人\s*1\s*台|3\s*電極|3\s*本付|4\s*層|76(?:\.0)?\s*×\s*50(?:\.0)?\s*mm|(?:税込|税抜)\s*\d[\d,]*(?:万)?\s?円(?:以上|未満)?|[±+\-−]?\d+(?:[.,–\-〜]\d+)*\s?(?:mV\/s|mV\/LSB|mVpp|µVrms|SPS|MHz|kHz|Hz|mV|mA|µA|nA|pA|kΩ|MΩ|Ω|mm|cm|µL|℃|V|営業日|年間|万円(?:以上|未満)?|モデル|ステップ|ポート|レンジ|方式|項目|円|台|名|人|年|秒|分|芯|枚|点|段|層|色|本|%))/g,
       '<span class="nw nowrap">$1</span>'
     );
   }
@@ -633,7 +633,11 @@
       '<div class="diagram-svg-frame">' +
       buildSvgBlockDiagram() +
       '</div>' +
-      '<p class="diagram-note">電源部（左下）と WE 微小電流ノード（右端）を 4 層基板上で分離。USB 5 V 単一給電から対称両電源を生成し、CE-WE 短絡時も 23.6 mA 以下へ制限する。</p>' +
+      '<p class="diagram-note">' +
+      formatCopyHtml(
+        '左下の電源部と右端の WE 微小電流ノードを 4 層基板上で離して配置しています。USB 5 V 給電から対称両電源を生成し、CE-WE 短絡時も電流を 23.6 mA 以下に制限します。'
+      ) +
+      '</p>' +
       '</div>' +
       '<div class="diagram-block">' +
       '<h3 class="subtable-title">' +
@@ -645,7 +649,11 @@
       '<div class="diagram-svg-frame">' +
       buildSvgTerminalMap() +
       '</div>' +
-      '<p class="diagram-note">J2（4 色チェック端子）へミニワニ口／IC クリップを直結。市販 φ3 mm 電極・Ag/AgCl 参照極と、2.54 mm ピッチ SPE の双方に対応する。</p>' +
+      '<p class="diagram-note">' +
+      formatCopyHtml(
+        'J2 の 4 色チェック端子に市販のミニワニ口クリップや IC クリップを直接接続できます。φ3 mm 電極・Ag/AgCl 参照極と、2.54 mm ピッチの SPE の両方に対応しています。'
+      ) +
+      '</p>' +
       '</div>' +
       '<div class="diagram-block">' +
       '<h3 class="subtable-title">' +
@@ -657,7 +665,11 @@
       '<div class="diagram-svg-frame">' +
       buildSvgSelfCheckAndCompliance() +
       '</div>' +
-      '<p class="diagram-note">TI TPS65130 の安定化出力により、USB 4.40 V 低下時でも 10 mA 負荷で正負対称 ±6.0 V コンプライアンスを維持する。</p>' +
+      '<p class="diagram-note">' +
+      formatCopyHtml(
+        'TI TPS65130 の安定化出力により、USB 電圧が 4.40 V まで低下した場合でも 10 mA 負荷で正負対称 ±6.0 V のコンプライアンス電圧を維持します。'
+      ) +
+      '</p>' +
       '</div>' +
       '</div>' +
       '</div>';
@@ -704,7 +716,7 @@
       mediaHtml +
       '<p class="software-env-line">' +
       formatCopyHtml(
-        '対応環境：Windows / macOS / Linux / ChromeOS（Chrome・Edge）。インストール不要・測定データは端末内完結（詳細 IT 要件は技術仕様タブを参照）。'
+        '対応環境：Windows / macOS / Linux / ChromeOS の Chrome・Edge。インストールは不要で、測定データは端末内だけで処理されます（詳しい IT 要件は技術仕様タブをご覧ください）。'
       ) +
       '</p>' +
       '</div>';
@@ -1206,24 +1218,25 @@
               '<span class="lineup-sku">' +
               escapeHtml(opt.sku || opt.id) +
               '</span>' +
-              '<span class="lineup-name">' +
+              '<span class="lineup-model">' +
               formatCopyHtml(opt.label || '') +
               '</span>' +
-              (opt.note
-                ? '<p class="lineup-target">' + formatCopyHtml(opt.note) + '</p>'
-                : '') +
+              '<span class="lineup-channel">パック追加・リピート購入用オプション</span>' +
               '</th>' +
               '<td>' +
               '<div class="lineup-price-row">' +
               '<span class="lineup-price-incl">税込 ' +
               formatYen(oIncl) +
               ' 円</span>' +
-              '<span class="lineup-price-excl">税抜 ' +
+              '<span class="lineup-price-excl">（税抜 ' +
               formatYen(oExcl) +
               ' 円 / ' +
               escapeHtml(opt.unit || 'セット') +
-              '</span>' +
+              '）</span>' +
               '</div>' +
+              (opt.note
+                ? '<p class="lineup-target">' + formatCopyHtml(opt.note) + '</p>'
+                : '') +
               '<div class="lineup-action-wrap">' +
               '<a href="#quote" class="lineup-select-link" data-select-option="' +
               escapeHtml(opt.id) +
@@ -1378,12 +1391,12 @@
       var dynamicLead;
       if (hasGas) {
         dynamicLead = stripeStatus.hasAnyStripe
-          ? '大学公費・法人請求書払い（全モデル）の見積書 PDF 自動送付、および個人購入（単体モデル 1–2 台）の Stripe 即時決済に対応しています。'
-          : '大学公費・法人請求書払い（全モデル）および個人銀行振込向けの見積書 PDF 自動送付に対応しています（個人向け Stripe 決済は現在審査中）。';
+          ? '全モデルで大学公費・法人請求書払い向けの見積書 PDF 自動送付に対応しています。個人購入（単体モデル 1–2 台）は Stripe でそのまま決済できます。'
+          : '全モデルで大学公費・法人請求書払いおよび個人銀行振込向けの見積書 PDF 自動送付に対応しています。個人向け Stripe 決済は現在審査中です。';
       } else {
         dynamicLead = stripeStatus.hasAnyStripe
-          ? '大学公費・法人請求書払い（全モデル）の参考見積書をブラウザ内で即時 PDF 作成できます。個人購入（単体モデル 1–2 台）は Stripe で即時決済可能です。'
-          : '大学公費・法人請求書払い（全モデル）および個人銀行振込向けの参考見積書をブラウザ内で即時 PDF 作成できます（個人向け Stripe 決済は現在審査中）。';
+          ? '全モデルで大学公費・法人請求書払い向けの参考見積書 PDF をブラウザ上で作成できます。個人購入（単体モデル 1–2 台）は Stripe での決済に対応しています。'
+          : '全モデルで大学公費・法人請求書払いおよび個人銀行振込向けの参考見積書 PDF をブラウザ上で作成できます。個人向け Stripe 決済は現在審査中です。';
       }
       leadEl.innerHTML = formatCopyHtml(dynamicLead);
     }
@@ -1402,10 +1415,11 @@
 
   function renderLegalSubtable(block) {
     if (!block) return '';
+    var titleText = String(block.title || '').replace(/\s+\/\s+/g, '\u00A0/ ');
     return (
       '<div class="sub-block">' +
       '<h3 class="subtable-title">' +
-      escapeHtml(block.title || '') +
+      escapeHtml(titleText) +
       '</h3>' +
       '<table class="data-table"><tbody>' +
       renderSimpleTableRows(block.rows) +

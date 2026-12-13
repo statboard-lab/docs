@@ -138,8 +138,8 @@
   var DEFAULT_REMARKS = [
     '【販売地域制限】日本国内限定販売。CE / UKCA / FCC 未取得のため、国外発送・輸出・持ち出し・転売は承れません。',
     '【標準構成・原産国】裸基板＋M3 10 mm 樹脂スペーサ（防滴・防水非対応、水濡れ厳禁）。原産国表示：PCB/SMT 中国（JLCPCB）／最終組立・校正 日本。',
-    '【納期・発送】納期目安は正式発注書受領後またはご入金確認後を起算日とします。複数品目をご注文の場合は全品揃い次第の一括発送となります。',
-    '【お支払い・振込手数料】全モデルで大学・高専・公的研究機関の公費後払い、民間企業の法人請求書払い（検収後末締め翌月末）、商社・生協経由（合計税抜 50,000 円以上）に対応します。銀行振込手数料はお客様（貴機関）ご負担となります（公費規定により別扱いが必要な場合は事前ご相談ください）。',
+    '【納期・発送】納期目安は正式発注書受領後またはご入金確認後を起算日とします。複数品目は全品揃い次第の一括発送です。',
+    '【お支払い・振込手数料】全モデルで大学・高専・公的研究機関の公費後払い、民間企業の法人請求書払い（検収後末締め翌月末）、および商社・生協経由（合計税抜 50,000 円以上）に対応しています。銀行振込手数料はお客様または貴機関のご負担となります。公費規定により別扱いが必要な場合は事前にご相談ください。',
     '【消費税・用途】消費税は 10%（送料含む課税対象額に対し 1 円未満切捨て）で算出。教育・基礎研究および個人の学習・実験用途専用であり、医療・診断用途には使用できません。'
   ];
 
@@ -1502,7 +1502,7 @@
       + '<div class="sbq-next-steps">'
       + '  <p class="sbq-next-steps-title">NEXT STEPS / 参考見積書のご活用案内</p>'
       + '  <ol class="sbq-next-steps-list">'
-      + '    <li>本参考見積書を PDF 保存・印刷し、学内・社内稟議や予算試算にご活用ください（ブラウザ内完結・外部送信なし）。</li>'
+      + '    <li>作成した参考見積書は PDF 保存や印刷をして、学内・社内稟議や予算試算にお使いください。処理はブラウザ内で完結し、外部へは送信されません。</li>'
       + '    <li>「見積内容をテキストコピー」で明細テキストを控えておくと、稟議書や予算メモへの転記に便利です。</li>'
       + '    <li>正式販売開始・窓口公開の最新状況は公式サイト（' + escapeHtml(siteUrl) + '）にてご案内します。公開後に本見積番号を添えてご発注いただけます。</li>'
       + '  </ol>'
@@ -1896,7 +1896,7 @@
       + '      <span class="sbq-stripe-kicker">STRIPE CHECKOUT / 個人向けクレジットカード・PayPay</span>'
       + '      <span class="sbq-stripe-badge">現在審査中・準備中</span>'
       + '    </div>'
-      + '    <p class="sbq-stripe-desc">個人向けクレジットカード・PayPay［Stripe］（単体モデル 1–2 台対象）は現在審査中のため準備中です。銀行振込・予算試算の参考見積書は下の STEP 02 から作成できます。</p>'
+      + '    <p class="sbq-stripe-desc">単体モデル 1–2 台対象の個人向けクレジットカード・PayPay（Stripe）は現在審査中です。銀行振込や予算試算用の参考見積書は、下の STEP 02 から作成できます。</p>'
       + '  </div>'
       + '</div>';
   }
@@ -2553,7 +2553,7 @@
 
     var submitLabel = hasGas
       ? '見積書 PDF をメール送付・発行'
-      : '参考見積書を発行・PDF プレビュー';
+      : '参考見積書を発行（PDF）';
 
     var individualTabLabel = cfg.stripe.hasAnyStripe
       ? '個人購入（クレカ・PayPay / 銀行振込）'
@@ -2575,7 +2575,7 @@
         + '        <span class="sbq-option-box" aria-hidden="true"></span>'
         + '        <span>'
         + '          <span class="sbq-option-label">10 万円未満・消耗品費区分で明細分離する（大学・公費標準）</span>'
-        + '          <span class="sbq-option-sub">Class-10 Pack / Class-20 Pack 選択時に本体単価（¥16,000 / ¥15,000）および保守用予備基板（¥10,000）へ自動展開し、全行単価 10 万円未満で印字します。</span>'
+        + '          <span class="sbq-option-sub">Class-10 Pack / Class-20 Pack 選択時に本体単価（¥16,000 / ¥15,000）および保守用予備基板（¥10,000）へ自動展開し、全行単価 <span class="sbq-nw">10 万円未満</span>で印字します。</span>'
         + '        </span>'
         + '      </span>'
         + '      <span class="sbq-option-meta">推奨</span>'
@@ -2599,7 +2599,7 @@
       + '    <div class="sbq-main">'
       + '      <div class="sbq-block">'
       + '        <div class="sbq-step-header">'
-      + '          <h3 class="sbq-step-title">01 / REGION &amp; BUYER TYPE（納品・使用地域 ＆ 購買区分）</h3>'
+      + '          <h3 class="sbq-step-title">01 / REGION &amp; BUYER TYPE（納品・使用地域と購入区分）</h3>'
       + '          <span class="sbq-step-note">必須確認（CE / UKCA / FCC 未取得）</span>'
       + '        </div>'
       + '        <div class="sbq-substep">'
@@ -2615,7 +2615,7 @@
       + '          </div>'
       + '        </div>'
       + '        <div class="sbq-substep" data-sbq-lockable>'
-      + '          <span class="sbq-label"><span>1b. 購買区分（購入ルート分岐）</span><span class="sbq-req">SELECT</span></span>'
+      + '          <span class="sbq-label"><span>1b. 購入区分</span><span class="sbq-req">SELECT</span></span>'
       + '          <div class="sbq-segment-group sbq-segment-group-3" role="radiogroup" aria-label="購買区分">'
       + '            <button type="button" class="sbq-segment-btn' + (state.customerType === 'academic' ? ' sbq-active' : '') + '" data-sbq-customer-type="academic" aria-pressed="' + (state.customerType === 'academic' ? 'true' : 'false') + '"' + disabledAttr + '>大学・高専・研究機関（公費）</button>'
       + '            <button type="button" class="sbq-segment-btn' + (state.customerType === 'corporate' ? ' sbq-active' : '') + '" data-sbq-customer-type="corporate" aria-pressed="' + (state.customerType === 'corporate' ? 'true' : 'false') + '"' + disabledAttr + '>民間企業（法人請求書払い）</button>'
@@ -2714,7 +2714,7 @@
       + '      </div>'
       + '      <div class="sbq-block" data-sbq-lockable>'
       + '        <div class="sbq-step-header">'
-      + '          <h3 class="sbq-step-title">04 / DOMESTIC USE AGREEMENT（日本国内限定 法的誓約）</h3>'
+      + '          <h3 class="sbq-step-title">04 / DOMESTIC USE AGREEMENT（日本国内限定の確認・同意）</h3>'
       + '          <span class="sbq-step-note">2 項目とも必須（未チェック時は発行不可）</span>'
       + '        </div>'
       + '        <div class="sbq-pledge-list">'
@@ -2756,7 +2756,7 @@
       + '      <div class="sbq-dealer-hint" data-sbq-dealer-hint role="note" hidden></div>'
       + '      <div class="sbq-pledge-hint" data-sbq-pledge-hint>手順 04 の日本国内限定誓約 2 項目にチェックすると見積書を発行できます。</div>'
       + '      <button type="submit" class="sbq-btn" data-sbq-submit' + disabledAttr + '>' + escapeHtml(submitLabel) + '</button>'
-      + '      <p class="sbq-legal-note">A4 縦形式の見積書（納期・受渡場所・支払条件・原産国・国内限定条項付）を作成します。日本国内納品・国内使用限定です。</p>'
+      + '      <p class="sbq-legal-note">納期・受渡場所・支払条件・原産国・国内限定条件を記載した A4 縦の見積書を作成します（日本国内納品・国内使用限定）。</p>'
       + '      <div class="sbq-status" data-sbq-status role="status" aria-live="polite" hidden></div>'
       + '    </aside>'
       + '  </div>'

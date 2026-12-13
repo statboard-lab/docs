@@ -390,14 +390,12 @@
 }
 
 .sbq-item-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
   margin-top: 4px;
   font-size: 0.8rem;
   color: #B0B0B0;
-  line-height: 1.48;
+  line-height: 1.5;
+  word-break: auto-phrase;
 }
 
 .sbq-price-main {
@@ -1632,6 +1630,17 @@
     font-size: 0.72rem;
     letter-spacing: 0.12em;
     color: #B0B0B0;
+  }
+
+  .sbq-option-btn {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .sbq-option-meta {
+    padding-left: 34px;
+    white-space: normal;
   }
 
   .sbq-option-qty-row {

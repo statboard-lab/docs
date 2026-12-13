@@ -656,10 +656,11 @@ body.has-region-notice .visual-section {
   font-size: 14px;
   line-height: 1.8;
   color: var(--fg-muted);
-  max-width: 64ch;
+  max-width: 68ch;
   word-break: auto-phrase;
   overflow-wrap: anywhere;
   line-break: strict;
+  text-wrap: balance;
 }
 
 .phase-banner {
@@ -774,7 +775,7 @@ body.has-region-notice .visual-section {
 .diagram-svg {
   display: block;
   width: 100%;
-  min-width: 680px;
+  min-width: 0;
   height: auto;
   background-color: var(--bg-black);
 }
