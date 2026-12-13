@@ -2435,6 +2435,10 @@
                     <input class="input" data-sku-idx="${idx}" data-sku-field="channelNote" value="${escapeHtml(item.channelNote)}">
                   </div>
                   <div class="field field-full">
+                    <label class="field-label">Stripe Payment Link URL（クレカ・PayPay 即時決済 / 空欄時はボタン非表示）</label>
+                    <input type="url" class="input input-mono" placeholder="https://buy.stripe.com/..." data-sku-idx="${idx}" data-sku-field="stripePaymentLinkUrl" value="${escapeHtml(item.stripePaymentLinkUrl || '')}">
+                  </div>
+                  <div class="field field-full">
                     <label class="field-label">見積フォーム用短縮説明 (SHORT DESCRIPTION)</label>
                     <input class="input" data-sku-idx="${idx}" data-sku-field="shortDescription" value="${escapeHtml(item.shortDescription)}">
                   </div>

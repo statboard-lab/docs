@@ -369,6 +369,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         "shortDescription": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋個別校正表・安全チェックリスト。",
         "description": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋個別校正表・安全チェックリスト。既存ケーブル流用の増設向け。",
         "recommended": false,
+        "stripePaymentLinkUrl": "",
         "splitLines": null
       },
       {
@@ -391,6 +392,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         "shortDescription": "Core 一式＋3 芯シールド線＋StatClip-SPE＋USB ケーブル＋ガイド。",
         "description": "Core 一式＋色分け 3 芯シールドリード線（30 cm）＋StatClip-SPE アダプタ＋USB-A to C ケーブル＆変換アダプタ＋クイックスタートガイド。",
         "recommended": true,
+        "stripePaymentLinkUrl": "",
         "splitLines": null
       },
       {
@@ -486,7 +488,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
     "purchaseFlowRows": [
       {
         "label": "個人・1–3 台の評価購入",
-        "value": "自社直販（銀行振込）またはスイッチサイエンス取扱を予定。現フェーズでは下記フォームから参考見積 PDF を即時作成可能。"
+        "value": "自社直販（クレジットカード・PayPay［Stripe］／銀行振込）またはスイッチサイエンス取扱を予定。別途配送料 税込 935 円（税抜 50,000 円以上で無料）。"
       },
       {
         "label": "民間企業（全モデル 法人請求書払い対応）",
@@ -651,7 +653,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         },
         {
           "label": "支払方法・引渡時期",
-          "value": "銀行振込（前払い）、大学・高専・公的研究機関の公費後払い、民間企業の 1 台からの法人請求書払い（検収後末締め翌月末）。在庫品は確定後 3 営業日以内、受注生産品は 10–30 営業日以内に日本国内へ発送。"
+          "value": "クレジットカード・PayPay（Stripe 決済リンク、Core・Kit 対応）、銀行振込（前払い）、大学・高専・公的研究機関の公費後払い、民間企業の全モデル法人請求書払い（検収後末締め翌月末）。在庫品は確定後 3 営業日以内、受注生産品は 10–30 営業日以内に日本国内へ発送。"
         },
         {
           "label": "返品・交換・保証",

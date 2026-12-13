@@ -2039,8 +2039,240 @@ body.has-region-notice .visual-bg {
   }
 }
 
+/* ============================================================
+   Stripe Payment Links Buttons & Domestic Confirmation Modal
+   ============================================================ */
+
+.lineup-action-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.lineup-buy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  background-color: var(--fg-white);
+  color: var(--bg-black);
+  border: 1px solid var(--fg-white);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s var(--ease-sharp), color 0.25s var(--ease-sharp);
+}
+
+.lineup-buy-btn:hover,
+.lineup-buy-btn:focus-visible {
+  background-color: var(--bg-black);
+  color: var(--fg-white);
+}
+
+.lineup-shipping-note {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.fast-track-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.fast-track-buy-btn {
+  width: 100%;
+}
+
+.stripe-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  background-color: rgba(0, 0, 0, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.stripe-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.stripe-modal-dialog {
+  width: 100%;
+  max-width: 560px;
+  background-color: var(--bg-black);
+  border: 1px solid var(--fg-white);
+  color: var(--fg-white);
+}
+
+.stripe-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.stripe-modal-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.stripe-modal-close {
+  height: 30px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--fg-white);
+  border: 1px solid var(--line-hair);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stripe-modal-close:hover {
+  background-color: var(--fg-white);
+  color: var(--bg-black);
+}
+
+.stripe-modal-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stripe-modal-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stripe-modal-model {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-white);
+}
+
+.stripe-modal-price {
+  font-size: 13px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stripe-modal-shipping {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--fg-muted);
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.stripe-modal-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-hair);
+}
+
+.stripe-modal-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--fg-white);
+  cursor: pointer;
+  user-select: none;
+}
+
+.stripe-modal-check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0 0;
+  flex-shrink: 0;
+  background-color: var(--bg-black);
+  border: 1px solid var(--fg-white);
+  cursor: pointer;
+}
+
+.stripe-modal-check input[type="checkbox"]:checked {
+  background-color: var(--fg-white);
+}
+
+.stripe-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.stripe-modal-cancel,
+.stripe-modal-proceed {
+  min-height: 40px;
+  padding: 0 18px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stripe-modal-cancel {
+  background: transparent;
+  color: var(--fg-muted);
+  border: 1px solid var(--line-hair);
+}
+
+.stripe-modal-cancel:hover {
+  color: var(--fg-white);
+  border-color: var(--fg-white);
+}
+
+.stripe-modal-proceed {
+  background-color: var(--fg-white);
+  color: var(--bg-black);
+  border: 1px solid var(--fg-white);
+}
+
+.stripe-modal-proceed:hover:not(:disabled) {
+  background-color: var(--bg-black);
+  color: var(--fg-white);
+}
+
+.stripe-modal-proceed:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 @media print {
-  .sticky-cta-bar {
+  .sticky-cta-bar,
+  .stripe-modal-backdrop {
     display: none !important;
   }
 }

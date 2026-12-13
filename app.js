@@ -838,6 +838,125 @@
     }
   }
 
+  var STRIPE_ELIGIBLE_SKUS = {
+    'SB-EDU-20-CORE': true,
+    'SB-EDU-20-KIT': true
+  };
+
+  function sanitizeStripeUrl(raw) {
+    if (!raw || typeof raw !== 'string') return '';
+    var trimmed = raw.trim();
+    if (!trimmed) return '';
+    if (/^https:\/\/[a-zA-Z0-9.-]+(\/|$)/.test(trimmed)) {
+      return trimmed;
+    }
+    return '';
+  }
+
+  function ensureStripeConfirmModal() {
+    var existing = document.getElementById('sb-stripe-modal');
+    if (existing) return existing;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'sb-stripe-modal';
+    wrap.className = 'stripe-modal-backdrop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'sb-stripe-modal-title');
+    wrap.hidden = true;
+
+    wrap.innerHTML =
+      '<div class="stripe-modal-dialog">' +
+      '<div class="stripe-modal-head">' +
+      '<h3 class="stripe-modal-title" id="sb-stripe-modal-title">ご購入前の確認（日本国内限定販売）</h3>' +
+      '<button type="button" class="stripe-modal-close" id="sb-stripe-close">閉じる [ESC]</button>' +
+      '</div>' +
+      '<div class="stripe-modal-body">' +
+      '<div class="stripe-modal-item">' +
+      '<span class="stripe-modal-model" id="sb-stripe-model"></span>' +
+      '<span class="stripe-modal-price" id="sb-stripe-price"></span>' +
+      '</div>' +
+      '<p class="stripe-modal-shipping">別途配送料：日本国内一律 税込 935 円（税抜 50,000 円以上で無料）。クレジットカード・PayPay に対応（Stripe 外部決済画面へ遷移します）。</p>' +
+      '<div class="stripe-modal-checks">' +
+      '<label class="stripe-modal-check">' +
+      '<input type="checkbox" id="sb-stripe-chk-domestic">' +
+      '<span>納品先および使用場所は日本国内であり、日本国外への輸出・持ち出し・転売を行わないことに同意します。</span>' +
+      '</label>' +
+      '<label class="stripe-modal-check">' +
+      '<input type="checkbox" id="sb-stripe-chk-cert">' +
+      '<span>本製品は CE / UKCA / FCC 等の海外安全・EMC 認証を取得していない日本国内限定製品であることを確認しました。</span>' +
+      '</label>' +
+      '</div>' +
+      '<div class="stripe-modal-actions">' +
+      '<button type="button" class="stripe-modal-cancel" id="sb-stripe-cancel">キャンセル</button>' +
+      '<button type="button" class="stripe-modal-proceed" id="sb-stripe-proceed" disabled>Stripe 決済画面へ進む</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>';
+
+    document.body.appendChild(wrap);
+
+    var chkDom = wrap.querySelector('#sb-stripe-chk-domestic');
+    var chkCert = wrap.querySelector('#sb-stripe-chk-cert');
+    var btnProceed = wrap.querySelector('#sb-stripe-proceed');
+    var btnClose = wrap.querySelector('#sb-stripe-close');
+    var btnCancel = wrap.querySelector('#sb-stripe-cancel');
+
+    function syncProceedState() {
+      btnProceed.disabled = !(chkDom.checked && chkCert.checked && wrap.dataset.targetUrl);
+    }
+
+    function closeModal() {
+      wrap.hidden = true;
+      wrap.dataset.targetUrl = '';
+      chkDom.checked = false;
+      chkCert.checked = false;
+      syncProceedState();
+    }
+
+    chkDom.addEventListener('change', syncProceedState);
+    chkCert.addEventListener('change', syncProceedState);
+    btnClose.addEventListener('click', closeModal);
+    btnCancel.addEventListener('click', closeModal);
+    wrap.addEventListener('click', function (ev) {
+      if (ev.target === wrap) closeModal();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !wrap.hidden) closeModal();
+    });
+    btnProceed.addEventListener('click', function () {
+      var targetUrl = sanitizeStripeUrl(wrap.dataset.targetUrl || '');
+      if (!targetUrl || btnProceed.disabled) return;
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      closeModal();
+    });
+
+    return wrap;
+  }
+
+  function openStripeConfirmModal(item, url, taxRate) {
+    var safeUrl = sanitizeStripeUrl(url);
+    if (!item || !safeUrl) return;
+    var modal = ensureStripeConfirmModal();
+    var rate = isFinite(Number(taxRate)) ? Number(taxRate) : 0.1;
+    var excl = Number(item.priceExclTax) || 0;
+    var incl =
+      item.priceInclTax !== undefined && item.priceInclTax !== null
+        ? Number(item.priceInclTax)
+        : Math.floor(excl * (1 + rate));
+
+    modal.querySelector('#sb-stripe-model').textContent = item.name + '（' + item.sku + '）';
+    modal.querySelector('#sb-stripe-price').textContent =
+      '税込 ' + formatYen(incl) + ' 円（税抜 ' + formatYen(excl) + ' 円 / ' + (item.unit || '台') + '）';
+    modal.querySelector('#sb-stripe-chk-domestic').checked = false;
+    modal.querySelector('#sb-stripe-chk-cert').checked = false;
+    modal.querySelector('#sb-stripe-proceed').disabled = true;
+    modal.dataset.targetUrl = safeUrl;
+    modal.hidden = false;
+    var closeBtn = modal.querySelector('#sb-stripe-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
   function renderLineup(lineup, taxRate) {
     var el = document.getElementById('lineup');
     if (!el || !lineup) return;
@@ -869,6 +988,11 @@
               '</ul>' +
               '</div>'
             : '<span class="cell-primary">' + formatCopyHtml(item.description) + '</span>';
+
+        var stripeUrl =
+          STRIPE_ELIGIBLE_SKUS[item.sku]
+            ? sanitizeStripeUrl(item.stripePaymentLinkUrl)
+            : '';
 
         return (
           '<tr>' +
@@ -907,10 +1031,18 @@
               '</span>'
             : '') +
           '<div class="lineup-action-wrap">' +
+          (stripeUrl
+            ? '<button type="button" class="lineup-buy-btn" data-stripe-buy-sku="' +
+              escapeHtml(item.sku) +
+              '">クレカ・PayPay で購入</button>'
+            : '') +
           '<a href="#quote" class="lineup-select-link" data-select-sku="' +
           escapeHtml(item.sku) +
           '">見積フォームへ追加</a>' +
           '</div>' +
+          (stripeUrl
+            ? '<span class="lineup-shipping-note">※別途配送料 税込 935 円（税抜 50,000 円以上で無料）／日本国内限定</span>'
+            : '') +
           '</td>' +
           '</tr>'
         );
@@ -937,6 +1069,7 @@
     }
 
     var kitItem = findItemBySku('SB-EDU-20-KIT');
+    var kitStripeUrl = kitItem ? sanitizeStripeUrl(kitItem.stripePaymentLinkUrl) : '';
     var pack4Item = findItemBySku('SB-EDU-20-4P');
     var pack20Item = findItemBySku('SB-EDU-20-20P');
     var kitPrice = priceTextForItem(kitItem, 21780, 19800);
@@ -952,7 +1085,12 @@
       '<h3 class="fast-track-title">StatBoard Edu Kit</h3>' +
       '<p class="fast-track-price"><span class="nw nowrap">税込 ' + escapeHtml(formatYen(kitPrice.incl)) + ' 円</span> <span class="fast-track-excl nw nowrap">（税抜 ' + escapeHtml(formatYen(kitPrice.excl)) + ' 円）</span></p>' +
       '<p class="fast-track-desc">' + formatCopyHtml('初めての 1 台向け標準セット。本体、色分け 3 芯シールド線、StatClip-SPE、USB ケーブル一式。法人請求書払い対応。') + '</p>' +
+      '<div class="fast-track-actions">' +
+      (kitStripeUrl
+        ? '<button type="button" class="lineup-buy-btn fast-track-buy-btn" data-stripe-buy-sku="SB-EDU-20-KIT">クレカ・PayPay で購入</button>'
+        : '') +
       '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-KIT" data-buyer-type="individual"><span>1 台で見積作成</span></a>' +
+      '</div>' +
       '</div>' +
       '<div class="fast-track-col">' +
       '<p class="fast-track-step">02 / 研究室・企業 R&amp;D</p>' +
@@ -1051,6 +1189,16 @@
             detail: { sku: sku, buyerType: buyerType }
           })
         );
+      });
+    }
+
+    var stripeBtns = el.querySelectorAll('[data-stripe-buy-sku]');
+    for (var s = 0; s < stripeBtns.length; s++) {
+      stripeBtns[s].addEventListener('click', function (ev) {
+        var sku = ev.currentTarget.getAttribute('data-stripe-buy-sku');
+        var targetItem = findItemBySku(sku);
+        if (!targetItem) return;
+        openStripeConfirmModal(targetItem, targetItem.stripePaymentLinkUrl, rate);
       });
     }
   }
