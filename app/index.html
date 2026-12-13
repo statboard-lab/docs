@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-/* StatBoard Edu (SB-EDU-20 Rev. 4.1) — WebSerial Electrochemical Workstation
+/* StatBoard Edu (SB-EDU-20) — WebSerial Electrochemical Workstation
  * Design System: Official Site Monochrome Industrial Minimalism × GEMINI.md Drafting-Paper Plot
  * Strict Rules: border-radius: 0, box-shadow: none, backdrop-filter: none, zero emoji, zero glow/gradients
  */
@@ -2436,15 +2436,15 @@ select {
   <div class="modal-backdrop" id="hw-modal" role="dialog" aria-modal="true" aria-labelledby="hw-modal-title" hidden>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h2 class="modal-title" id="hw-modal-title">ガイド・安全仕様 / 機器情報（SB-EDU-20 REV. 4.1）</h2>
+        <h2 class="modal-title" id="hw-modal-title">ガイド・安全仕様 / 機器情報（SB-EDU-20）</h2>
         <button type="button" class="modal-close" id="btn-close-hw-modal">閉じる [ESC]</button>
       </div>
       <div class="modal-body">
         <!-- Progressive Disclosure: Hardware / Device Info -->
         <div class="device-info-grid">
           <div class="device-info-cell">
-            <span class="device-info-key">機種 / リビジョン</span>
-            <span class="device-info-val">SB-EDU-20 Rev. 4.1</span>
+            <span class="device-info-key">機種 / 型番</span>
+            <span class="device-info-val">StatBoard Edu (SB-EDU-20)</span>
           </div>
           <div class="device-info-cell">
             <span class="device-info-key">UNIT UID (64-BIT)</span>
@@ -2461,7 +2461,7 @@ select {
         </div>
 
         <div class="hw-svg-wrap">
-          <svg viewBox="0 0 860 270" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StatBoard Edu Rev. 4.1 回路ブロック図">
+          <svg viewBox="0 0 860 270" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StatBoard Edu 回路ブロック図">
             <rect x="0" y="0" width="860" height="270" fill="#000000"/>
             <!-- Power Domain -->
             <rect x="16" y="18" width="175" height="234" stroke="rgba(255,255,255,0.3)" stroke-width="1" fill="#111315"/>
@@ -2493,7 +2493,7 @@ select {
 
             <!-- Analog Front-End -->
             <rect x="399" y="18" width="235" height="234" stroke="rgba(255,255,255,0.3)" stroke-width="1" fill="#111315"/>
-            <text x="409" y="38" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">POTENTIOSTAT AFE (REV. 4.1)</text>
+            <text x="409" y="38" fill="#B8B8B8" font-family="Barlow, sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">POTENTIOSTAT AFE</text>
             <rect x="411" y="54" width="210" height="50" stroke="#FFFFFF" stroke-width="1.2" fill="#171A1D"/>
             <text x="421" y="72" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">TL072H (CE PI) -> TLP172AM</text>
             <text x="421" y="88" fill="#B8B8B8" font-family="JetBrains Mono, monospace" font-size="9.5">60V PhotoMOS Relay + 470R 2S2P</text>
@@ -2595,7 +2595,7 @@ select {
   </div>
 
   <script>
-/* StatBoard Edu (SB-EDU-20 Rev. 4.1) - Electrochemistry Core Module
+/* StatBoard Edu (SB-EDU-20) - Electrochemistry Core Module
  * Exposes: window.StatBoardEchem
  * Zero dependencies, vanilla JS IIFE.
  */
@@ -2605,7 +2605,7 @@ select {
   var SPEC = Object.freeze({
     MODEL: 'SB-EDU-20',
     NAME: 'StatBoard Edu',
-    REV: '4.1',
+    REV: '1.0',
     V_MIN_MV: -2500,
     V_MAX_MV: 2500,
     DAC_BITS: 12,
@@ -3029,7 +3029,7 @@ select {
         if (dpvFreq > 25) {
           errors.push('DPV 周期が短すぎます（最小 40 ms / 25 Hz 以下）。');
         } else if (dpvFreq < SPEC.PULSE_FREQ_MIN_HZ || dpvFreq > SPEC.PULSE_FREQ_MAX_HZ) {
-          warnings.push('Rev. 4.1 の DPV 推奨周波数は ' + SPEC.PULSE_FREQ_MIN_HZ + '〜' + SPEC.PULSE_FREQ_MAX_HZ + ' Hz（周期 50〜200 ms）です（現在 ' + dpvFreq.toFixed(1) + ' Hz）。');
+          warnings.push('DPV 推奨周波数は ' + SPEC.PULSE_FREQ_MIN_HZ + '〜' + SPEC.PULSE_FREQ_MAX_HZ + ' Hz（周期 50〜200 ms）です（現在 ' + dpvFreq.toFixed(1) + ' Hz）。');
         }
       }
     } else if (m === 'SWV') {
@@ -3053,7 +3053,7 @@ select {
       if (p.freqHz < 1 || p.freqHz > 50) {
         errors.push('SWV 周波数は 1 〜 50 Hz の範囲で指定してください。');
       } else if (p.freqHz < SPEC.PULSE_FREQ_MIN_HZ || p.freqHz > SPEC.PULSE_FREQ_MAX_HZ) {
-        warnings.push('Rev. 4.1（ADS1115 860 SPS）の SWV 保証周波数は ' + SPEC.PULSE_FREQ_MIN_HZ + '〜' + SPEC.PULSE_FREQ_MAX_HZ + ' Hz です。');
+        warnings.push('SWV 保証周波数は ' + SPEC.PULSE_FREQ_MIN_HZ + '〜' + SPEC.PULSE_FREQ_MAX_HZ + ' Hz です（ADS1115 860 SPS 制約）。');
       }
     } else if (m === 'OCV') {
       p.tDur = toNum(p.tDur, def.tDur);
@@ -3499,7 +3499,7 @@ select {
     var rangeInfo = getRangeInfo(m.range || t.range || 'R2');
 
     var lines = [
-      '# StatBoard Edu (' + SPEC.MODEL + ' Rev. ' + SPEC.REV + ') Electrochemical Data',
+      '# StatBoard Edu (' + SPEC.MODEL + ') Electrochemical Data',
       '# Timestamp: ' + nowIso,
       '# Unit_UID: ' + (m.uid || t.uid || 'UNKNOWN'),
       '# Connection: ' + (m.connectionMode || t.connectionMode || 'UNKNOWN'),
@@ -3536,12 +3536,11 @@ select {
     var m = meta || {};
     var points = Array.isArray(t.points) ? t.points : (Array.isArray(trace) ? trace : []);
     var payload = {
-      schema: 'statboard-edu-v4.1',
+      schema: 'statboard-edu-v1',
       exportedAt: new Date().toISOString(),
       device: {
         model: SPEC.MODEL,
         name: SPEC.NAME,
-        rev: SPEC.REV,
         uid: m.uid || t.uid || 'UNKNOWN',
         connectionMode: m.connectionMode || t.connectionMode || 'UNKNOWN',
         mainsFreqHz: m.freqHz || t.freqHz || 50,
@@ -3602,7 +3601,7 @@ select {
 
   </script>
   <script>
-/* StatBoard Edu (SB-EDU-20 Rev. 4.1) - WebSerial Protocol & Virtual Emulator Module
+/* StatBoard Edu (SB-EDU-20) - WebSerial Protocol & Virtual Emulator Module
  * Exposes: window.StatBoardProto
  * Zero dependencies, vanilla JS IIFE.
  */
@@ -3643,7 +3642,7 @@ select {
   }
 
   /**
-   * Parse a single Rev. 4.1 ASCII line from Device -> Host.
+   * Parse a single StatBoard Edu ASCII line from Device -> Host.
    */
   function parseLine(rawLine) {
     var line = String(rawLine || '').trim();
@@ -3763,8 +3762,8 @@ select {
   }
 
   /**
-   * High-precision Virtual StatBoard Edu Rev. 4.1 Emulator
-   * Emits exact Rev. 4.1 ASCII lines through emitLine(line).
+   * High-precision Virtual StatBoard Edu Emulator
+   * Emits exact StatBoard Edu ASCII lines through emitLine(line).
    */
   function createVirtualDevice(emitLine, options) {
     var opts = options || {};
@@ -3834,7 +3833,7 @@ select {
       range = 'R2';
       phase = 'IDLE';
 
-      emitLine('INFO,SB-EDU-20,4.1,' + uid);
+      emitLine('INFO,SB-EDU-20,1.0,' + uid);
       emitFreqState();
       emitLine('STATE,RELAY,OPEN');
       emitLine('STATE,RANGE,R2');
@@ -4255,7 +4254,7 @@ select {
       if (!cmd) return;
 
       if (cmd === 'INFO?') {
-        emitLine('INFO,SB-EDU-20,4.1,' + uid);
+        emitLine('INFO,SB-EDU-20,1.0,' + uid);
         return;
       }
       if (cmd === 'ABORT') {
@@ -4393,7 +4392,7 @@ select {
       mode: 'none', // 'none' | 'serial' | 'emulator'
       running: false,
       model: 'SB-EDU-20',
-      rev: '4.1',
+      rev: '1.0',
       uid: '---',
       freqHz: 50,
       plcUs: 20000,
@@ -4660,7 +4659,7 @@ select {
           safeCall(cb.onWarn, {
             type: 'WARN',
             code: 'HANDSHAKE_TIMEOUT',
-            message: 'INFO? 応答がタイムアウトしました。ファームウェア（Rev. 4.1）とボーレート 115200 bps を確認してください。'
+            message: 'INFO? 応答がタイムアウトしました。ファームウェアとボーレート 115200 bps を確認してください。'
           });
         }
       }, timeoutMs);
@@ -4847,7 +4846,7 @@ select {
 
   </script>
   <script>
-/* StatBoard Edu (SB-EDU-20 Rev. 4.1) — Batch Sequence Engine & Human-Readable DSL (.sbbatch)
+/* StatBoard Edu (SB-EDU-20) — Batch Sequence Engine & Human-Readable DSL (.sbbatch)
  * Exposes: window.StatBoardBatch
  * Zero dependencies, vanilla JS IIFE.
  * Consumes: window.StatBoardEchem
@@ -6288,7 +6287,7 @@ select {
 
   </script>
   <script>
-/* StatBoard Edu (SB-EDU-20 Rev. 4.1) — Workstation UI & High-DPI Drafting-Paper Plotter
+/* StatBoard Edu (SB-EDU-20) — Workstation UI & High-DPI Drafting-Paper Plotter
  * Zero dependencies, vanilla JS IIFE.
  * Consumes: window.StatBoardEchem, window.StatBoardProto
  */
@@ -7240,7 +7239,7 @@ select {
       ctx.fillStyle = '#16181A';
       ctx.font = '700 15px Barlow, "IBM Plex Sans JP", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('STATBOARD EDU (SB-EDU-20 REV. 4.1) — ' + (exportMeta.title || axis.method), padLeft, 26);
+      ctx.fillText('STATBOARD EDU (SB-EDU-20) — ' + (exportMeta.title || axis.method), padLeft, 26);
       ctx.fillStyle = '#52575C';
       ctx.font = '500 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'right';
@@ -8823,7 +8822,7 @@ select {
     bindPlotInteractions();
     selectMethod('CV');
     syncConnectionUI(client.getStatus());
-    appendLog('StatBoard Edu (SB-EDU-20 Rev. 4.1) Workstation ready.');
+    appendLog('StatBoard Edu (SB-EDU-20) Workstation ready.');
     appendLog('Connect StatBoard Edu via USB-C to begin.');
     schedulePlotRender();
 

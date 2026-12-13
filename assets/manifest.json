@@ -1,5 +1,5 @@
 {
-  "project": "StatBoard Edu (SB-EDU-20, Rev. 4.1)",
+  "project": "StatBoard Edu (SB-EDU-20)",
   "policy": "100% 実設計データ・実稼働ソフトウェア由来ビジュアルのみ収録（AI生成イメージ画像完全撤去済・3D設計モデルは初号試作実写へ順次差替予定）",
   "format": {
     "width": 1920,
@@ -19,8 +19,8 @@
       "sizeKB": 130.7,
       "role": "hero",
       "sourceType": "kicad-3d-cad-render",
-      "usage": "ヒーローセクション（StatBoard Edu Rev. 4.1 3D設計モデル斜視・右上配置／左下＆下部純黒余白／初号試作実写へ順次差替）",
-      "alt": "StatBoard Edu Rev. 4.1 3D設計モデル（初号試作実写へ順次差替）。漆黒背景の右上寄りに配置した4層裸基板の斜視レンダリング。USB-C端子、RP2040、アナログ計測フロントエンド、内蔵ダミーセルおよび4色TEST-1端子を実装。"
+      "usage": "ヒーローセクション（StatBoard Edu 3D設計モデル斜視・右上配置／左下＆下部純黒余白／初号試作実写へ順次差替）",
+      "alt": "StatBoard Edu 3D設計モデル（初号試作実写へ順次差替）。漆黒背景の右上寄りに配置した4層裸基板の斜視レンダリング。USB-C端子、RP2040、アナログ計測フロントエンド、内蔵ダミーセルおよび4色TEST-1端子を実装。"
     },
     {
       "id": "hardware-pcb",
@@ -31,8 +31,8 @@
       "sizeKB": 269.4,
       "role": "hardware",
       "sourceType": "kicad-3d-cad-render",
-      "usage": "ハードウェア工学セクション（StatBoard Edu Rev. 4.1 3D設計モデル真上ビュー・16:9枠中央均整配置／左右280px・上下約104px均等余白でJ2 4色端子＆SHLD/GRシルク完全収容・初号試作実写へ順次差替）",
-      "alt": "StatBoard Edu Rev. 4.1 3D設計モデル真上ビュー（初号試作実写へ順次差替）。RP2040マイコン、TPS65130両電源、ADS1115 16bit ADC、TMUX1209 4レンジTIA、0.1%精度ダミーセルおよび右端の4色TEST-1セル端子（CE黒・RE青・WE赤・SHLD緑）を全周余白付きで表示。"
+      "usage": "ハードウェア工学セクション（StatBoard Edu 3D設計モデル真上ビュー・16:9枠中央均整配置／左右280px・上下約104px均等余白でJ2 4色端子＆SHLD/GRシルク完全収容・初号試作実写へ順次差替）",
+      "alt": "StatBoard Edu 3D設計モデル真上ビュー（初号試作実写へ順次差替）。RP2040マイコン、TPS65130両電源、ADS1115 16bit ADC、TMUX1209 4レンジTIA、0.1%精度ダミーセルおよび右端の4色TEST-1セル端子（CE黒・RE青・WE赤・SHLD緑）を全周余白付きで表示。"
     },
     {
       "id": "pcb-layers",
@@ -44,7 +44,7 @@
       "role": "pcb-layers",
       "sourceType": "kicad-4layer-artwork-and-bottom-cad",
       "usage": "4層基板設計・安全シルクセクション（実4層銅箔X線アートワーク［モノトーン設計図］＋裏面3D設計モデル［安全表記・原産国・QRコード・SWDパッド］2面構成）",
-      "alt": "StatBoard Edu Rev. 4.1 4層プリント基板の実設計アートワークおよび裏面3D設計モデル（初号試作実写へ順次差替）。左に4層配線・WEガードリング・外周GNDビアフェンスのモノトーンX線図、右に裏面安全注意シルク・原産国表記・ドキュメントQRコードおよびSWDデバッグパッドを収録。"
+      "alt": "StatBoard Edu 4層プリント基板の実設計アートワークおよび裏面3D設計モデル（初号試作実写へ順次差替）。左に4層配線・WEガードリング・外周GNDビアフェンスのモノトーンX線図、右に裏面安全注意シルク・原産国表記・ドキュメントQRコードおよびSWDデバッグパッドを収録。"
     },
     {
       "id": "webui-screen",

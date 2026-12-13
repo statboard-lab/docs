@@ -389,7 +389,7 @@
   /* Crisp 1px Monochrome Inline SVG-1: System Circuit Block Diagram (Parallel 5V Power Rails) */
   function buildSvgBlockDiagram() {
     return (
-      '<svg class="diagram-svg" viewBox="0 0 960 336" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StatBoard Edu Rev. 4.1 システム回路ブロック図">' +
+      '<svg class="diagram-svg" viewBox="0 0 960 336" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StatBoard Edu システム回路ブロック図">' +
       '<rect x="0" y="0" width="960" height="336" fill="#000000"/>' +
       /* Power Rail Band: Parallel split from USB-C 5V IN */
       '<text x="16" y="20" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11" letter-spacing="1.4">POWER ARCHITECTURE (USB 5V PARALLEL SPLIT / NON-ISOLATED GND)</text>' +
@@ -468,7 +468,7 @@
     );
   }
 
-  /* Crisp 1px Monochrome Inline SVG-2: Terminal, LED, Switch & Electrode Map (Matched to Rev. 4.1 Top Layout) */
+  /* Crisp 1px Monochrome Inline SVG-2: Terminal, LED, Switch & Electrode Map (Matched to Top Layout) */
   function buildSvgTerminalMap() {
     return (
       '<svg class="diagram-svg" viewBox="0 0 960 316" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="StatBoard Edu 端子・LED・ボタン配列および電極接続マップ">' +
@@ -627,7 +627,7 @@
       '<h3 class="subtable-title">' +
       escapeHtml(
         details.blockDiagramTitle ||
-          'FIG. 01 — システム回路ブロック図（SB-EDU-20 REV. 4.1）'
+          'FIG. 01 — システム回路ブロック図（SB-EDU-20）'
       ) +
       '</h3>' +
       '<div class="diagram-svg-frame">' +
@@ -1333,11 +1333,10 @@
       ' 製品概要・稟議参考シート</h1>' +
       '<p class="sbs-sub">型番：' +
       escapeHtml(meta.modelCode || 'SB-EDU-20') +
-      ' / ' +
-      escapeHtml(meta.revision || 'Rev. 4.1') +
+      (meta.revision ? ' / ' + escapeHtml(meta.revision) : '') +
       ' — ' +
       escapeHtml(
-        specs.phaseNote || 'Rev. 4.1 設計目標仕様（初号試作実測にて最終確定）'
+        specs.phaseNote || '設計目標仕様（初号試作実測にて最終確定）'
       ) +
       '</p>' +
       '</div>' +

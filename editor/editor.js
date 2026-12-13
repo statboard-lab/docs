@@ -140,7 +140,7 @@
         brandName: 'STATBOARD',
         modelName: 'StatBoard Edu',
         modelCode: 'SB-EDU-20',
-        revision: 'Rev. 4.1',
+        revision: '',
         phaseNotice: '',
         siteUrl: 'https://statboard-lab.github.io/docs/'
       },
@@ -1719,8 +1719,8 @@
         secondaryCtaLabel: '',
         secondaryCtaHref: '',
         image: state.assets[0]?.path || 'assets/hero-instrument.jpg',
-        imageAlt: 'StatBoard Edu Rev. 4.1 3D設計モデル',
-        imageCaption: 'Rev. 4.1 3D設計モデル（初号試作実写へ順次差替）',
+        imageAlt: 'StatBoard Edu 3D設計モデル',
+        imageCaption: '3D設計モデル（初号試作実写へ順次差替）',
         overlayOpacity: 0.72,
         align: 'left'
       });

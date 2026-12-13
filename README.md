@@ -1,6 +1,6 @@
 # StatBoard Edu Official Documentation & Quotation Site
 
-StatBoard Edu（型番：`SB-EDU-20` / リビジョン：`Rev. 4.1`）の公式技術仕様・安全マニュアル・価格ラインナップ・即時見積書発行サイト（GitHub Pages 公開用：`https://statboard-lab.github.io/docs/`）。
+StatBoard Edu（型番：`SB-EDU-20`）の公式技術仕様・安全マニュアル・価格ラインナップ・即時見積書発行サイト（GitHub Pages 公開用：`https://statboard-lab.github.io/docs/`）。
 
 ## 販売地域制限
 

@@ -2,12 +2,12 @@
   "schemaVersion": "2.0.0",
   "meta": {
     "title": "StatBoard Edu（SB-EDU-20）— 教育・研究向け USB ポテンショスタット［日本国内限定］",
-    "description": "1人1台の電気化学を、税込18,480円から。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。USB-C 接続・Chrome / Edge で即計測できる教育特化型ポテンショスタット StatBoard Edu（SB-EDU-20 Rev. 4.1）。日本国内限定販売。",
+    "description": "1人1台の電気化学を、税込18,480円から。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。USB-C 接続・Chrome / Edge で即計測できる教育特化型ポテンショスタット StatBoard Edu（SB-EDU-20）。日本国内限定販売。",
     "brandName": "STATBOARD",
     "modelName": "StatBoard Edu",
     "modelCode": "SB-EDU-20",
-    "revision": "Rev. 4.1",
-    "phaseNotice": "Rev. 4.1 設計目標仕様（初号試作実測・モニター検証中／参考見積 PDF 発行対応）",
+    "revision": "",
+    "phaseNotice": "設計目標仕様（初号試作実測・モニター検証中／参考見積 PDF 発行対応）",
     "siteUrl": "https://statboard-lab.github.io/docs/"
   },
   "regionPolicy": {
@@ -37,7 +37,7 @@
       "key": "hero",
       "placement": "hero",
       "enabled": true,
-      "eyebrow": "SB-EDU-20 / REV. 4.1 — JAPAN DOMESTIC ONLY",
+      "eyebrow": "SB-EDU-20 — JAPAN DOMESTIC ONLY",
       "heading": "1人1台の電気化学を、18,480 円から。",
       "body": "USB-C 接続、Chrome / Edge で即計測。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。個人 1 台から大学公費 20 台・法人請求書払いまで対応します。",
       "subNotice": "日本国内限定販売（CE / UKCA / FCC 未取得・国外発送および輸出不可）／初号試作検証中・参考見積 PDF 発行対応",
@@ -46,8 +46,8 @@
       "secondaryCtaLabel": "見積書を作成",
       "secondaryCtaHref": "#quote",
       "image": "assets/hero-instrument.jpg",
-      "imageAlt": "StatBoard Edu（SB-EDU-20 Rev. 4.1）3D設計モデル斜視図。USB-C、RP2040、アナログ計測回路、内蔵ダミーセルおよび4色テスト端子を実装。",
-      "imageCaption": "Rev. 4.1 3D 設計モデル（初号試作実写へ順次差替）",
+      "imageAlt": "StatBoard Edu（SB-EDU-20）3D設計モデル斜視図。USB-C、RP2040、アナログ計測回路、内蔵ダミーセルおよび4色テスト端子を実装。",
+      "imageCaption": "3D 設計モデル（初号試作実写へ順次差替）",
       "overlayOpacity": 0.78,
       "align": "left"
     },
@@ -62,8 +62,8 @@
       "ctaLabel": "定量スペックを見る",
       "ctaHref": "#specs",
       "image": "assets/hardware-pcb.jpg",
-      "imageAlt": "StatBoard Edu Rev. 4.1 3D設計モデル上面図。RP2040、TPS65130、ADS1115、4レンジTIAおよび4色TEST-1電極端子配置。",
-      "imageCaption": "Rev. 4.1 3D 設計モデル上面図（初号試作実写へ順次差替）",
+      "imageAlt": "StatBoard Edu 3D設計モデル上面図。RP2040、TPS65130、ADS1115、4レンジTIAおよび4色TEST-1電極端子配置。",
+      "imageCaption": "3D 設計モデル上面図（初号試作実写へ順次差替）",
       "overlayOpacity": 0.72,
       "align": "left"
     },
@@ -78,8 +78,8 @@
       "ctaLabel": "回路ブロック図へ",
       "ctaHref": "#hardware-diagrams",
       "image": "assets/pcb-layers.jpg",
-      "imageAlt": "StatBoard Edu Rev. 4.1 の4層PCB実アートワークおよび裏面安全表記・QRコード配置データ。",
-      "imageCaption": "Rev. 4.1 4 層 PCB 実設計アートワーク（KiCad 出力）",
+      "imageAlt": "StatBoard Edu の4層PCB実アートワークおよび裏面安全表記・QRコード配置データ。",
+      "imageCaption": "4 層 PCB 実設計アートワーク（KiCad 出力）",
       "overlayOpacity": 0.72,
       "align": "left"
     },
@@ -94,8 +94,8 @@
       "ctaLabel": "Web アプリを今すぐ試す",
       "ctaHref": "./app/index.html",
       "image": "assets/webui-screen.jpg",
-      "imageAlt": "StatBoard Edu（SB-EDU-20 Rev. 4.1）専用 WebSerial 計測ワークステーション画面（内蔵仮想エミュレータでのフェリシアン化カリウム CV 描画例）。",
-      "imageCaption": "Rev. 4.1 専用 WebSerial 計測画面（内蔵仮想エミュレータ描画例）",
+      "imageAlt": "StatBoard Edu（SB-EDU-20）専用 WebSerial 計測ワークステーション画面（内蔵仮想エミュレータでのフェリシアン化カリウム CV 描画例）。",
+      "imageCaption": "StatBoard Edu 専用 WebSerial 計測画面（内蔵仮想エミュレータ描画例）",
       "overlayOpacity": 0.7,
       "align": "left"
     }
@@ -161,7 +161,7 @@
     "eyebrow": "HARDWARE ARCHITECTURE / 回路・端子・自己点検",
     "heading": "設計図版と電極インターフェース",
     "lead": "ブラックボックスを排し、電源系統、アナログフロントエンド、電極ピン配列、内蔵 0.1% ダミーセル点検手順を公開する。",
-    "blockDiagramTitle": "FIG. 01 — システム回路ブロック図（SB-EDU-20 REV. 4.1）",
+    "blockDiagramTitle": "FIG. 01 — システム回路ブロック図（SB-EDU-20）",
     "terminalMapTitle": "FIG. 02 — 端子・LED・ボタン配列＆電極接続互換マップ",
     "selfCheckTitle": "FIG. 03 — 内蔵 0.1% ダミーセル自己点検フロー＆対称コンプライアンス特性"
   },
@@ -212,21 +212,21 @@
       },
       {
         "label": "現在の開発・検証フェーズ",
-        "value": "Rev. 4.1 設計完了、初号試作実測および教員モニター検証の段階にある。本サイト記載の数値は設計目標仕様であり、実測検証の完了後に最終保証スペックを確定して正式出荷を開始する。"
+        "value": "設計完了、初号試作実測および教員モニター検証の段階にある。本サイト記載の数値は設計目標仕様であり、実測検証の完了後に最終保証スペックを確定して正式出荷を開始する。"
       }
     ]
   },
   "specs": {
     "id": "specs",
     "eyebrow": "TECHNICAL SPECIFICATIONS / 定量仕様・動作限界",
-    "heading": "SB-EDU-20 Rev. 4.1 技術仕様",
-    "lead": "掲載数値は Rev. 4.1 設計目標仕様（初号試作実測にて最終保証値を確定）。全 12 項目の A4 稟議用シートを印刷できます。",
-    "phaseNote": "Rev. 4.1 設計目標仕様（初号試作実測にて最終保証値を確定）",
+    "heading": "SB-EDU-20 技術仕様",
+    "lead": "掲載数値は設計目標仕様（初号試作実測にて最終保証値を確定）。全 12 項目の A4 稟議用シートを印刷できます。",
+    "phaseNote": "設計目標仕様（初号試作実測にて最終保証値を確定）",
     "printSummaryLabel": "A4 稟議用シートを印刷 / PDF 保存",
     "rows": [
       {
-        "label": "製品名 / 型番 / リビジョン",
-        "value": "StatBoard Edu / SB-EDU-20 / Rev. 4.1",
+        "label": "製品名 / 型番",
+        "value": "StatBoard Edu / SB-EDU-20",
         "note": "日本国内限定販売・教育、基礎研究および個人の学習・実験用途"
       },
       {
