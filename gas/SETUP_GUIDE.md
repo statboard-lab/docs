@@ -31,14 +31,16 @@
 3. エディタ内の初期コードをすべて削除し、本リポジトリの `gas/quote_mailer.gs` の内容を全コピー＆貼り付けします。
 4. 先頭の `CONFIG` オブジェクト内をご自身の正式な事業者情報へ書き換えます。
    - `ADMIN_EMAIL`：控えメールを受け取りたい管理者メールアドレス（空欄時はデプロイ実行者の Gmail）
+   - `SITE_URL`：公式サイト URL（参考見積書の発行元欄へ自動印字されます）
    - `ISSUER.companyName`：事業者名・屋号
    - `ISSUER.representative`：代表者名
-   - `ISSUER.postalCode` / `ISSUER.address`：郵便番号・所在地（設定すると PDF タイトルが「御 見 積 書（参考見積）」から正式な「御 見 積 書」へ切り替わります）
+   - `ISSUER.postalCode` / `ISSUER.address`：郵便番号・所在地（`address` と `email` の双方を設定すると `isOfficialQuote: true` となり、PDF タイトルが「御 見 積 書（参考見積）」から正式な「御 見 積 書」へ切り替わります）
    - `ISSUER.email`：返信先（Reply-To）メールアドレス
    - `ISSUER.phone`：電話番号（不要な場合は空文字 `''`）
    - `ISSUER.invoiceNumber`：適格請求書発行事業者登録番号（`T` から始まる 13 桁。未取得時は必ず空文字 `''` のままにしてください。ダミー番号 `T0000...` 等は自動的に非表示となります）
    - `ISSUER.bankInfo`：振込先口座情報（不要な場合は空文字 `''`）
-   - `CATALOG` / `PACK_SPLITS` / `OPTIONS_CATALOG`：各 SKU・明細分離・有償オプションの税抜単価（公式サイトの `data/site-content.json` と一致させてください）
+   - `ISSUER.stampText`：角印欄テキスト（標準 `'StatBoard\nLab'`。参考見積時は無印で非表示になります）
+   - `CATALOG` / `PACK_SPLITS` / `OPTIONS_CATALOG` / `DEFAULT_REMARKS`：各 SKU・明細分離・オプション・備考（公式サイトの `data/site-content.json` と必ず完全一致させてください）
 5. ツールバーの保存アイコン（または `Ctrl + S`）で保存します。
 
 ---
@@ -82,9 +84,14 @@
 - フロントエンド（`quote.js`）とサーバー側（`gas/quote_mailer.gs`）の双方で、日本国内選択・47 都道府県・7 桁郵便番号・2 項目の法的誓約・海外キーワード非該当を強制検証します。
 - サーバー側で `REGION_RESTRICTED` または入力検証エラーが返された場合、フロントエンドは絶対にブラウザ側 PDF プレビューへフォールバックせず、発行を完全停止します。
 
-### 価格や事業者情報を変更した場合
-- 公式サイト側（GUI エディタ）の単価・送料・オプション価格・発行元情報を変更した場合は、必ず `gas/quote_mailer.gs` 内の `CONFIG.CATALOG` / `PACK_SPLITS` / `OPTIONS_CATALOG` / `ISSUER` も同じ値に更新してください。
+### 本番切替時の FE / GAS 完全同期手順（重要）
+- 公式サイト側（`data/site-content.json` および自動同期先の `data/default-content.js`）とサーバー側（`gas/quote_mailer.gs`）の間でメール添付 PDF とブラウザ印刷 PDF の表記が食い違わないよう、本番切替時および設定変更時は以下の項目を**双方同時に**更新してください。
+  1. **事業者情報（`quoteConfig.issuer` ↔ `CONFIG.ISSUER`）**：`companyName` / `representative` / `postalCode` / `address` / `email` / `phone` / `invoiceNumber` / `bankInfo` / `stampText`（`address` と `email` の双方を設定して初めて `isOfficialQuote: true` の正式見積書になります）。
+  2. **価格・送料・税率（`lineup.items` / `quoteConfig.shippingRules` ↔ `CONFIG.CATALOG` / `PACK_SPLITS` / `STANDARD_SHIPPING_FEE` / `FREE_SHIPPING_THRESHOLD`）**。
+  3. **オプション・備考（`quoteConfig.options` / `quoteConfig.notes` ↔ `CONFIG.OPTIONS_CATALOG` / `CONFIG.DEFAULT_REMARKS`）**。
+  4. **Stripe Payment Links（任意）**：審査完了後、`data/site-content.json`（および `data/default-content.js`）の `SB-EDU-20-CORE` / `SB-EDU-20-KIT` の `stripePaymentLinkUrl` へ URL を設定すると、ラインナップ・見積フォーム・特商法表記がすべて自動的に「Stripe 即時決済対応」表示へ切り替わります。
 - Apps Script のコードを書き換えたあとは、**「デプロイ」 > 「デプロイを管理」 > 右上の鉛筆アイコン > バージョン「新バージョン」を選択 > 「デプロイ」** を実行しないと Web アプリに反映されません（この操作では URL は変わりません）。
+- 既存の `Quotes` シートに新しい列（`明細分離` / `選択オプション`）を追加して運用する場合は、旧シートをリネームまたは退避して自動生成させるか、ヘッダー行の「用途・備考」の右隣に 2 列を挿入してください。
 
 ### 通信エラー・CORS について
 - 純粋なネットワーク不通またはタイムアウト（25 秒）かつ日本国内チェック通過済の場合のみ、フロントエンドはブラウザ側の参考見積書（`御 見 積 書（参考見積）`）へ安全にフォールバックします。

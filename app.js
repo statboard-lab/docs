@@ -61,7 +61,7 @@
   function formatCopyHtml(str) {
     var escaped = escapeHtml(str);
     return escaped.replace(
-      /(StatBoard\s+(?:Edu|Lab|Pro)|SB-EDU-20(?:-[A-Z0-9]+)?|Rev\.\s*4\.1|StatClip-SPE|50\/60\s?Hz|CE\s*\/\s*UKCA\s*\/\s*FCC|Chrome\s*\/\s*Edge|USB\s+Type-C|USB-C|76(?:\.0)?\s*×\s*50(?:\.0)?\s*mm|(?:税込|税抜)\s*\d[\d,]*(?:万)?\s?円|[±+\-−]?\d+(?:[.,–\-〜]\d+)*\s?(?:mV\/s|mV\/LSB|mVpp|µVrms|SPS|MHz|kHz|Hz|mV|mA|µA|nA|pA|kΩ|MΩ|Ω|mm|cm|µL|℃|V|営業日|年間|万円|モデル|ステップ|ポート|レンジ|方式|項目|円|台|名|人|年|秒|分|芯|枚|点|段|層|色|%))/g,
+      /(StatBoard\s+(?:Edu|Lab|Pro)|SB-EDU-20(?:-[A-Z0-9]+)?|StatClip-SPE|50\/60\s?Hz|CE\s*\/\s*UKCA\s*\/\s*FCC|Chrome\s*\/\s*Edge|USB\s+Type-C|USB-C|76(?:\.0)?\s*×\s*50(?:\.0)?\s*mm|(?:税込|税抜)\s*\d[\d,]*(?:万)?\s?円|[±+\-−]?\d+(?:[.,–\-〜]\d+)*\s?(?:mV\/s|mV\/LSB|mVpp|µVrms|SPS|MHz|kHz|Hz|mV|mA|µA|nA|pA|kΩ|MΩ|Ω|mm|cm|µL|℃|V|営業日|年間|万円|モデル|ステップ|ポート|レンジ|方式|項目|円|台|名|人|年|秒|分|芯|枚|点|段|層|色|%))/g,
       '<span class="nw nowrap">$1</span>'
     );
   }
@@ -840,6 +840,8 @@
     'SB-EDU-20-KIT': true
   };
 
+  var _stripeModalTriggerEl = null;
+
   function sanitizeStripeUrl(raw) {
     if (!raw || typeof raw !== 'string') return '';
     var trimmed = raw.trim();
@@ -848,6 +850,54 @@
       return trimmed;
     }
     return '';
+  }
+
+  function getStripeStatus(content) {
+    var items =
+      content && content.lineup && Array.isArray(content.lineup.items)
+        ? content.lineup.items
+        : [];
+    var coreItem = null;
+    var kitItem = null;
+    for (var i = 0; i < items.length; i++) {
+      if (!items[i]) continue;
+      if (items[i].sku === 'SB-EDU-20-CORE') coreItem = items[i];
+      if (items[i].sku === 'SB-EDU-20-KIT') kitItem = items[i];
+    }
+    var coreUrl = coreItem ? sanitizeStripeUrl(coreItem.stripePaymentLinkUrl) : '';
+    var kitUrl = kitItem ? sanitizeStripeUrl(kitItem.stripePaymentLinkUrl) : '';
+    return {
+      coreItem: coreItem,
+      kitItem: kitItem,
+      coreUrl: coreUrl,
+      kitUrl: kitUrl,
+      hasAnyStripe: Boolean(coreUrl || kitUrl)
+    };
+  }
+
+  function getShippingMetrics(content) {
+    var qc = (content && content.quoteConfig) || {};
+    var sr = (qc && qc.shippingRules) || {};
+    var rate = isFinite(Number(qc.taxRate)) ? Number(qc.taxRate) : 0.1;
+    var excl =
+      sr.defaultFeeExclTax !== undefined && isFinite(Number(sr.defaultFeeExclTax))
+        ? Math.max(0, Math.round(Number(sr.defaultFeeExclTax)))
+        : 850;
+    var freeThresh =
+      sr.freeThresholdExclTax !== undefined && isFinite(Number(sr.freeThresholdExclTax))
+        ? Math.max(0, Math.round(Number(sr.freeThresholdExclTax)))
+        : 50000;
+    var incl = excl + Math.floor(excl * rate);
+    return {
+      taxRate: rate,
+      feeExclTax: excl,
+      feeInclTax: incl,
+      freeThresholdExclTax: freeThresh
+    };
+  }
+
+  function isValidGasUrl(url) {
+    return typeof url === 'string' && /^https:\/\/script\.(google|googleusercontent)\.com\/.+/.test(url.trim());
   }
 
   function ensureStripeConfirmModal() {
@@ -873,15 +923,17 @@
       '<span class="stripe-modal-model" id="sb-stripe-model"></span>' +
       '<span class="stripe-modal-price" id="sb-stripe-price"></span>' +
       '</div>' +
-      '<p class="stripe-modal-shipping">別途配送料：日本国内一律 税込 935 円（税抜 50,000 円以上で無料）。クレジットカード・PayPay に対応（Stripe 外部決済画面へ遷移します）。</p>' +
+      '<p class="stripe-modal-shipping" id="sb-stripe-shipping"></p>' +
       '<div class="stripe-modal-checks">' +
       '<label class="stripe-modal-check">' +
       '<input type="checkbox" id="sb-stripe-chk-domestic">' +
-      '<span>納品先および使用場所は日本国内であり、日本国外への輸出・持ち出し・転売を行わないことに同意します。</span>' +
+      '<span class="stripe-modal-check-box" aria-hidden="true"></span>' +
+      '<span id="sb-stripe-lbl-domestic"></span>' +
       '</label>' +
       '<label class="stripe-modal-check">' +
       '<input type="checkbox" id="sb-stripe-chk-cert">' +
-      '<span>本製品は CE / UKCA / FCC 等の海外安全・EMC 認証を取得していない日本国内限定製品であることを確認しました。</span>' +
+      '<span class="stripe-modal-check-box" aria-hidden="true"></span>' +
+      '<span id="sb-stripe-lbl-cert"></span>' +
       '</label>' +
       '</div>' +
       '<div class="stripe-modal-actions">' +
@@ -909,6 +961,13 @@
       chkDom.checked = false;
       chkCert.checked = false;
       syncProceedState();
+      document.body.style.overflow = '';
+      if (_stripeModalTriggerEl && typeof _stripeModalTriggerEl.focus === 'function') {
+        try {
+          _stripeModalTriggerEl.focus();
+        } catch (_e) {}
+      }
+      _stripeModalTriggerEl = null;
     }
 
     chkDom.addEventListener('change', syncProceedState);
@@ -931,11 +990,15 @@
     return wrap;
   }
 
-  function openStripeConfirmModal(item, url, taxRate) {
+  function openStripeConfirmModal(item, url, taxRate, triggerEl) {
     var safeUrl = sanitizeStripeUrl(url);
     if (!item || !safeUrl) return;
+    _stripeModalTriggerEl = triggerEl || document.activeElement || null;
+
     var modal = ensureStripeConfirmModal();
-    var rate = isFinite(Number(taxRate)) ? Number(taxRate) : 0.1;
+    var ship = getShippingMetrics(currentContent);
+    var rp = (currentContent && currentContent.regionPolicy) || {};
+    var rate = isFinite(Number(taxRate)) ? Number(taxRate) : ship.taxRate;
     var excl = Number(item.priceExclTax) || 0;
     var incl =
       item.priceInclTax !== undefined && item.priceInclTax !== null
@@ -945,20 +1008,39 @@
     modal.querySelector('#sb-stripe-model').textContent = item.name + '（' + item.sku + '）';
     modal.querySelector('#sb-stripe-price').textContent =
       '税込 ' + formatYen(incl) + ' 円（税抜 ' + formatYen(excl) + ' 円 / ' + (item.unit || '台') + '）';
+    modal.querySelector('#sb-stripe-shipping').textContent =
+      '別途配送料：日本国内一律 税込 ' +
+      formatYen(ship.feeInclTax) +
+      ' 円（税抜 ' +
+      formatYen(ship.feeExclTax) +
+      ' 円）。クレジットカード・PayPay に対応し、Stripe 決済画面で数量（最大 2 台）と日本国内の配送先を指定できます。3 台以上（合計税抜 ' +
+      formatYen(ship.freeThresholdExclTax) +
+      ' 円以上で送料無料）または見積書・請求書払いをご希望の場合は見積フォームをご利用ください。';
+    modal.querySelector('#sb-stripe-lbl-domestic').textContent =
+      rp.consentDomesticLabel ||
+      '納品先および使用場所は日本国内であり、日本国外への輸出・持ち出し・転売を行わないことに同意します。';
+    modal.querySelector('#sb-stripe-lbl-cert').textContent =
+      rp.consentCertificationLabel ||
+      '本製品は CE / UKCA / FCC 等の海外規制認証を取得していない日本国内向け製品であることを確認しました。';
+
     modal.querySelector('#sb-stripe-chk-domestic').checked = false;
     modal.querySelector('#sb-stripe-chk-cert').checked = false;
     modal.querySelector('#sb-stripe-proceed').disabled = true;
     modal.dataset.targetUrl = safeUrl;
     modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+
     var closeBtn = modal.querySelector('#sb-stripe-close');
     if (closeBtn) closeBtn.focus();
   }
 
-  function renderLineup(lineup, taxRate) {
+  function renderLineup(lineup, taxRate, content) {
     var el = document.getElementById('lineup');
     if (!el || !lineup) return;
 
-    var rate = isFinite(Number(taxRate)) ? Number(taxRate) : 0.1;
+    var ship = getShippingMetrics(content);
+    var stripeStatus = getStripeStatus(content);
+    var rate = isFinite(Number(taxRate)) ? Number(taxRate) : ship.taxRate;
     var items = Array.isArray(lineup.items) ? lineup.items : [];
 
     var rowsHtml = items
@@ -986,10 +1068,11 @@
               '</div>'
             : '<span class="cell-primary">' + formatCopyHtml(item.description) + '</span>';
 
-        var stripeUrl =
-          STRIPE_ELIGIBLE_SKUS[item.sku]
-            ? sanitizeStripeUrl(item.stripePaymentLinkUrl)
-            : '';
+        var isStripeSku = Boolean(STRIPE_ELIGIBLE_SKUS[item.sku]);
+        var stripeUrl = isStripeSku ? sanitizeStripeUrl(item.stripePaymentLinkUrl) : '';
+        var quoteCtaLabel = stripeUrl
+          ? '見積書を作成（法人・公費・3 台以上・振込）'
+          : (isStripeSku ? 'このモデルで見積書を作成' : 'この構成で見積書を作成');
 
         return (
           '<tr>' +
@@ -1031,14 +1114,21 @@
           (stripeUrl
             ? '<button type="button" class="lineup-buy-btn" data-stripe-buy-sku="' +
               escapeHtml(item.sku) +
-              '">クレカ・PayPay で購入</button>'
+              '">クレカ・PayPay で購入（1–2 台）</button>'
+            : '') +
+          (isStripeSku && !stripeUrl
+            ? '<span class="lineup-stripe-pending">個人向けクレカ・PayPay 審査中</span>'
             : '') +
           '<a href="#quote" class="lineup-select-link" data-select-sku="' +
           escapeHtml(item.sku) +
-          '">見積フォームへ追加</a>' +
+          '">' +
+          escapeHtml(quoteCtaLabel) +
+          '</a>' +
           '</div>' +
           (stripeUrl
-            ? '<span class="lineup-shipping-note">※別途配送料 税込 935 円（税抜 50,000 円以上で無料）／日本国内限定</span>'
+            ? '<span class="lineup-shipping-note">※数量（最大 2 台）・配送先は Stripe 決済画面で指定／別途送料 税込 ' +
+              escapeHtml(formatYen(ship.feeInclTax)) +
+              ' 円（日本国内限定）</span>'
             : '') +
           '</td>' +
           '</tr>'
@@ -1053,17 +1143,41 @@
       return null;
     }
 
-    function priceTextForItem(item, fallbackIncl, fallbackExcl) {
-      if (!item) {
-        return { incl: fallbackIncl, excl: fallbackExcl, unit: '式' };
-      }
-      var ex = Number(item.priceExclTax) || fallbackExcl;
-      var inc =
-        item.priceInclTax !== undefined && item.priceInclTax !== null
-          ? Number(item.priceInclTax)
-          : Math.floor(ex * (1 + rate));
-      return { incl: inc, excl: ex, unit: item.unit || '台' };
-    }
+    var stripePendingBannerHtml = !stripeStatus.hasAnyStripe
+      ? '<div class="lineup-status-bar" role="note">' +
+        '<span class="lineup-status-tag">STRIPE 審査中</span>' +
+        '<span class="lineup-status-text">' +
+        formatCopyHtml(
+          '個人向けクレジットカード・PayPay（Stripe・Core / Kit 1–2 台対象）は現在審査中のため準備中です。銀行振込・法人請求書払い・大学公費の参考見積書は下のフォームから即時作成できます。'
+        ) +
+        '</span>' +
+        '</div>'
+      : '';
+
+    var shippingAlwaysNoteHtml =
+      '<p class="lineup-global-shipping">' +
+      formatCopyHtml(
+        '配送料：日本国内一律 税込 ' +
+          formatYen(ship.feeInclTax) +
+          ' 円（税抜 ' +
+          formatYen(ship.feeExclTax) +
+          ' 円）／合計税抜 ' +
+          formatYen(ship.freeThresholdExclTax) +
+          ' 円以上で送料無料（日本国内限定・国外発送不可）'
+      ) +
+      '</p>';
+
+    var flowRows = Array.isArray(lineup.purchaseFlowRows)
+      ? lineup.purchaseFlowRows.map(function (r) {
+          if (!stripeStatus.hasAnyStripe && r && typeof r.value === 'string' && r.value.indexOf('Stripe') !== -1 && r.value.indexOf('審査中') === -1) {
+            return {
+              label: r.label,
+              value: r.value.replace('Stripe・Core／Kit 1–2 台対象', 'Stripe・Core／Kit 1–2 台対象・現在審査中')
+            };
+          }
+          return r;
+        })
+      : [];
 
     el.innerHTML =
       '<div class="data-inner">' +
@@ -1080,9 +1194,11 @@
       '</div>' +
       '<div class="sub-block">' +
       '<h3 class="subtable-title">MODELS &amp; PACKS / 全 5 モデル一覧</h3>' +
+      stripePendingBannerHtml +
       '<table class="data-table"><tbody>' +
       rowsHtml +
       '</tbody></table>' +
+      shippingAlwaysNoteHtml +
       '</div>' +
       (Array.isArray(lineup.guideRows) && lineup.guideRows.length
         ? '<details class="inline-accordion">' +
@@ -1097,7 +1213,7 @@
           '</div>' +
           '</details>'
         : '') +
-      (Array.isArray(lineup.purchaseFlowRows) && lineup.purchaseFlowRows.length
+      (flowRows.length
         ? '<details class="inline-accordion">' +
           '<summary class="inline-accordion-summary">' +
           '<span>' + escapeHtml(lineup.purchaseFlowTitle || '購入ルートと導入フロー（個人・法人・大学公費）') + '</span>' +
@@ -1105,7 +1221,7 @@
           '</summary>' +
           '<div class="inline-accordion-body">' +
           '<table class="data-table"><tbody>' +
-          renderSimpleTableRows(lineup.purchaseFlowRows) +
+          renderSimpleTableRows(flowRows) +
           '</tbody></table>' +
           '</div>' +
           '</details>'
@@ -1125,11 +1241,6 @@
         : '') +
       '</div>';
 
-    var printLineupBtn = document.getElementById('print-summary-btn-lineup');
-    if (printLineupBtn) {
-      printLineupBtn.addEventListener('click', printApprovalSummary);
-    }
-
     var selectLinks = el.querySelectorAll('[data-select-sku]');
     for (var i = 0; i < selectLinks.length; i++) {
       selectLinks[i].addEventListener('click', function (ev) {
@@ -1147,10 +1258,11 @@
     var stripeBtns = el.querySelectorAll('[data-stripe-buy-sku]');
     for (var s = 0; s < stripeBtns.length; s++) {
       stripeBtns[s].addEventListener('click', function (ev) {
-        var sku = ev.currentTarget.getAttribute('data-stripe-buy-sku');
+        var btn = ev.currentTarget;
+        var sku = btn.getAttribute('data-stripe-buy-sku');
         var targetItem = findItemBySku(sku);
         if (!targetItem) return;
-        openStripeConfirmModal(targetItem, targetItem.stripePaymentLinkUrl, rate);
+        openStripeConfirmModal(targetItem, targetItem.stripePaymentLinkUrl, rate, btn);
       });
     }
 
@@ -1158,6 +1270,7 @@
       window.__statboardStripeBridgeBound = true;
       window.addEventListener('statboard:open-stripe', function (ev) {
         var sku = ev && ev.detail && ev.detail.sku ? String(ev.detail.sku) : '';
+        var triggerEl = ev && ev.detail && ev.detail.triggerEl ? ev.detail.triggerEl : null;
         if (!sku || !currentContent || !currentContent.lineup || !Array.isArray(currentContent.lineup.items)) return;
         var list = currentContent.lineup.items;
         var found = null;
@@ -1168,7 +1281,7 @@
         var r = currentContent.quoteConfig && isFinite(Number(currentContent.quoteConfig.taxRate))
           ? Number(currentContent.quoteConfig.taxRate)
           : 0.1;
-        openStripeConfirmModal(found, found.stripePaymentLinkUrl, r);
+        openStripeConfirmModal(found, found.stripePaymentLinkUrl, r, triggerEl);
       });
     }
   }
@@ -1180,9 +1293,27 @@
     var leadEl = document.getElementById('quote-lead');
     var rootEl = document.getElementById('quote-app-root');
 
+    var stripeStatus = getStripeStatus(content);
+    var hasGas = isValidGasUrl(qc.gasEndpoint || '');
+
     if (eyebrowEl && qc.eyebrow) eyebrowEl.textContent = String(qc.eyebrow);
-    if (headingEl && qc.heading) headingEl.textContent = String(qc.heading);
-    if (leadEl && qc.lead) leadEl.innerHTML = formatCopyHtml(String(qc.lead));
+    if (headingEl) {
+      var baseHeading = qc.heading ? String(qc.heading) : '購入・見積書を作成';
+      headingEl.textContent = hasGas ? baseHeading : (baseHeading.indexOf('参考見積') !== -1 ? baseHeading : '購入・参考見積書を作成');
+    }
+    if (leadEl) {
+      var dynamicLead;
+      if (hasGas) {
+        dynamicLead = stripeStatus.hasAnyStripe
+          ? '大学公費・法人請求書払い（全モデル）の見積書 PDF 自動送付、および個人購入（Core・Kit 1–2 台）の Stripe 即時決済に対応しています。'
+          : '大学公費・法人請求書払い（全モデル）および個人銀行振込向けの見積書 PDF 自動送付に対応しています（個人向け Stripe 決済は現在審査中）。';
+      } else {
+        dynamicLead = stripeStatus.hasAnyStripe
+          ? '大学公費・法人請求書払い（全モデル）の参考見積書をブラウザ内で即時 PDF 作成できます。個人購入（Core・Kit 1–2 台）は Stripe で即時決済可能です。'
+          : '大学公費・法人請求書払い（全モデル）および個人銀行振込向けの参考見積書をブラウザ内で即時 PDF 作成できます（個人向け Stripe 決済は現在審査中）。';
+      }
+      leadEl.innerHTML = formatCopyHtml(dynamicLead);
+    }
 
     if (!rootEl) return;
     if (
@@ -1210,14 +1341,34 @@
     );
   }
 
-  function renderDocsAndLegal(docs) {
+  function renderDocsAndLegal(docs, content) {
     var el = document.getElementById('docs-legal');
     if (!el || !docs) return;
+
+    var stripeStatus = getStripeStatus(content);
+    var commercialBlock = docs.commercialLaw;
+    if (commercialBlock && Array.isArray(commercialBlock.rows) && !stripeStatus.hasAnyStripe) {
+      commercialBlock = {
+        title: commercialBlock.title,
+        rows: commercialBlock.rows.map(function (r) {
+          if (r && typeof r.value === 'string' && r.value.indexOf('Stripe 決済リンク') !== -1 && r.value.indexOf('審査中') === -1) {
+            return {
+              label: r.label,
+              value: r.value.replace(
+                'Stripe 決済リンク・Core／Kit 1–2 台対象、決済時に確定',
+                'Stripe 決済リンク・Core／Kit 1–2 台対象［現在審査中・準備中］'
+              )
+            };
+          }
+          return r;
+        })
+      };
+    }
 
     var blocksHtml =
       renderLegalSubtable(docs.safetyGuide) +
       renderLegalSubtable(docs.originAndCompliance) +
-      renderLegalSubtable(docs.commercialLaw) +
+      renderLegalSubtable(commercialBlock) +
       renderLegalSubtable(docs.ossLicenses);
 
     el.innerHTML =
@@ -1361,7 +1512,20 @@
       lineupRows +
       '</tbody></table>' +
       '<div class="sbs-foot">' +
-      '原産国表示：PCB/SMT 中国（JLCPCB）／最終組立・校正 日本 ｜ 保証：1 年間無償保証・過失破損時有償基板交換目安 税込 9,900 円' +
+      '<div>送料：日本国内一律 税込 ' +
+      escapeHtml(formatYen(getShippingMetrics(content).feeInclTax)) +
+      ' 円（税抜 ' +
+      escapeHtml(formatYen(getShippingMetrics(content).feeExclTax)) +
+      ' 円／税抜 ' +
+      escapeHtml(formatYen(getShippingMetrics(content).freeThresholdExclTax)) +
+      ' 円以上で送料無料）｜ 支払条件：公費後払い・法人請求書払い（検収後末締め翌月末）・商社/生協経由（税抜 5 万円以上）・銀行振込（振込手数料お客様ご負担）</div>' +
+      '<div>インボイス：' +
+      escapeHtml(
+        content && content.quoteConfig && content.quoteConfig.issuer && content.quoteConfig.issuer.invoiceNumber
+          ? '登録番号 ' + content.quoteConfig.issuer.invoiceNumber
+          : '適格請求書発行事業者未登録（免税事業者／登録完了時に正式記載）'
+      ) +
+      ' ｜ 原産国：PCB/SMT 中国（JLCPCB）／最終組立・校正 日本 ｜ 保証：1 年間無償保証・過失破損時有償基板交換目安 税込 9,900 円</div>' +
       '</div>' +
       '</div>'
     );
@@ -1443,66 +1607,6 @@
     return null;
   }
 
-  function updateStickyCtaBar() {
-    var bar = document.getElementById('sticky-cta-bar');
-    if (!bar) return;
-    var hero = document.getElementById('section-hero-root');
-    var quote = document.getElementById('quote');
-    var footer = document.getElementById('site-footer');
-    var scrollY = window.scrollY || window.pageYOffset || 0;
-    var heroBottom = hero ? hero.offsetTop + hero.offsetHeight - 140 : 520;
-    var pastHero = scrollY > heroBottom;
-    var inQuote = false;
-    if (quote) {
-      var rect = quote.getBoundingClientRect();
-      if (rect.top < window.innerHeight - 100 && rect.bottom > 100) {
-        inQuote = true;
-      }
-    }
-    var inFooter = false;
-    if (footer) {
-      var fRect = footer.getBoundingClientRect();
-      if (fRect.top < window.innerHeight - 40) {
-        inFooter = true;
-      }
-    }
-    bar.classList.toggle('is-visible', pastHero && !inQuote && !inFooter);
-  }
-
-  function syncStickyCtaCopy(content) {
-    var bar = document.getElementById('sticky-cta-bar');
-    if (!bar || !content) return;
-    var priceEl = bar.querySelector('.sticky-cta-price');
-    var items =
-      content.lineup && Array.isArray(content.lineup.items)
-        ? content.lineup.items
-        : [];
-    if (!priceEl || !items.length) return;
-    var rate =
-      content.quoteConfig && isFinite(Number(content.quoteConfig.taxRate))
-        ? Number(content.quoteConfig.taxRate)
-        : 0.1;
-    var minIncl = Infinity;
-    var kitIncl = null;
-    for (var i = 0; i < items.length; i++) {
-      var ex = Number(items[i].priceExclTax) || 0;
-      var inc =
-        items[i].priceInclTax !== undefined && items[i].priceInclTax !== null
-          ? Number(items[i].priceInclTax)
-          : Math.floor(ex * (1 + rate));
-      if (inc > 0 && inc < minIncl) minIncl = inc;
-      if (items[i].sku === 'SB-EDU-20-KIT') kitIncl = inc;
-    }
-    if (isFinite(minIncl)) {
-      priceEl.textContent =
-        '税込 ' +
-        formatYen(minIncl) +
-        ' 円〜' +
-        (kitIncl ? '（Kit ' + formatYen(kitIncl) + ' 円）' : '') +
-        '／日本国内限定';
-    }
-  }
-
   function renderSite(content) {
     if (!content || typeof content !== 'object') return;
     currentContent = content;
@@ -1513,7 +1617,8 @@
     renderHero(content.sections, content.regionPolicy);
     renderLineup(
       content.lineup,
-      content.quoteConfig ? content.quoteConfig.taxRate : 0.1
+      content.quoteConfig ? content.quoteConfig.taxRate : 0.1,
+      content
     );
     renderComparison(content.comparison);
     renderSoftware(content.softwareAndSyllabus, content.sections);
@@ -1521,7 +1626,7 @@
     renderSpecs(content.specs, content.softwareAndSyllabus);
     renderHardware(content.hardwareDetails, content.sections);
     renderEngineeringStory(content.engineeringStory);
-    renderDocsAndLegal(content.docsAndLegal);
+    renderDocsAndLegal(content.docsAndLegal, content);
     renderFooter(content.footer);
 
     var initialTab = resolveTabForHash(window.location.hash);
@@ -1568,7 +1673,6 @@
         }
       }
       updateActiveNavLink();
-      updateStickyCtaBar();
     }
 
     window.addEventListener('scroll', handleScroll, { passive: true });
