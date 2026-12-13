@@ -190,7 +190,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
     "id": "software",
     "eyebrow": "SOFTWARE & IT REQUIREMENTS / ソフトウェア・IT 要件",
     "heading": "大学の共有 PC でそのまま動くブラウザ計測",
-    "lead": "ソフト導入審査や管理者権限の壁を避けるため、ブラウザ標準の WebSerial API のみで完結させた。",
+    "lead": "ブラウザ標準の WebSerial API のみで完結。専用ドライバも管理者権限も不要です。",
     "itRequirementsTitle": "PC・IT セキュリティ要件＆データ形式",
     "itRows": [
       {
@@ -334,7 +334,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
     "id": "lineup",
     "eyebrow": "LINEUP & PROCUREMENT / 価格ラインナップ・選び方・導入フロー",
     "heading": "モデル一覧と導入ガイド",
-    "lead": "全モデル法人請求書払い対応。全価格は消費税 10% 込の総額表示（税抜併記）、日本国内限定販売です。",
+    "lead": "全モデル法人請求書払い対応。全価格税込表示（税抜併記）。",
     "guideTitle": "Core vs Kit の選び方と別途用意するもの",
     "guideRows": [
       {
@@ -535,7 +535,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
     "sectionId": "quote",
     "eyebrow": "QUOTATION / 見積書作成・稟議準備",
     "heading": "見積書を作成・導入相談",
-    "lead": "全モデル法人請求書払い・大学公費・個人購入に対応。ブラウザで参考見積書 A4 PDF を即時作成できます（日本国内限定販売）。",
+    "lead": "全モデル法人請求書払い・大学公費・個人購入（Stripe 即時決済可）に対応。ブラウザで参考見積書 A4 PDF を即時作成できます。",
     "gasEndpoint": "",
     "taxRate": 0.1,
     "validDays": 30,

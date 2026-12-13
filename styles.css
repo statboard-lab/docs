@@ -1291,6 +1291,18 @@ body.has-region-notice .visual-bg {
   display: none;
 }
 
+.software-env-line {
+  margin: 24px 0 0 0;
+  padding: 14px 0 0 0;
+  border-top: 1px solid var(--line-hair);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--fg-muted);
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  line-break: strict;
+}
+
 @media print {
   body.sb-summary-print-mode {
     background-color: #FFFFFF !important;
@@ -2378,6 +2390,18 @@ body.has-region-notice .visual-bg {
 .stripe-modal-proceed:disabled {
   opacity: 0.3;
   cursor: not-allowed;
+}
+
+.software-env-line {
+  margin: 24px 0 0 0;
+  padding: 14px 0 0 0;
+  border-top: 1px solid var(--line-hair);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--fg-muted);
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  line-break: strict;
 }
 
 @media print {

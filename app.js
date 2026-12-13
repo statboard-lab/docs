@@ -695,31 +695,18 @@
         ? '<p class="eyebrow">' + escapeHtml(sw.eyebrow) + '</p>'
         : '') +
       '<h2 class="data-heading" id="software-heading">' +
-      escapeHtml(sw.heading || 'SOFTWARE & CURRICULUM') +
+      formatCopyHtml(sw.heading || 'BROWSER WORKSTATION') +
       '</h2>' +
       (sw.lead
         ? '<p class="data-lead">' + formatCopyHtml(sw.lead) + '</p>'
         : '') +
       '</div>' +
       mediaHtml +
-      '<div class="sub-block" id="software-details">' +
-      '<h3 class="subtable-title">' +
-      escapeHtml(sw.itRequirementsTitle || 'PC・IT セキュリティ要件') +
-      '</h3>' +
-      '<table class="data-table"><tbody>' +
-      renderSimpleTableRows(sw.itRows) +
-      '</tbody></table>' +
-      '</div>' +
-      (Array.isArray(sw.syllabusRows) && sw.syllabusRows.length
-        ? '<div class="sub-block">' +
-          '<h3 class="subtable-title">' +
-          escapeHtml(sw.syllabusTitle || '実習ガイド') +
-          '</h3>' +
-          '<table class="data-table"><tbody>' +
-          renderSimpleTableRows(sw.syllabusRows) +
-          '</tbody></table>' +
-          '</div>'
-        : '') +
+      '<p class="software-env-line">' +
+      formatCopyHtml(
+        '対応環境：Windows / macOS / Linux / ChromeOS（Chrome・Edge）。インストール不要・測定データは端末内完結（詳細 IT 要件は技術仕様タブを参照）。'
+      ) +
+      '</p>' +
       '</div>';
   }
 
@@ -746,7 +733,7 @@
       '</div>';
   }
 
-  function renderSpecs(specs) {
+  function renderSpecs(specs, sw) {
     var el = document.getElementById('specs');
     if (!el || !specs) return;
 
@@ -827,6 +814,16 @@
           '</h3>' +
           '<table class="data-table"><tbody>' +
           capsHtml +
+          '</tbody></table>' +
+          '</div>'
+        : '') +
+      (sw && Array.isArray(sw.itRows) && sw.itRows.length
+        ? '<div class="sub-block" id="software-details">' +
+          '<h3 class="subtable-title">' +
+          escapeHtml(sw.itRequirementsTitle || 'PC・IT セキュリティ要件 ＆ データ形式') +
+          '</h3>' +
+          '<table class="data-table"><tbody>' +
+          renderSimpleTableRows(sw.itRows) +
           '</tbody></table>' +
           '</div>'
         : '') +
@@ -1068,50 +1065,8 @@
       return { incl: inc, excl: ex, unit: item.unit || '台' };
     }
 
-    var kitItem = findItemBySku('SB-EDU-20-KIT');
-    var kitStripeUrl = kitItem ? sanitizeStripeUrl(kitItem.stripePaymentLinkUrl) : '';
-    var pack4Item = findItemBySku('SB-EDU-20-4P');
-    var pack20Item = findItemBySku('SB-EDU-20-20P');
-    var kitPrice = priceTextForItem(kitItem, 21780, 19800);
-    var pack4Price = priceTextForItem(pack4Item, 79200, 72000);
-    var pack20Price = priceTextForItem(pack20Item, 371800, 338000);
-
-    var fastTrackHtml =
-      '<div class="fast-track-block">' +
-      '<p class="fast-track-kicker">QUICK SELECTION / 目的別おすすめモデル</p>' +
-      '<div class="fast-track-grid">' +
-      '<div class="fast-track-col">' +
-      '<p class="fast-track-step">01 / 個人・1 台目評価</p>' +
-      '<h3 class="fast-track-title">StatBoard Edu Kit</h3>' +
-      '<p class="fast-track-price"><span class="nw nowrap">税込 ' + escapeHtml(formatYen(kitPrice.incl)) + ' 円</span> <span class="fast-track-excl nw nowrap">（税抜 ' + escapeHtml(formatYen(kitPrice.excl)) + ' 円）</span></p>' +
-      '<p class="fast-track-desc">' + formatCopyHtml('初めての 1 台向け標準セット。本体、色分け 3 芯シールド線、StatClip-SPE、USB ケーブル一式。法人請求書払い対応。') + '</p>' +
-      '<div class="fast-track-actions">' +
-      (kitStripeUrl
-        ? '<button type="button" class="lineup-buy-btn fast-track-buy-btn" data-stripe-buy-sku="SB-EDU-20-KIT">クレカ・PayPay で購入（Stripe）</button>'
-        : '<span class="fast-track-stripe-note">個人購入：Stripe（クレカ・PayPay）審査完了後に公開</span>') +
-      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-KIT" data-buyer-type="individual"><span>1 台で見積作成</span></a>' +
-      '</div>' +
-      '</div>' +
-      '<div class="fast-track-col">' +
-      '<p class="fast-track-step">02 / 研究室・企業 R&amp;D</p>' +
-      '<h3 class="fast-track-title">Lab 4-Pack</h3>' +
-      '<p class="fast-track-price"><span class="nw nowrap">税込 ' + escapeHtml(formatYen(pack4Price.incl)) + ' 円</span> <span class="fast-track-excl nw nowrap">（税抜 ' + escapeHtml(formatYen(pack4Price.excl)) + ' 円）</span></p>' +
-      '<p class="fast-track-desc">' + formatCopyHtml('Edu Kit × 4 台と 4 ポート USB ハブ。法人請求書払い・商社経由・3 点書類発行に対応します。') + '</p>' +
-      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-4P" data-buyer-type="corporate"><span>4 台パックで見積作成</span></a>' +
-      '</div>' +
-      '<div class="fast-track-col">' +
-      '<p class="fast-track-step">03 / 学生実習・学科導入</p>' +
-      '<h3 class="fast-track-title">Class-20 Pack</h3>' +
-      '<p class="fast-track-price"><span class="nw nowrap">税込 ' + escapeHtml(formatYen(pack20Price.incl)) + ' 円</span> <span class="fast-track-excl nw nowrap">（税抜 ' + escapeHtml(formatYen(pack20Price.excl)) + ' 円）</span></p>' +
-      '<p class="fast-track-desc">' + formatCopyHtml('Edu Kit × 20 台と収納ケース（保守予備基板 1 枚込）。見積 PDF で全行単価 10 万円未満へ自動分離します。') + '</p>' +
-      '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-20P" data-buyer-type="academic"><span>20 台パックで見積作成</span></a>' +
-      '</div>' +
-      '</div>' +
-      '</div>';
-
     el.innerHTML =
       '<div class="data-inner">' +
-      '<div class="data-header-row">' +
       '<div class="data-header">' +
       (lineup.eyebrow
         ? '<p class="eyebrow">' + escapeHtml(lineup.eyebrow) + '</p>'
@@ -1123,9 +1078,6 @@
         ? '<p class="data-lead">' + formatCopyHtml(lineup.lead) + '</p>'
         : '') +
       '</div>' +
-      '<button type="button" class="ghost-btn ghost-btn--compact" id="print-summary-btn-lineup"><span>A4 稟議用シートを印刷</span></button>' +
-      '</div>' +
-      fastTrackHtml +
       '<div class="sub-block">' +
       '<h3 class="subtable-title">MODELS &amp; PACKS / 全 5 モデル一覧</h3>' +
       '<table class="data-table"><tbody>' +
@@ -1133,7 +1085,7 @@
       '</tbody></table>' +
       '</div>' +
       (Array.isArray(lineup.guideRows) && lineup.guideRows.length
-        ? '<details class="inline-accordion" open>' +
+        ? '<details class="inline-accordion">' +
           '<summary class="inline-accordion-summary">' +
           '<span>' + escapeHtml(lineup.guideTitle || 'Core vs Kit の選び方・別途用意するもの') + '</span>' +
           '<span class="inline-accordion-icon" aria-hidden="true"></span>' +
@@ -1567,12 +1519,11 @@
     renderComparison(content.comparison);
     renderSoftware(content.softwareAndSyllabus, content.sections);
     renderQuoteSection(content);
-    renderSpecs(content.specs);
+    renderSpecs(content.specs, content.softwareAndSyllabus);
     renderHardware(content.hardwareDetails, content.sections);
     renderEngineeringStory(content.engineeringStory);
     renderDocsAndLegal(content.docsAndLegal);
     renderFooter(content.footer);
-    syncStickyCtaCopy(content);
 
     var initialTab = resolveTabForHash(window.location.hash);
     if (initialTab) {
@@ -1580,7 +1531,6 @@
     }
 
     updateActiveNavLink();
-    updateStickyCtaBar();
 
     if (
       window.StatBoardMotion &&
