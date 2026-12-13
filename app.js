@@ -836,8 +836,8 @@
   }
 
   var STRIPE_ELIGIBLE_SKUS = {
-    'SB-EDU-20-CORE': true,
-    'SB-EDU-20-KIT': true
+    'SB-EDU-20': true,
+    'SB-EDU-20-SPE': true
   };
 
   var _stripeModalTriggerEl = null;
@@ -857,21 +857,21 @@
       content && content.lineup && Array.isArray(content.lineup.items)
         ? content.lineup.items
         : [];
-    var coreItem = null;
-    var kitItem = null;
+    var stdItem = null;
+    var speItem = null;
     for (var i = 0; i < items.length; i++) {
       if (!items[i]) continue;
-      if (items[i].sku === 'SB-EDU-20-CORE') coreItem = items[i];
-      if (items[i].sku === 'SB-EDU-20-KIT') kitItem = items[i];
+      if (items[i].sku === 'SB-EDU-20') stdItem = items[i];
+      if (items[i].sku === 'SB-EDU-20-SPE') speItem = items[i];
     }
-    var coreUrl = coreItem ? sanitizeStripeUrl(coreItem.stripePaymentLinkUrl) : '';
-    var kitUrl = kitItem ? sanitizeStripeUrl(kitItem.stripePaymentLinkUrl) : '';
+    var stdUrl = stdItem ? sanitizeStripeUrl(stdItem.stripePaymentLinkUrl) : '';
+    var speUrl = speItem ? sanitizeStripeUrl(speItem.stripePaymentLinkUrl) : '';
     return {
-      coreItem: coreItem,
-      kitItem: kitItem,
-      coreUrl: coreUrl,
-      kitUrl: kitUrl,
-      hasAnyStripe: Boolean(coreUrl || kitUrl)
+      coreItem: stdItem,
+      kitItem: speItem,
+      coreUrl: stdUrl,
+      kitUrl: speUrl,
+      hasAnyStripe: Boolean(stdUrl || speUrl)
     };
   }
 
@@ -1148,7 +1148,7 @@
         '<span class="lineup-status-tag">STRIPE 審査中</span>' +
         '<span class="lineup-status-text">' +
         formatCopyHtml(
-          '個人向けクレジットカード・PayPay（Stripe・Core / Kit 1–2 台対象）は現在審査中のため準備中です。銀行振込・法人請求書払い・大学公費の参考見積書は下のフォームから即時作成できます。'
+          '個人向けクレジットカード・PayPay（Stripe・単体モデル 1–2 台対象）は現在審査中のため準備中です。銀行振込・法人請求書払い・大学公費の参考見積書は下のフォームから即時作成できます。'
         ) +
         '</span>' +
         '</div>'
@@ -1172,7 +1172,7 @@
           if (!stripeStatus.hasAnyStripe && r && typeof r.value === 'string' && r.value.indexOf('Stripe') !== -1 && r.value.indexOf('審査中') === -1) {
             return {
               label: r.label,
-              value: r.value.replace('Stripe・Core／Kit 1–2 台対象', 'Stripe・Core／Kit 1–2 台対象・現在審査中')
+              value: r.value.replace('Stripe・単体モデル 1–2 台対象', 'Stripe・単体モデル 1–2 台対象・現在審査中')
             };
           }
           return r;
@@ -1263,7 +1263,7 @@
       (Array.isArray(lineup.guideRows) && lineup.guideRows.length
         ? '<details class="inline-accordion">' +
           '<summary class="inline-accordion-summary">' +
-          '<span>' + escapeHtml(lineup.guideTitle || 'Core vs Kit の選び方・別途用意するもの') + '</span>' +
+          '<span>' + escapeHtml(lineup.guideTitle || '標準モデルと SPE スターターの選び方・別途用意するもの') + '</span>' +
           '<span class="inline-accordion-icon" aria-hidden="true"></span>' +
           '</summary>' +
           '<div class="inline-accordion-body">' +
@@ -1378,11 +1378,11 @@
       var dynamicLead;
       if (hasGas) {
         dynamicLead = stripeStatus.hasAnyStripe
-          ? '大学公費・法人請求書払い（全モデル）の見積書 PDF 自動送付、および個人購入（Core・Kit 1–2 台）の Stripe 即時決済に対応しています。'
+          ? '大学公費・法人請求書払い（全モデル）の見積書 PDF 自動送付、および個人購入（単体モデル 1–2 台）の Stripe 即時決済に対応しています。'
           : '大学公費・法人請求書払い（全モデル）および個人銀行振込向けの見積書 PDF 自動送付に対応しています（個人向け Stripe 決済は現在審査中）。';
       } else {
         dynamicLead = stripeStatus.hasAnyStripe
-          ? '大学公費・法人請求書払い（全モデル）の参考見積書をブラウザ内で即時 PDF 作成できます。個人購入（Core・Kit 1–2 台）は Stripe で即時決済可能です。'
+          ? '大学公費・法人請求書払い（全モデル）の参考見積書をブラウザ内で即時 PDF 作成できます。個人購入（単体モデル 1–2 台）は Stripe で即時決済可能です。'
           : '大学公費・法人請求書払い（全モデル）および個人銀行振込向けの参考見積書をブラウザ内で即時 PDF 作成できます（個人向け Stripe 決済は現在審査中）。';
       }
       leadEl.innerHTML = formatCopyHtml(dynamicLead);
@@ -1428,8 +1428,8 @@
             return {
               label: r.label,
               value: r.value.replace(
-                'Stripe 決済リンク・Core／Kit 1–2 台対象、決済時に確定',
-                'Stripe 決済リンク・Core／Kit 1–2 台対象［現在審査中・準備中］'
+                'Stripe 決済リンク・単体モデル 1–2 台対象、決済時に確定',
+                'Stripe 決済リンク・単体モデル 1–2 台対象［現在審査中・準備中］'
               )
             };
           }

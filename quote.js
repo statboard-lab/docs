@@ -32,100 +32,84 @@
 
   var DEFAULT_LINEUP_ITEMS = [
     {
-      sku: 'SB-EDU-20-CORE',
-      name: 'StatBoard Edu Core',
-      priceExclTax: 16800,
-      priceInclTax: 18480,
+      sku: 'SB-EDU-20',
+      name: 'StatBoard Edu',
+      priceExclTax: 18000,
+      priceInclTax: 19800,
       unit: '台',
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
       leadTimeMaxDays: 10,
-      description: '本体（裸基板＋M3 10 mm 樹脂スペーサ）＋個別校正表・安全チェックリスト。'
+      description: '本体（裸基板＋M3 10 mm 樹脂スペーサ）＋3 芯シールド線＋USB-A to C ケーブル＋個別校正表・ガイド。'
     },
     {
-      sku: 'SB-EDU-20-KIT',
-      name: 'StatBoard Edu Kit',
-      priceExclTax: 19800,
-      priceInclTax: 21780,
-      unit: '台',
+      sku: 'SB-EDU-20-SPE',
+      name: 'StatBoard Edu SPE スターター',
+      priceExclTax: 27000,
+      priceInclTax: 29700,
+      unit: 'セット',
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
       leadTimeMaxDays: 10,
-      description: 'Edu Core 一式＋3 芯シールド線＋USB-A to C ケーブル＋クイックスタートガイド。'
+      description: 'StatBoard Edu 標準一式＋専用 3 電極 SPE クリップアダプタ（物理色ラベル貼付済）＋改質カーボン SPE 10 枚＋接続ガイド。'
     },
     {
       sku: 'SB-EDU-20-4P',
       name: 'StatBoard Edu Lab 4-Pack',
-      priceExclTax: 72000,
-      priceInclTax: 79200,
+      priceExclTax: 68000,
+      priceInclTax: 74800,
       unit: 'セット',
       leadTime: '受注後 10–14 営業日',
       leadTimeMaxDays: 14,
-      description: 'Edu Kit × 4 台＋4 ポート USB ハブ（バスパワーまたは国内菱形 PSE 取得済品）。'
+      description: 'StatBoard Edu 標準一式 × 4 台（単価 税抜 17,000 円相当・送料無料）。'
     },
     {
       sku: 'SB-EDU-20-10P',
       name: 'StatBoard Edu Class-10 Pack',
-      priceExclTax: 176000,
-      priceInclTax: 193600,
+      priceExclTax: 160000,
+      priceInclTax: 176000,
       unit: 'セット',
       leadTime: '受注後 14–21 営業日',
       leadTimeMaxDays: 21,
-      description: 'Edu Kit × 10 台＋10 台収納用保護ケース。消耗品費区分（全行単価 10 万円未満）明細分離対応。'
+      description: 'StatBoard Edu 標準一式 × 10 台（送料無料）。消耗品費区分（全行単価 10 万円未満）明細分離対応。'
     },
     {
       sku: 'SB-EDU-20-20P',
       name: 'StatBoard Edu Class-20 Pack',
-      priceExclTax: 338000,
-      priceInclTax: 371800,
+      priceExclTax: 310000,
+      priceInclTax: 341000,
       unit: 'セット',
       leadTime: '受注後 21–30 営業日',
       leadTimeMaxDays: 30,
-      description: 'Edu Kit × 20 台＋保守用予備基板 1 台＋20 台収納用保護ケース。全行単価 10 万円未満（消耗品費区分）へ明細分離対応。'
+      description: 'StatBoard Edu 標準一式 × 20 台＋保守用予備基板 1 台（送料無料）。全行単価 10 万円未満（消耗品費区分）へ明細分離対応。'
     }
   ];
 
   var DEFAULT_PACK_SPLITS = {
     'SB-EDU-20-10P': [
       {
-        sku: 'SB-EDU-20-KIT-C10',
-        name: 'StatBoard Edu Kit 本体（Class-10 Pack 内訳）',
+        sku: 'SB-EDU-20-C10',
+        name: 'StatBoard Edu 本体一式（Class-10 Pack 内訳）',
         unit: '台',
         qtyPerPack: 10,
-        unitPriceExclTax: 16800,
-        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
-      },
-      {
-        sku: 'SB-CASE-10',
-        name: '10台収納用保護ケース',
-        unit: '式',
-        qtyPerPack: 1,
-        unitPriceExclTax: 8000,
-        description: '番号管理（#01–#10）仕切り付き専用収納ケース'
+        unitPriceExclTax: 16000,
+        description: 'StatBoard Edu 標準一式（10 万円未満・消耗品費区分明細分離）'
       }
     ],
     'SB-EDU-20-20P': [
       {
-        sku: 'SB-EDU-20-KIT-C20',
-        name: 'StatBoard Edu Kit 本体（Class-20 Pack 内訳）',
+        sku: 'SB-EDU-20-C20',
+        name: 'StatBoard Edu 本体一式（Class-20 Pack 内訳）',
         unit: '台',
         qtyPerPack: 20,
-        unitPriceExclTax: 16000,
-        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
+        unitPriceExclTax: 15000,
+        description: 'StatBoard Edu 標準一式（10 万円未満・消耗品費区分明細分離）'
       },
       {
         sku: 'SB-EDU-20-SPARE',
-        name: '保守用予備基板（StatBoard Edu Core 相当）',
+        name: '保守用予備基板（本体・個別校正表付）',
         unit: '台',
         qtyPerPack: 1,
         unitPriceExclTax: 10000,
         description: 'Class-20 Pack 専用 保守用予備基板（本体・個別校正表付）'
-      },
-      {
-        sku: 'SB-CASE-20',
-        name: '20台収納用保護ケース',
-        unit: '式',
-        qtyPerPack: 1,
-        unitPriceExclTax: 8000,
-        description: '番号管理（#01–#20）仕切り付き専用収納ケース'
       }
     ]
   };
@@ -138,7 +122,7 @@
       priceExclTax: 9000,
       unit: 'セット',
       countable: true,
-      note: '専用 3 電極クリップアダプタ＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱'
+      note: '専用 3 電極クリップアダプタ（WE / RE / CE 物理色ラベル貼付済）＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱'
     },
     {
       id: 'opt-academic-3docs',
@@ -630,8 +614,8 @@
     var coreItem = null;
     var kitItem = null;
     for (var si = 0; si < items.length; si++) {
-      if (items[si].sku === 'SB-EDU-20-CORE') coreItem = items[si];
-      if (items[si].sku === 'SB-EDU-20-KIT') kitItem = items[si];
+      if (items[si].sku === 'SB-EDU-20') coreItem = items[si];
+      if (items[si].sku === 'SB-EDU-20-SPE') kitItem = items[si];
     }
     var coreUrl = coreItem ? coreItem.stripePaymentLinkUrl : '';
     var kitUrl = kitItem ? kitItem.stripePaymentLinkUrl : '';
@@ -746,7 +730,7 @@
       return '法人請求書払い（検収後末締め翌月末）または銀行振込';
     }
     return hasAnyStripe
-      ? '銀行振込（前払い・ご注文確定後 14 日以内）またはクレジットカード・PayPay（Stripe・Core／Kit 1–2 台）'
+      ? '銀行振込（前払い・ご注文確定後 14 日以内）またはクレジットカード・PayPay（Stripe・単体モデル 1–2 台）'
       : '銀行振込（前払い・ご注文確定後 14 日以内）';
   }
 
@@ -1882,10 +1866,10 @@
       var coreIncl = getItemInclPrice(cfg.stripe.coreItem, cfg.taxRate);
       var btnsHtml = '';
       if (cfg.stripe.kitUrl && cfg.stripe.kitItem) {
-        btnsHtml += '<button type="button" class="sbq-stripe-btn" data-sbq-stripe-sku="SB-EDU-20-KIT">Edu Kit を Stripe で購入（税込 ' + escapeHtml(kitIncl.toLocaleString('ja-JP')) + ' 円）</button>';
+        btnsHtml += '<button type="button" class="sbq-stripe-btn" data-sbq-stripe-sku="SB-EDU-20-SPE">SPE スターターを Stripe で購入（税込 ' + escapeHtml(kitIncl.toLocaleString('ja-JP')) + ' 円）</button>';
       }
       if (cfg.stripe.coreUrl && cfg.stripe.coreItem) {
-        btnsHtml += '<button type="button" class="sbq-stripe-btn sbq-stripe-btn--sub" data-sbq-stripe-sku="SB-EDU-20-CORE">Edu Core を Stripe で購入（税込 ' + escapeHtml(coreIncl.toLocaleString('ja-JP')) + ' 円）</button>';
+        btnsHtml += '<button type="button" class="sbq-stripe-btn sbq-stripe-btn--sub" data-sbq-stripe-sku="SB-EDU-20">StatBoard Edu を Stripe で購入（税込 ' + escapeHtml(coreIncl.toLocaleString('ja-JP')) + ' 円）</button>';
       }
       return ''
         + '<div class="sbq-individual-branch" data-sbq-individual-stripe' + (hidePanel ? ' hidden' : '') + '>'
@@ -1894,7 +1878,7 @@
         + '      <span class="sbq-stripe-kicker">ROUTE A / クレジットカード・PayPay（Stripe 即時決済・見積書不要）</span>'
         + '      <span class="sbq-stripe-badge sbq-stripe-badge--live">即時決済対応</span>'
         + '    </div>'
-        + '    <p class="sbq-stripe-desc">Edu Kit / Edu Core（1–2 台）は下の見積フォームを入力せず、このまま Stripe 決済画面へ進めます。数量（最大 2 台）・配送先は Stripe 画面で指定してください（別途送料 税込 ' + escapeHtml(shipInclStr) + '／日本国内限定）。</p>'
+        + '    <p class="sbq-stripe-desc">単体モデル（StatBoard Edu / SPE スターター 1–2 台）は下の見積フォームを入力せず、このまま Stripe 決済画面へ進めます。数量（最大 2 台）・配送先は Stripe 画面で指定してください（別途送料 税込 ' + escapeHtml(shipInclStr) + '／日本国内限定）。</p>'
         + '    <div class="sbq-stripe-btns">' + btnsHtml + '</div>'
         + '    <p class="sbq-stripe-note">※ボタンを押すと日本国内限定の確認画面を経て Stripe 外部決済ページへ移動します。</p>'
         + '  </div>'
@@ -1912,7 +1896,7 @@
       + '      <span class="sbq-stripe-kicker">STRIPE CHECKOUT / 個人向けクレジットカード・PayPay</span>'
       + '      <span class="sbq-stripe-badge">現在審査中・準備中</span>'
       + '    </div>'
-      + '    <p class="sbq-stripe-desc">個人向けクレジットカード・PayPay［Stripe］（Core・Kit 1–2 台対象）は現在審査中のため準備中です。銀行振込・予算試算の参考見積書は下の STEP 02 から作成できます。</p>'
+      + '    <p class="sbq-stripe-desc">個人向けクレジットカード・PayPay［Stripe］（単体モデル 1–2 台対象）は現在審査中のため準備中です。銀行振込・予算試算の参考見積書は下の STEP 02 から作成できます。</p>'
       + '  </div>'
       + '</div>';
   }
@@ -2591,7 +2575,7 @@
         + '        <span class="sbq-option-box" aria-hidden="true"></span>'
         + '        <span>'
         + '          <span class="sbq-option-label">10 万円未満・消耗品費区分で明細分離する（大学・公費標準）</span>'
-        + '          <span class="sbq-option-sub">Class-10 Pack / Class-20 Pack 選択時に本体単価（¥16,800 / ¥16,000）、保守用予備基板（¥10,000）、収納ケース（¥8,000）へ自動展開し、全行単価 10 万円未満で印字します。</span>'
+        + '          <span class="sbq-option-sub">Class-10 Pack / Class-20 Pack 選択時に本体単価（¥16,000 / ¥15,000）および保守用予備基板（¥10,000）へ自動展開し、全行単価 10 万円未満で印字します。</span>'
         + '        </span>'
         + '      </span>'
         + '      <span class="sbq-option-meta">推奨</span>'

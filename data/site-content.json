@@ -2,7 +2,7 @@
   "schemaVersion": "2.0.0",
   "meta": {
     "title": "StatBoard Edu（SB-EDU-20）— 教育・研究向け USB ポテンショスタット［日本国内限定］",
-    "description": "1人1台の電気化学を、税込18,480円から。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。USB-C 接続・Chrome / Edge で即計測できる教育特化型ポテンショスタット StatBoard Edu（SB-EDU-20）。日本国内限定販売。",
+    "description": "1人1台の電気化学を、税込19,800円から。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。USB-C 接続・Chrome / Edge で即計測できる教育特化型ポテンショスタット StatBoard Edu（SB-EDU-20）。日本国内限定販売。",
     "brandName": "STATBOARD",
     "modelName": "StatBoard Edu",
     "modelCode": "SB-EDU-20",
@@ -38,7 +38,7 @@
       "placement": "hero",
       "enabled": true,
       "eyebrow": "SB-EDU-20 — JAPAN DOMESTIC ONLY",
-      "heading": "1人1台の電気化学を、18,480 円から。",
+      "heading": "1人1台の電気化学を、19,800 円から。",
       "body": "USB-C 接続、Chrome / Edge で即計測。印加電位 ±2.50 V、正負対称コンプライアンス ±11.4 V。個人 1 台から大学公費 20 台・法人請求書払いまで対応します。",
       "subNotice": "日本国内限定販売（CE / UKCA / FCC 未取得・国外発送および輸出不可）／初号試作検証中・参考見積 PDF 発行対応",
       "ctaLabel": "モデル・価格を見る",
@@ -109,14 +109,14 @@
       "比較項目",
       "商用据置機（30–100 万円級）",
       "一般的な 5 V USB 簡易基板",
-      "StatBoard Edu（税込 18,480 円〜）"
+      "StatBoard Edu（税込 19,800 円〜）"
     ],
     "rows": [
       {
         "label": "本体価格（税込目安）",
         "benchtop": "300,000〜1,000,000 円",
         "simpleUsb": "10,000〜35,000 円",
-        "statboard": "18,480 円（Core）／21,780 円（Kit）"
+        "statboard": "19,800 円（標準）／29,700 円（SPE スターター）"
       },
       {
         "label": "実効コンプライアンス電圧",
@@ -140,7 +140,7 @@
         "label": "20 名クラス 1 人 1 台予算",
         "benchtop": "600 万〜2,000 万円",
         "simpleUsb": "20 万〜70 万円（実習種目に制約）",
-        "statboard": "税込 371,800 円（Class-20 Pack・予備基板 1 枚込）"
+        "statboard": "税込 341,000 円（Class-20 Pack・予備基板 1 台込）"
       },
       {
         "label": "EIS / ハード定電流",
@@ -314,61 +314,62 @@
     "eyebrow": "LINEUP & PROCUREMENT / 価格ラインナップ・選び方・導入フロー",
     "heading": "モデル一覧と導入ガイド",
     "lead": "全モデル法人請求書払い対応。全価格税込表示（税抜併記）。",
-    "guideTitle": "Core vs Kit の選び方と別途用意するもの",
+    "guideTitle": "標準モデルと SPE スターターの選び方・別途用意するもの",
     "guideRows": [
       {
-        "label": "1 台目・個人・初回導入：Edu Kit（税込 21,780 円）",
-        "value": "Core に ＋税込 3,300 円で、色分け 3 芯シールドリード線（30 cm）、StatClip-SPE アダプタ、USB ケーブル、ガイドが一式揃う。届いた当日からダミーセル点検と SPE 測定を開始できる。"
+        "label": "電極をお持ちでない個人・初回導入：SPE スターター（税込 29,700 円）",
+        "value": "StatBoard Edu 標準一式に、専用 3 電極 SPE クリップアダプタ（色ラベル貼付済）と改質カーボン SPE 10 枚を同梱。届いたその日に溶液 1 滴で CV 測定を開始できる。"
       },
       {
-        "label": "2 台目以降の増設：Edu Core（税込 18,480 円）",
-        "value": "本体（裸基板＋M3 10 mm 樹脂スペーサ）と個別校正表・安全チェックリストの最小構成。既存のミニワニ口リード線や USB-C ケーブルを流用できる研究室向け。"
+        "label": "既に電極・セルをお持ちの研究室・増設：StatBoard Edu（税込 19,800 円）",
+        "value": "本体（裸基板＋M3 10 mm 樹脂スペーサ）、色分け 3 芯シールドリード線（30 cm）、USB-A to C ケーブル＆変換アダプタ、個別校正表・ガイドの標準全部入り構成。"
       },
       {
         "label": "別途ご準備いただくもの（非同梱）",
-        "value": "PC（Chrome / Edge 動作可能な Windows・macOS・Linux・ChromeOS。※iPad / iPhone 非対応）、電極（市販 SPE または φ3 mm 作用極・白金対極・Ag/AgCl 参照極）、ビーカー・セル、電解液・試薬。"
+        "value": "PC（Chrome / Edge 動作可能な Windows・macOS・Linux・ChromeOS。※iPad / iPhone 非対応）、電解液・試薬。標準モデル単体の場合は電極（市販 SPE または φ3 mm 作用極・白金対極・Ag/AgCl 参照極）およびビーカー・セル。"
       }
     ],
     "items": [
       {
-        "sku": "SB-EDU-20-CORE",
-        "name": "StatBoard Edu Core",
-        "priceExclTax": 16800,
-        "priceInclTax": 18480,
+        "sku": "SB-EDU-20",
+        "name": "StatBoard Edu",
+        "priceExclTax": 18000,
+        "priceInclTax": 19800,
         "unit": "台",
         "leadTime": "受注後 5–10 営業日（在庫時 3 営業日以内）",
         "leadTimeDaysMax": 10,
-        "channelNote": "法人請求書払い対応／商社・生協経由（合計税抜 5 万円以上）／自社直販・スイッチサイエンス取扱予定",
-        "targetSummary": "既存のミニワニ口リード線や USB-C ケーブルを流用できる研究室・2 台目以降の増設向け最小構成。",
+        "channelNote": "標準モデル／法人請求書払い対応／商社・生協経由（合計税抜 5 万円以上）／自社直販・スイッチサイエンス取扱予定",
+        "targetSummary": "既に電極・セルをお持ちの研究室や 2 台目以降の増設向け。リード線・USB ケーブルまで全部入りの標準モデル。",
         "contents": [
           "StatBoard Edu 本体（裸基板＋M3 10 mm 樹脂スペーサ）",
-          "個別出荷校正表",
-          "安全チェックリスト"
+          "色分け 3 芯シールドリード線（30 cm・ミニワニ口／IC クリップ付）",
+          "USB-A to C ケーブル＆変換アダプタ",
+          "個別出荷校正表・クイックスタートガイド・安全チェックリスト"
         ],
-        "shortDescription": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋個別校正表・安全チェックリスト。",
-        "description": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋個別校正表・安全チェックリスト。既存ケーブル流用の増設向け。",
+        "shortDescription": "本体（裸基板＋樹脂スペーサ）＋3 芯シールド線＋USB ケーブル＋校正表・ガイド。",
+        "description": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋色分け 3 芯シールドリード線（30 cm）＋USB-A to C ケーブル＆変換アダプタ＋個別校正表・クイックスタートガイド・安全チェックリスト。",
         "recommended": false,
         "stripePaymentLinkUrl": "",
         "splitLines": null
       },
       {
-        "sku": "SB-EDU-20-KIT",
-        "name": "StatBoard Edu Kit",
-        "priceExclTax": 19800,
-        "priceInclTax": 21780,
-        "unit": "台",
+        "sku": "SB-EDU-20-SPE",
+        "name": "StatBoard Edu SPE スターター",
+        "priceExclTax": 27000,
+        "priceInclTax": 29700,
+        "unit": "セット",
         "leadTime": "受注後 5–10 営業日（在庫時 3 営業日以内）",
         "leadTimeDaysMax": 10,
-        "channelNote": "1 台目推奨／法人請求書払い対応／商社・生協経由（合計税抜 5 万円以上）／自社直販・スイッチサイエンス取扱予定",
-        "targetSummary": "初めて導入する個人・研究室向けの標準セット。届いた当日からダミーセル点検と 3 電極測定を開始できる。",
+        "channelNote": "初回・個人推奨／法人請求書払い対応／商社・生協経由（合計税抜 5 万円以上）／自社直販",
+        "targetSummary": "電極をお持ちでない個人・他分野研究室・初回評価向け。届いたその日に溶液 1 滴で CV 測定を開始できる。",
         "contents": [
-          "StatBoard Edu Core 一式（裸基板＋M3 10 mm 樹脂スペーサ・個別校正表・安全チェックリスト）",
-          "色分け 3 芯シールドリード線（30 cm・ミニワニ口／IC クリップ付）",
-          "USB-A to C ケーブル＆変換アダプタ",
-          "クイックスタートガイド"
+          "StatBoard Edu 標準一式（本体＋3 芯シールド線＋USB ケーブル＋校正表・ガイド）",
+          "専用 3 電極 SPE クリップアダプタ（WE / RE / CE 物理色ラベル貼付済）",
+          "改質カーボン 3 電極 SPE（2.54 mm ピッチ・WE φ4 mm・Ag/AgCl 参照極）× 10 枚",
+          "StatBoard Edu 専用 接続色対応ガイド"
         ],
-        "shortDescription": "Core 一式＋3 芯シールド線＋USB ケーブル＋ガイド。",
-        "description": "Core 一式＋色分け 3 芯シールドリード線（30 cm）＋USB-A to C ケーブル＆変換アダプタ＋クイックスタートガイド。",
+        "shortDescription": "StatBoard Edu 一式＋専用 SPE クリップアダプタ＋改質カーボン SPE 10 枚＋接続ガイド。",
+        "description": "StatBoard Edu 標準一式＋専用 3 電極 SPE クリップアダプタ（物理色ラベル貼付済）＋改質カーボン SPE 10 枚＋接続色対応ガイド。",
         "recommended": true,
         "stripePaymentLinkUrl": "",
         "splitLines": null
@@ -376,101 +377,82 @@
       {
         "sku": "SB-EDU-20-4P",
         "name": "StatBoard Edu Lab 4-Pack",
-        "priceExclTax": 72000,
-        "priceInclTax": 79200,
+        "priceExclTax": 68000,
+        "priceInclTax": 74800,
         "unit": "セット",
         "leadTime": "受注後 10–14 営業日",
         "leadTimeDaysMax": 14,
         "channelNote": "法人請求書払い・商社・生協対応（税抜 5 万円以上）／研究室・SSH 向け",
-        "targetSummary": "少人数グループ実習や研究室・企業 R&D での並列評価をまとめて導入する 4 台セット。",
+        "targetSummary": "少人数グループ実習や研究室・企業 R&D での並列評価をまとめて導入する 4 台セット（10 万円未満・消耗品費区分）。",
         "contents": [
-          "StatBoard Edu Kit × 4 台（単価 税抜 18,000 円相当）",
-          "4 ポート USB ハブ（バスパワーまたは国内菱形 PSE 取得済品）",
-          "※非絶縁 GND のため 4 台同時接続時は個別絶縁ビーカー必須"
+          "StatBoard Edu 標準一式 × 4 台（単価 税抜 17,000 円相当・送料無料）",
+          "※非絶縁 GND のため複数台同時接続時は個別絶縁ビーカー必須（USB ハブは別売・市販 PSE 適合セルフパワー品推奨）"
         ],
-        "shortDescription": "Edu Kit × 4 台＋4 ポート USB ハブ（国内菱形 PSE 品またはバスパワー品）。※同時計測は個別絶縁ビーカー必須。",
-        "description": "Edu Kit × 4 台（単価 税抜 18,000 円相当）＋4 ポート USB ハブ（バスパワーまたは国内菱形 PSE 取得済品）。※非絶縁 GND のため 4 台同時接続時は個別絶縁ビーカー必須。",
+        "shortDescription": "StatBoard Edu × 4 台（単価 税抜 17,000 円相当・送料無料）。※同時計測は個別絶縁ビーカー必須。",
+        "description": "StatBoard Edu 標準一式 × 4 台（単価 税抜 17,000 円相当・送料無料）。※非絶縁 GND のため複数台同時接続時は個別絶縁ビーカー必須。",
         "recommended": false,
         "splitLines": null
       },
       {
         "sku": "SB-EDU-20-10P",
         "name": "StatBoard Edu Class-10 Pack",
-        "priceExclTax": 176000,
-        "priceInclTax": 193600,
+        "priceExclTax": 160000,
+        "priceInclTax": 176000,
         "unit": "セット",
         "leadTime": "受注後 14–21 営業日",
         "leadTimeDaysMax": 21,
         "channelNote": "法人請求書払い・消耗品費 明細分離・商社・生協対応",
-        "targetSummary": "10 名規模の演習向け。全行単価 10 万円未満（消耗品費区分）への明細分離に対応。",
+        "targetSummary": "10 名規模の演習・20 名ペア実習向け。全行単価 10 万円未満（消耗品費区分）への明細分離に対応。",
         "contents": [
-          "StatBoard Edu Kit × 10 台（単価 税抜 16,800 円 × 10）",
-          "10 台収納用保護ケース（税抜 8,000 円）"
+          "StatBoard Edu 標準一式 × 10 台（単価 税抜 16,000 円 × 10・送料無料）"
         ],
-        "shortDescription": "Edu Kit × 10 台＋10 台収納保護ケース。全行単価 10 万円未満（消耗品費区分）へ明細分離対応。",
-        "description": "Edu Kit × 10 台（単価 税抜 16,800 円 × 10）＋10 台収納用保護ケース（税抜 8,000 円）。全行 10 万円未満の消耗品費区分へ明細分離対応。",
+        "shortDescription": "StatBoard Edu × 10 台（単価 税抜 16,000 円・送料無料）。全行単価 10 万円未満（消耗品費区分）へ明細分離対応。",
+        "description": "StatBoard Edu 標準一式 × 10 台（単価 税抜 16,000 円 × 10・送料無料）。全行単価 10 万円未満の消耗品費区分へ明細分離対応。",
         "recommended": false,
         "splitLines": [
           {
-            "sku": "SB-EDU-20-KIT-C10",
-            "name": "StatBoard Edu Kit 本体（Class-10 Pack 内訳）",
-            "unitPriceExclTax": 16800,
+            "sku": "SB-EDU-20-C10",
+            "name": "StatBoard Edu 本体一式（Class-10 Pack 内訳）",
+            "unitPriceExclTax": 16000,
             "qty": 10,
             "unit": "台",
-            "description": "Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）"
-          },
-          {
-            "sku": "SB-CASE-10",
-            "name": "10台収納用保護ケース",
-            "unitPriceExclTax": 8000,
-            "qty": 1,
-            "unit": "式",
-            "description": "番号管理（#01–#10）仕切り付き専用収納ケース"
+            "description": "StatBoard Edu 標準一式（10 万円未満・消耗品費区分明細分離）"
           }
         ]
       },
       {
         "sku": "SB-EDU-20-20P",
         "name": "StatBoard Edu Class-20 Pack",
-        "priceExclTax": 338000,
-        "priceInclTax": 371800,
+        "priceExclTax": 310000,
+        "priceInclTax": 341000,
         "unit": "セット",
         "leadTime": "受注後 21–30 営業日",
         "leadTimeDaysMax": 30,
         "channelNote": "法人請求書払い・消耗品費 明細分離・税込 50 万円未満・商社・生協対応",
-        "targetSummary": "20 名クラスの 1 人 1 台実習向け。全行 10 万円未満かつ 1 契約税込 50 万円未満を維持。",
+        "targetSummary": "20 名クラスの 1 人 1 台実習向け。全行 10 万円未満かつ 1 契約税込 50 万円未満を維持（SPE オプション 14 組同時発注でも 50 万円未満）。",
         "contents": [
-          "StatBoard Edu Kit × 20 台（単価 税抜 16,000 円 × 20）",
-          "保守用予備基板（StatBoard Edu Core 相当・税抜 10,000 円）",
-          "20 台収納用保護ケース（税抜 8,000 円）"
+          "StatBoard Edu 標準一式 × 20 台（単価 税抜 15,000 円 × 20・送料無料）",
+          "保守用予備基板（本体・個別校正表付・税抜 10,000 円）"
         ],
-        "shortDescription": "Edu Kit × 20 台＋保守用予備基板 1 台＋20 台収納保護ケース。全行単価 10 万円未満（消耗品費区分）へ明細分離対応。",
-        "description": "Edu Kit × 20 台（単価 税抜 16,000 円 × 20）＋保守用予備基板 1 台（税抜 10,000 円）＋20 台収納用保護ケース（税抜 8,000 円）。全行単価 10 万円未満（消耗品費区分）への明細分離対応。",
+        "shortDescription": "StatBoard Edu × 20 台＋保守用予備基板 1 台（送料無料）。全行単価 10 万円未満（消耗品費区分）へ明細分離対応。",
+        "description": "StatBoard Edu 標準一式 × 20 台（単価 税抜 15,000 円 × 20）＋保守用予備基板 1 台（税抜 10,000 円）。全行単価 10 万円未満（消耗品費区分）への明細分離対応。",
         "recommended": false,
         "splitLines": [
           {
-            "sku": "SB-EDU-20-KIT-C20",
-            "name": "StatBoard Edu Kit 本体（Class-20 Pack 内訳）",
-            "unitPriceExclTax": 16000,
+            "sku": "SB-EDU-20-C20",
+            "name": "StatBoard Edu 本体一式（Class-20 Pack 内訳）",
+            "unitPriceExclTax": 15000,
             "qty": 20,
             "unit": "台",
-            "description": "Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）"
+            "description": "StatBoard Edu 標準一式（10 万円未満・消耗品費区分明細分離）"
           },
           {
             "sku": "SB-EDU-20-SPARE",
-            "name": "保守用予備基板（StatBoard Edu Core 相当）",
+            "name": "保守用予備基板（本体・個別校正表付）",
             "unitPriceExclTax": 10000,
             "qty": 1,
             "unit": "台",
             "description": "Class-20 Pack 専用 保守用予備基板（本体・個別校正表付）"
-          },
-          {
-            "sku": "SB-CASE-20",
-            "name": "20台収納用保護ケース",
-            "unitPriceExclTax": 8000,
-            "qty": 1,
-            "unit": "式",
-            "description": "番号管理（#01–#20）仕切り付き専用収納ケース"
           }
         ]
       }
@@ -478,12 +460,12 @@
     "purchaseFlowTitle": "購入ルートと導入 4 ステップ",
     "purchaseFlowRows": [
       {
-        "label": "個人購入（Core・Kit 1–2 台）",
-        "value": "自社直販（クレジットカード・PayPay［Stripe・Core／Kit 1–2 台対象］／銀行振込前払い）またはスイッチサイエンス取扱を予定。別途配送料 税込 935 円（3 台以上・合計税抜 50,000 円以上で送料無料）。"
+        "label": "個人購入（標準・SPE スターター 1–2 台）",
+        "value": "自社直販（クレジットカード・PayPay［Stripe・単体モデル 1–2 台対象］／銀行振込前払い）またはスイッチサイエンス取扱を予定。別途配送料 税込 935 円（合計税抜 50,000 円以上で送料無料）。"
       },
       {
         "label": "民間企業（全モデル 法人請求書払い対応）",
-        "value": "Core・Kit を含む全モデルで 1 台から法人請求書払い（検収後末締め翌月末払い）に対応。見積書・納品書・請求書の 3 点書類を発行。"
+        "value": "単体モデルを含む全モデルで 1 台から法人請求書払い（検収後末締め翌月末払い）に対応。見積書・納品書・請求書の 3 点書類を発行。"
       },
       {
         "label": "大学・高専・公的研究機関",
@@ -526,7 +508,7 @@
     "sectionId": "quote",
     "eyebrow": "ORDER & QUOTATION / 購入・見積書作成",
     "heading": "購入・見積書を作成",
-    "lead": "大学公費・法人請求書払い（全モデル）および個人購入（Core・Kit）に対応。ブラウザで A4 見積書 PDF を即時作成できます。",
+    "lead": "大学公費・法人請求書払い（全モデル）および個人購入（標準・SPE スターター）に対応。ブラウザで A4 見積書 PDF を即時作成できます。",
     "gasEndpoint": "",
     "taxRate": 0.1,
     "validDays": 30,
@@ -557,7 +539,7 @@
         "priceInclTax": 9900,
         "unit": "セット",
         "countable": true,
-        "note": "専用 3 電極クリップアダプタ＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱"
+        "note": "専用 3 電極クリップアダプタ（WE / RE / CE 物理色ラベル貼付済）＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱"
       },
       {
         "id": "opt-academic-3docs",
@@ -588,7 +570,7 @@
       "rows": [
         {
           "label": "非絶縁 GND 動作（重要）",
-          "value": "USB GND と測定セル GND は共通（非絶縁）です。1 台の PC へ複数台（Lab 4-Pack の USB ハブ経由を含む）を同時接続する際は、必ず独立した絶縁容器（個別ビーカー）を使用してください。同一電解液への複数台同時投入や接地金属槽での測定には市販 USB アイソレータが必須です。"
+          "value": "USB GND と測定セル GND は共通（非絶縁）です。1 台の PC へ複数台を同時接続する際は、必ず独立した絶縁容器（個別ビーカー）を使用してください。同一電解液への複数台同時投入や接地金属槽での測定には市販 USB アイソレータが必須です。"
         },
         {
           "label": "内部発生電圧と短絡防止",
@@ -625,7 +607,7 @@
         },
         {
           "label": "電気用品安全法（PSE）・電波法",
-          "value": "本体は USB 5 V DC バスパワー駆動・AC アダプタ非同梱・無線非搭載のため PSE・技適ともに非対象。Lab 4-Pack 同梱 USB ハブはバスパワー品または国内菱形 PSE 取得済品のみを選定。"
+          "value": "本体は USB 5 V DC バスパワー駆動・AC アダプタ非同梱・無線非搭載のため PSE・技適ともに非対象です。"
         }
       ]
     },
@@ -654,7 +636,7 @@
         },
         {
           "label": "支払方法・支払期限・引渡時期",
-          "value": "クレジットカード・PayPay（Stripe 決済リンク・Core／Kit 1–2 台対象、決済時に確定）、銀行振込（前払い・ご注文確定後 14 日以内にお振込み）、大学・高専・公的研究機関の公費後払い（検収後末締め翌月末）、民間企業の全モデル法人請求書払い（検収後末締め翌月末）、理化学商社・大学生協経由（合計税抜 50,000 円以上・各社規定に準拠）。引渡時期：在庫品は発注書受領または入金確認後 3 営業日以内、受注生産品は 5–30 営業日以内（複数品目は一括発送）に日本国内へ発送。"
+          "value": "クレジットカード・PayPay（Stripe 決済リンク・単体モデル 1–2 台対象、決済時に確定）、銀行振込（前払い・ご注文確定後 14 日以内にお振込み）、大学・高専・公的研究機関の公費後払い（検収後末締め翌月末）、民間企業の全モデル法人請求書払い（検収後末締め翌月末）、理化学商社・大学生協経由（合計税抜 50,000 円以上・各社規定に準拠）。引渡時期：在庫品は発注書受領または入金確認後 3 営業日以内、受注生産品は 5–30 営業日以内（複数品目は一括発送）に日本国内へ発送。"
         },
         {
           "label": "キャンセル・返品・交換・保証",

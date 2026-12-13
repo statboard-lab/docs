@@ -89,7 +89,7 @@
   1. **事業者情報（`quoteConfig.issuer` ↔ `CONFIG.ISSUER`）**：`companyName` / `representative` / `postalCode` / `address` / `email` / `phone` / `invoiceNumber` / `bankInfo` / `stampText`（`address` と `email` の双方を設定して初めて `isOfficialQuote: true` の正式見積書になります）。
   2. **価格・送料・税率（`lineup.items` / `quoteConfig.shippingRules` ↔ `CONFIG.CATALOG` / `PACK_SPLITS` / `STANDARD_SHIPPING_FEE` / `FREE_SHIPPING_THRESHOLD`）**。
   3. **オプション・備考（`quoteConfig.options` / `quoteConfig.notes` ↔ `CONFIG.OPTIONS_CATALOG` / `CONFIG.DEFAULT_REMARKS`）**。
-  4. **Stripe Payment Links（任意）**：審査完了後、`data/site-content.json`（および `data/default-content.js`）の `SB-EDU-20-CORE` / `SB-EDU-20-KIT` の `stripePaymentLinkUrl` へ URL を設定すると、ラインナップ・見積フォーム・特商法表記がすべて自動的に「Stripe 即時決済対応」表示へ切り替わります。
+  4. **Stripe Payment Links（任意）**：審査完了後、`data/site-content.json`（および `data/default-content.js`）の `SB-EDU-20` / `SB-EDU-20-SPE` の `stripePaymentLinkUrl` へ URL を設定すると、ラインナップ・見積フォーム・特商法表記がすべて自動的に「Stripe 即時決済対応」表示へ切り替わります。
 - Apps Script のコードを書き換えたあとは、**「デプロイ」 > 「デプロイを管理」 > 右上の鉛筆アイコン > バージョン「新バージョン」を選択 > 「デプロイ」** を実行しないと Web アプリに反映されません（この操作では URL は変わりません）。
 - 既存の `Quotes` シートに新しい列（`明細分離` / `選択オプション`）を追加して運用する場合は、旧シートをリネームまたは退避して自動生成させるか、ヘッダー行の「用途・備考」の右隣に 2 列を挿入してください。
 

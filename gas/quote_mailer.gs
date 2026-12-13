@@ -104,45 +104,45 @@ var CONFIG = {
 
   // サーバー側正規価格マスタ（クライアント送信の単価は無視し、必ずこちらで再計算）
   CATALOG: {
-    'SB-EDU-20-CORE': {
-      name: 'StatBoard Edu Core',
+    'SB-EDU-20': {
+      name: 'StatBoard Edu',
       unit: '台',
-      unitPriceExTax: 16800,
+      unitPriceExTax: 18000,
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
       leadTimeMaxDays: 10,
-      description: '本体（裸基板＋M3 10 mm 樹脂スペーサ）＋個別校正表・安全チェックリスト。'
+      description: '本体（裸基板＋M3 10 mm 樹脂スペーサ）＋3 芯シールド線＋USB-A to C ケーブル＋個別校正表・ガイド。'
     },
-    'SB-EDU-20-KIT': {
-      name: 'StatBoard Edu Kit',
-      unit: '台',
-      unitPriceExTax: 19800,
+    'SB-EDU-20-SPE': {
+      name: 'StatBoard Edu SPE スターター',
+      unit: 'セット',
+      unitPriceExTax: 27000,
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
       leadTimeMaxDays: 10,
-      description: 'Edu Core 一式＋3 芯シールド線＋USB-A to C ケーブル＋クイックスタートガイド。'
+      description: 'StatBoard Edu 標準一式＋専用 3 電極 SPE クリップアダプタ（物理色ラベル貼付済）＋改質カーボン SPE 10 枚＋接続ガイド。'
     },
     'SB-EDU-20-4P': {
       name: 'StatBoard Edu Lab 4-Pack',
       unit: 'セット',
-      unitPriceExTax: 72000,
+      unitPriceExTax: 68000,
       leadTime: '受注後 10–14 営業日',
       leadTimeMaxDays: 14,
-      description: 'Edu Kit × 4 台＋4 ポート USB ハブ（バスパワーまたは国内菱形 PSE 取得済品）。'
+      description: 'StatBoard Edu 標準一式 × 4 台（単価 税抜 17,000 円相当・送料無料）。'
     },
     'SB-EDU-20-10P': {
       name: 'StatBoard Edu Class-10 Pack',
       unit: 'セット',
-      unitPriceExTax: 176000,
+      unitPriceExTax: 160000,
       leadTime: '受注後 14–21 営業日',
       leadTimeMaxDays: 21,
-      description: 'Edu Kit × 10 台＋10 台収納用保護ケース（消耗品費区分・明細分離対応）。'
+      description: 'StatBoard Edu 標準一式 × 10 台（送料無料・消耗品費区分明細分離対応）。'
     },
     'SB-EDU-20-20P': {
       name: 'StatBoard Edu Class-20 Pack',
       unit: 'セット',
-      unitPriceExTax: 338000,
+      unitPriceExTax: 310000,
       leadTime: '受注後 21–30 営業日',
       leadTimeMaxDays: 30,
-      description: 'Edu Kit × 20 台＋保守用予備基板 1 台＋20 台収納用保護ケース（全行単価 10 万円未満・明細分離対応）。'
+      description: 'StatBoard Edu 標準一式 × 20 台＋保守用予備基板 1 台（送料無料・全行単価 10 万円未満明細分離対応）。'
     }
   },
 
@@ -150,46 +150,30 @@ var CONFIG = {
   PACK_SPLITS: {
     'SB-EDU-20-10P': [
       {
-        sku: 'SB-EDU-20-KIT-C10',
-        name: 'StatBoard Edu Kit 本体（Class-10 Pack 内訳）',
+        sku: 'SB-EDU-20-C10',
+        name: 'StatBoard Edu 本体一式（Class-10 Pack 内訳）',
         unit: '台',
         qtyPerPack: 10,
-        unitPriceExTax: 16800,
-        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
-      },
-      {
-        sku: 'SB-CASE-10',
-        name: '10台収納用保護ケース',
-        unit: '式',
-        qtyPerPack: 1,
-        unitPriceExTax: 8000,
-        description: '番号管理（#01–#10）仕切り付き専用収納ケース'
+        unitPriceExTax: 16000,
+        description: 'StatBoard Edu 標準一式（10 万円未満・消耗品費区分明細分離）'
       }
     ],
     'SB-EDU-20-20P': [
       {
-        sku: 'SB-EDU-20-KIT-C20',
-        name: 'StatBoard Edu Kit 本体（Class-20 Pack 内訳）',
+        sku: 'SB-EDU-20-C20',
+        name: 'StatBoard Edu 本体一式（Class-20 Pack 内訳）',
         unit: '台',
         qtyPerPack: 20,
-        unitPriceExTax: 16000,
-        description: 'Edu Kit 構成一式（10 万円未満・消耗品費区分明細分離）'
+        unitPriceExTax: 15000,
+        description: 'StatBoard Edu 標準一式（10 万円未満・消耗品費区分明細分離）'
       },
       {
         sku: 'SB-EDU-20-SPARE',
-        name: '保守用予備基板（StatBoard Edu Core 相当）',
+        name: '保守用予備基板（本体・個別校正表付）',
         unit: '台',
         qtyPerPack: 1,
         unitPriceExTax: 10000,
         description: 'Class-20 Pack 専用 保守用予備基板（本体・個別校正表付）'
-      },
-      {
-        sku: 'SB-CASE-20',
-        name: '20台収納用保護ケース',
-        unit: '式',
-        qtyPerPack: 1,
-        unitPriceExTax: 8000,
-        description: '番号管理（#01–#20）仕切り付き専用収納ケース'
       }
     ]
   },
@@ -202,7 +186,7 @@ var CONFIG = {
       unit: 'セット',
       unitPriceExTax: 9000,
       quantifiable: true,
-      note: '専用 3 電極クリップアダプタ＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱'
+      note: '専用 3 電極クリップアダプタ（WE / RE / CE 物理色ラベル貼付済）＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱'
     },
     'opt-academic-3docs': {
       sku: 'SB-DOC-3SET',
