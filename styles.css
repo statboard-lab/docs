@@ -2093,6 +2093,116 @@ body.has-region-notice .visual-bg {
   width: 100%;
 }
 
+.fast-track-stripe-note {
+  display: block;
+  padding: 6px 10px;
+  border: 1px solid var(--line-hair);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.sbq-individual-stripe {
+  padding: 16px 18px;
+  background-color: #0B0D0F;
+  border: 1px solid var(--fg-white);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sbq-individual-stripe[hidden] {
+  display: none !important;
+}
+
+.sbq-stripe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sbq-stripe-kicker {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--fg-white);
+}
+
+.sbq-stripe-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--line-hair);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.sbq-stripe-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--fg-white);
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
+.sbq-stripe-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sbq-stripe-btn {
+  min-height: 42px;
+  padding: 0 18px;
+  background-color: var(--fg-white);
+  color: var(--bg-black);
+  border: 1px solid var(--fg-white);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s var(--ease-sharp), color 0.25s var(--ease-sharp);
+}
+
+.sbq-stripe-btn--sub {
+  background-color: transparent;
+  color: var(--fg-white);
+}
+
+.sbq-stripe-btn:hover:not(:disabled) {
+  background-color: var(--bg-black);
+  color: var(--fg-white);
+}
+
+.sbq-stripe-btn--sub:hover:not(:disabled) {
+  background-color: var(--fg-white);
+  color: var(--bg-black);
+}
+
+.sbq-stripe-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.sbq-stripe-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+  word-break: auto-phrase;
+  line-break: strict;
+}
+
 .stripe-modal-backdrop {
   position: fixed;
   inset: 0;

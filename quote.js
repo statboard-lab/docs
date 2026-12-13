@@ -1662,6 +1662,11 @@
       }
     }
 
+    var indStripeBox = containerEl.querySelector('[data-sbq-individual-stripe]');
+    if (indStripeBox) {
+      indStripeBox.hidden = !(isIndividual && !isOverseas);
+    }
+
     var allHon = containerEl.querySelectorAll('[data-sbq-honorific]');
     for (var h = 0; h < allHon.length; h++) {
       var hAct = allHon[h].getAttribute('data-sbq-honorific') === state.honorific;
@@ -2079,9 +2084,37 @@
       + '            <div class="sbq-segment-group sbq-segment-group-3" role="radiogroup" aria-label="購買区分">'
       + '              <button type="button" class="sbq-segment-btn' + (state.customerType === 'academic' ? ' sbq-active' : '') + '" data-sbq-customer-type="academic" aria-pressed="' + (state.customerType === 'academic' ? 'true' : 'false') + '"' + disabledAttr + '>大学・高専・研究機関（公費）</button>'
       + '              <button type="button" class="sbq-segment-btn' + (state.customerType === 'corporate' ? ' sbq-active' : '') + '" data-sbq-customer-type="corporate" aria-pressed="' + (state.customerType === 'corporate' ? 'true' : 'false') + '"' + disabledAttr + '>民間企業（法人）</button>'
-      + '              <button type="button" class="sbq-segment-btn' + (state.customerType === 'individual' ? ' sbq-active' : '') + '" data-sbq-customer-type="individual" aria-pressed="' + (state.customerType === 'individual' ? 'true' : 'false') + '"' + disabledAttr + '>個人購入</button>'
+      + '              <button type="button" class="sbq-segment-btn' + (state.customerType === 'individual' ? ' sbq-active' : '') + '" data-sbq-customer-type="individual" aria-pressed="' + (state.customerType === 'individual' ? 'true' : 'false') + '"' + disabledAttr + '>個人購入（Stripe 即時決済可）</button>'
       + '            </div>'
       + '          </div>'
+      + (function () {
+        var coreProd = null;
+        var kitProd = null;
+        var rawItems = (siteContent && siteContent.lineup && Array.isArray(siteContent.lineup.items)) ? siteContent.lineup.items : [];
+        for (var sp = 0; sp < rawItems.length; sp++) {
+          if (rawItems[sp] && rawItems[sp].sku === 'SB-EDU-20-CORE') coreProd = rawItems[sp];
+          if (rawItems[sp] && rawItems[sp].sku === 'SB-EDU-20-KIT') kitProd = rawItems[sp];
+        }
+        var coreUrl = coreProd && typeof coreProd.stripePaymentLinkUrl === 'string' && /^https:\/\//.test(coreProd.stripePaymentLinkUrl.trim()) ? coreProd.stripePaymentLinkUrl.trim() : '';
+        var kitUrl = kitProd && typeof kitProd.stripePaymentLinkUrl === 'string' && /^https:\/\//.test(kitProd.stripePaymentLinkUrl.trim()) ? kitProd.stripePaymentLinkUrl.trim() : '';
+        var hasAnyStripe = !!(coreUrl || kitUrl);
+        var hidePanel = !(state.customerType === 'individual' && state.region === 'JP');
+        return ''
+          + '          <div class="sbq-field sbq-field-full sbq-individual-stripe" data-sbq-individual-stripe' + (hidePanel ? ' hidden' : '') + '>'
+          + '            <div class="sbq-stripe-head">'
+          + '              <span class="sbq-stripe-kicker">STRIPE CHECKOUT / 個人購入（クレジットカード・PayPay）</span>'
+          + '              <span class="sbq-stripe-badge">' + (hasAnyStripe ? '即時決済対応' : '審査完了後に公開') + '</span>'
+          + '            </div>'
+          + '            <p class="sbq-stripe-desc">個人購入のお客様は、下の見積書フォームを入力しなくても Stripe 決済ページ（クレジットカード・PayPay）からそのままご購入いただけます（別途配送料 税込 935 円／日本国内限定）。</p>'
+          + '            <div class="sbq-stripe-btns">'
+          + '              <button type="button" class="sbq-stripe-btn" data-sbq-stripe-sku="SB-EDU-20-KIT"' + (kitUrl ? '' : ' disabled') + '>Edu Kit を Stripe で購入（税込 21,780 円）</button>'
+          + '              <button type="button" class="sbq-stripe-btn sbq-stripe-btn--sub" data-sbq-stripe-sku="SB-EDU-20-CORE"' + (coreUrl ? '' : ' disabled') + '>Edu Core を Stripe で購入（税込 18,480 円）</button>'
+          + '            </div>'
+          + (!hasAnyStripe
+            ? '            <p class="sbq-stripe-note">※現在 Stripe 審査中のため準備中です。審査完了後ここから直接決済いただけます（参考見積書が必要な場合はこのまま下のフォームをご利用ください）。</p>'
+            : '            <p class="sbq-stripe-note">※ボタンを押すと日本国内限定の確認画面を経て Stripe 外部決済ページへ移動します。</p>')
+          + '          </div>';
+      })()
       + '          <div class="sbq-field sbq-field-full">'
       + '            <span class="sbq-label"><span>取引形態</span><span class="sbq-req">SELECT</span></span>'
       + '            <div class="sbq-segment-group" role="radiogroup" aria-label="取引形態">'
@@ -2289,6 +2322,16 @@
           return;
         }
 
+        // 6b. Individual Stripe Checkout Button inside Quote Form
+        var stripeSkuBtn = e.target.closest('[data-sbq-stripe-sku]');
+        if (stripeSkuBtn && !stripeSkuBtn.disabled) {
+          var sSku = stripeSkuBtn.getAttribute('data-sbq-stripe-sku');
+          if (sSku && st.region === 'JP') {
+            global.dispatchEvent(new CustomEvent('statboard:open-stripe', { detail: { sku: sSku } }));
+          }
+          return;
+        }
+
         // 7. Trade Channel Switcher
         var chBtn = e.target.closest('[data-sbq-channel]');
         if (chBtn && !chBtn.disabled) {
@@ -2306,7 +2349,12 @@
         if (honBtn) {
           clearErrorStatusIfNeeded(containerEl, st);
           st.honorific = honBtn.getAttribute('data-sbq-honorific') === '様' ? '様' : '御中';
-          var allHon = containerEl.querySelectorAll('[data-sbq-honorific]');
+          var indStripeBox = containerEl.querySelector('[data-sbq-individual-stripe]');
+    if (indStripeBox) {
+      indStripeBox.hidden = !(isIndividual && !isOverseas);
+    }
+
+    var allHon = containerEl.querySelectorAll('[data-sbq-honorific]');
           for (var h = 0; h < allHon.length; h++) {
             var isAct = allHon[h].getAttribute('data-sbq-honorific') === st.honorific;
             allHon[h].classList.toggle('sbq-active', isAct);

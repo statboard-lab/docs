@@ -1087,8 +1087,8 @@
       '<p class="fast-track-desc">' + formatCopyHtml('初めての 1 台向け標準セット。本体、色分け 3 芯シールド線、StatClip-SPE、USB ケーブル一式。法人請求書払い対応。') + '</p>' +
       '<div class="fast-track-actions">' +
       (kitStripeUrl
-        ? '<button type="button" class="lineup-buy-btn fast-track-buy-btn" data-stripe-buy-sku="SB-EDU-20-KIT">クレカ・PayPay で購入</button>'
-        : '') +
+        ? '<button type="button" class="lineup-buy-btn fast-track-buy-btn" data-stripe-buy-sku="SB-EDU-20-KIT">クレカ・PayPay で購入（Stripe）</button>'
+        : '<span class="fast-track-stripe-note">個人購入：Stripe（クレカ・PayPay）審査完了後に公開</span>') +
       '<a href="#quote" class="ghost-btn ghost-btn--compact fast-track-cta" data-select-sku="SB-EDU-20-KIT" data-buyer-type="individual"><span>1 台で見積作成</span></a>' +
       '</div>' +
       '</div>' +
@@ -1199,6 +1199,24 @@
         var targetItem = findItemBySku(sku);
         if (!targetItem) return;
         openStripeConfirmModal(targetItem, targetItem.stripePaymentLinkUrl, rate);
+      });
+    }
+
+    if (!window.__statboardStripeBridgeBound) {
+      window.__statboardStripeBridgeBound = true;
+      window.addEventListener('statboard:open-stripe', function (ev) {
+        var sku = ev && ev.detail && ev.detail.sku ? String(ev.detail.sku) : '';
+        if (!sku || !currentContent || !currentContent.lineup || !Array.isArray(currentContent.lineup.items)) return;
+        var list = currentContent.lineup.items;
+        var found = null;
+        for (var j = 0; j < list.length; j++) {
+          if (list[j] && list[j].sku === sku) { found = list[j]; break; }
+        }
+        if (!found) return;
+        var r = currentContent.quoteConfig && isFinite(Number(currentContent.quoteConfig.taxRate))
+          ? Number(currentContent.quoteConfig.taxRate)
+          : 0.1;
+        openStripeConfirmModal(found, found.stripePaymentLinkUrl, r);
       });
     }
   }
