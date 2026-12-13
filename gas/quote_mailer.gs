@@ -118,7 +118,7 @@ var CONFIG = {
       unitPriceExTax: 19800,
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
       leadTimeMaxDays: 10,
-      description: 'Edu Core 一式＋3 芯シールド線＋StatClip-SPE アダプタ＋USB-A to C ケーブル＋クイックスタートガイド。'
+      description: 'Edu Core 一式＋3 芯シールド線＋USB-A to C ケーブル＋クイックスタートガイド。'
     },
     'SB-EDU-20-4P': {
       name: 'StatBoard Edu Lab 4-Pack',
@@ -196,6 +196,14 @@ var CONFIG = {
 
   // 有償・無償オプション正規マスタ
   OPTIONS_CATALOG: {
+    'opt-spe-starter': {
+      sku: 'SB-OPT-SPE10',
+      label: 'SPE 電極スターターセット（専用クリップアダプタ＋改質カーボン SPE 10 枚）',
+      unit: 'セット',
+      unitPriceExTax: 9000,
+      quantifiable: true,
+      note: '専用 3 電極クリップアダプタ＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱'
+    },
     'opt-academic-3docs': {
       sku: 'SB-DOC-3SET',
       label: '公費・法人検収用 3 点書類（紙原本：見積書・納品書・請求書）同梱希望',

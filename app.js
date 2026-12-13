@@ -523,7 +523,7 @@
       '<text x="510" y="126" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">・高抵抗な塩橋・ガラスフリット H 型セル（Rs ≤ 1 kΩ）にも対応</text>' +
       /* Right Bottom: StatClip-SPE 2.54mm */
       '<rect x="496" y="170" width="448" height="108" stroke="#FFFFFF" stroke-width="1"/>' +
-      '<text x="510" y="192" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="600">B. スクリーン印刷電極接続（StatClip-SPE アダプタ）</text>' +
+      '<text x="510" y="192" fill="#FFFFFF" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="600">B. スクリーン印刷電極接続（別売 SPE 電極スターターセット）</text>' +
       '<text x="510" y="214" fill="#B8B8B8" font-family="Noto Sans JP, sans-serif" font-size="11">・標準 2.54 mm ピッチ 3 電極 SPE（DropSens / バイオデバイステクノロジー等）</text>' +
       '<text x="510" y="234" fill="#A8A8A8" font-family="Barlow, sans-serif" font-size="11">PIN PITCH 2.54 mm:  [ WE ] —— [ RE ] —— [ CE ]   (50 µL DROPLET)</text>' +
       '<text x="510" y="254" fill="#A8A8A8" font-family="Noto Sans JP, sans-serif" font-size="11">※ 裸基板（非防水）のため本体への液滴・有機溶媒の飛散厳禁（水系緩衝液は十分離隔）</text>' +
@@ -1179,6 +1179,65 @@
         })
       : [];
 
+    var paidOptions = (
+      content &&
+      content.quoteConfig &&
+      Array.isArray(content.quoteConfig.options)
+        ? content.quoteConfig.options
+        : []
+    ).filter(function (o) {
+      return o && o.enabled !== false && Number(o.priceExclTax) > 0;
+    });
+
+    var paidOptionsBlockHtml = paidOptions.length
+      ? '<div class="sub-block">' +
+        '<h3 class="subtable-title">OPTIONAL ACCESSORIES / 有償オプション</h3>' +
+        '<table class="data-table"><tbody>' +
+        paidOptions
+          .map(function (opt) {
+            var oExcl = Number(opt.priceExclTax) || 0;
+            var oIncl =
+              opt.priceInclTax !== undefined && opt.priceInclTax !== null
+                ? Number(opt.priceInclTax)
+                : Math.floor(oExcl * (1 + rate));
+            return (
+              '<tr>' +
+              '<th>' +
+              '<span class="lineup-sku">' +
+              escapeHtml(opt.sku || opt.id) +
+              '</span>' +
+              '<span class="lineup-name">' +
+              formatCopyHtml(opt.label || '') +
+              '</span>' +
+              (opt.note
+                ? '<p class="lineup-target">' + formatCopyHtml(opt.note) + '</p>'
+                : '') +
+              '</th>' +
+              '<td>' +
+              '<div class="lineup-price-row">' +
+              '<span class="lineup-price-incl">税込 ' +
+              formatYen(oIncl) +
+              ' 円</span>' +
+              '<span class="lineup-price-excl">税抜 ' +
+              formatYen(oExcl) +
+              ' 円 / ' +
+              escapeHtml(opt.unit || 'セット') +
+              '</span>' +
+              '</div>' +
+              '<div class="lineup-action-wrap">' +
+              '<a href="#quote" class="lineup-select-link" data-select-option="' +
+              escapeHtml(opt.id) +
+              '">見積フォームで追加</a>' +
+              '</div>' +
+              '</td>' +
+              '</tr>'
+            );
+          })
+          .join('') +
+        '</tbody></table>' +
+        '</div>'
+      : '';
+
     el.innerHTML =
       '<div class="data-inner">' +
       '<div class="data-header">' +
@@ -1200,6 +1259,7 @@
       '</tbody></table>' +
       shippingAlwaysNoteHtml +
       '</div>' +
+      paidOptionsBlockHtml +
       (Array.isArray(lineup.guideRows) && lineup.guideRows.length
         ? '<details class="inline-accordion">' +
           '<summary class="inline-accordion-summary">' +
@@ -1250,6 +1310,19 @@
         window.dispatchEvent(
           new CustomEvent('statboard:select-sku', {
             detail: { sku: sku, buyerType: buyerType }
+          })
+        );
+      });
+    }
+
+    var optionLinks = el.querySelectorAll('[data-select-option]');
+    for (var m = 0; m < optionLinks.length; m++) {
+      optionLinks[m].addEventListener('click', function (ev) {
+        var optId = ev.currentTarget.getAttribute('data-select-option');
+        if (!optId) return;
+        window.dispatchEvent(
+          new CustomEvent('statboard:select-option', {
+            detail: { optionId: optId }
           })
         );
       });
@@ -1474,6 +1547,42 @@
         );
       })
       .join('');
+
+    var paidOptSummaryRows = (
+      content &&
+      content.quoteConfig &&
+      Array.isArray(content.quoteConfig.options)
+        ? content.quoteConfig.options
+        : []
+    )
+      .filter(function (o) {
+        return o && o.enabled !== false && Number(o.priceExclTax) > 0;
+      })
+      .map(function (opt) {
+        var oExcl = Number(opt.priceExclTax) || 0;
+        var oIncl =
+          opt.priceInclTax !== undefined && opt.priceInclTax !== null
+            ? Number(opt.priceInclTax)
+            : Math.floor(oExcl * 1.1);
+        return (
+          '<tr><th>【オプション】' +
+          escapeHtml(opt.label) +
+          ' <span class="nw">(' +
+          escapeHtml(opt.sku || opt.id) +
+          ')</span></th><td>税込 ' +
+          escapeHtml(formatYen(oIncl)) +
+          ' 円（税抜 ' +
+          escapeHtml(formatYen(oExcl)) +
+          ' 円 / ' +
+          escapeHtml(opt.unit || 'セット') +
+          '）— ' +
+          escapeHtml(opt.note || '') +
+          '</td></tr>'
+        );
+      })
+      .join('');
+
+    lineupRows += paidOptSummaryRows;
 
     return (
       '<div class="sbs-page">' +

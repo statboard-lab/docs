@@ -49,7 +49,7 @@
       unit: '台',
       leadTime: '受注後 5–10 営業日（在庫時 3 営業日以内）',
       leadTimeMaxDays: 10,
-      description: 'Edu Core 一式＋3 芯シールド線＋StatClip-SPE アダプタ＋USB-A to C ケーブル＋クイックスタートガイド。'
+      description: 'Edu Core 一式＋3 芯シールド線＋USB-A to C ケーブル＋クイックスタートガイド。'
     },
     {
       sku: 'SB-EDU-20-4P',
@@ -131,6 +131,15 @@
   };
 
   var DEFAULT_OPTIONS = [
+    {
+      id: 'opt-spe-starter',
+      sku: 'SB-OPT-SPE10',
+      label: 'SPE 電極スターターセット（専用クリップアダプタ＋改質カーボン SPE 10 枚）',
+      priceExclTax: 9000,
+      unit: 'セット',
+      countable: true,
+      note: '専用 3 電極クリップアダプタ＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱'
+    },
     {
       id: 'opt-academic-3docs',
       sku: 'SB-DOC-3SET',
@@ -1675,6 +1684,41 @@
           rowEl.classList.remove('sbq-row-flash');
           void rowEl.offsetWidth;
           rowEl.classList.add('sbq-row-flash');
+        }, 120);
+      }
+    });
+
+    window.addEventListener('statboard:select-option', function (ev) {
+      if (!_activeContainer || !_activeContainer._sbqState) return;
+      var detail = (ev && ev.detail) || {};
+      var optId = typeof detail === 'string' ? detail : detail.optionId;
+      if (!optId) return;
+      var entry = _activeContainer._sbqState;
+
+      if (entry.state.region !== 'JP') {
+        var blockBox = _activeContainer.querySelector('[data-sbq-overseas-block]');
+        if (blockBox) {
+          setTimeout(function () {
+            blockBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 120);
+        }
+        return;
+      }
+
+      var cur = Math.max(0, Math.floor(parseNumeric(entry.state.optionQuantities[optId], 0)));
+      if (cur === 0) {
+        entry.state.optionQuantities[optId] = 1;
+        invalidateQuoteIfStale(_activeContainer, entry.state);
+      }
+      updateSummaryDom(_activeContainer, entry.state, entry.siteContent);
+
+      var optRow = _activeContainer.querySelector('[data-sbq-opt-row="' + escapeAttrSelector(optId) + '"]');
+      if (optRow) {
+        setTimeout(function () {
+          optRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          optRow.classList.remove('sbq-row-flash');
+          void optRow.offsetWidth;
+          optRow.classList.add('sbq-row-flash');
         }, 120);
       }
     });
