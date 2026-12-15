@@ -498,13 +498,20 @@
     var unit = String(raw.unit || (quantifiable ? '個' : '式')).trim();
     var note = String(raw.note || raw.description || '').trim();
 
+    var priceInclTax = raw.priceInclTax !== undefined && raw.priceInclTax !== null && isFinite(Number(raw.priceInclTax))
+      ? Math.max(0, Math.round(Number(raw.priceInclTax)))
+      : null;
+
     return {
       id: id,
       sku: sku,
       label: label,
       priceExclTax: priceExclTax,
+      priceInclTax: priceInclTax,
       unit: unit,
       quantifiable: quantifiable,
+      stripePaymentLinkUrl: sanitizeStripeUrl(raw.stripePaymentLinkUrl),
+      stripeMaxQty: Number(raw.stripeMaxQty) > 0 ? Number(raw.stripeMaxQty) : 5,
       note: note
     };
   }
@@ -627,6 +634,15 @@
       if (optNorm) options.push(optNorm);
     }
 
+    var optSpeItem = null;
+    for (var oj = 0; oj < options.length; oj++) {
+      if (options[oj] && (options[oj].sku === 'SB-OPT-SPE10' || options[oj].id === 'opt-spe-starter')) {
+        optSpeItem = options[oj];
+        break;
+      }
+    }
+    var optSpeUrl = optSpeItem ? optSpeItem.stripePaymentLinkUrl : '';
+
     var rawNotes = Array.isArray(qc.notes) && qc.notes.length > 0 ? qc.notes
       : Array.isArray(qc.remarks) && qc.remarks.length > 0 ? qc.remarks
       : DEFAULT_REMARKS;
@@ -697,9 +713,11 @@
       stripe: {
         coreItem: coreItem,
         kitItem: kitItem,
+        optSpeItem: optSpeItem,
         coreUrl: coreUrl,
         kitUrl: kitUrl,
-        hasAnyStripe: Boolean(coreUrl || kitUrl)
+        optSpeUrl: optSpeUrl,
+        hasAnyStripe: Boolean(coreUrl || kitUrl || optSpeUrl)
       },
       issuer: issuer,
       hasOfficialIssuer: hasOfficialIssuer,
@@ -1864,12 +1882,16 @@
     if (hasAny) {
       var kitIncl = getItemInclPrice(cfg.stripe.kitItem, cfg.taxRate);
       var coreIncl = getItemInclPrice(cfg.stripe.coreItem, cfg.taxRate);
+      var optSpeIncl = getItemInclPrice(cfg.stripe.optSpeItem, cfg.taxRate);
       var btnsHtml = '';
       if (cfg.stripe.kitUrl && cfg.stripe.kitItem) {
         btnsHtml += '<button type="button" class="sbq-stripe-btn" data-sbq-stripe-sku="SB-EDU-20-SPE">SPE スターターを Stripe で購入（税込 ' + escapeHtml(kitIncl.toLocaleString('ja-JP')) + ' 円）</button>';
       }
       if (cfg.stripe.coreUrl && cfg.stripe.coreItem) {
         btnsHtml += '<button type="button" class="sbq-stripe-btn sbq-stripe-btn--sub" data-sbq-stripe-sku="SB-EDU-20">StatBoard Edu を Stripe で購入（税込 ' + escapeHtml(coreIncl.toLocaleString('ja-JP')) + ' 円）</button>';
+      }
+      if (cfg.stripe.optSpeUrl && cfg.stripe.optSpeItem) {
+        btnsHtml += '<button type="button" class="sbq-stripe-btn sbq-stripe-btn--sub" data-sbq-stripe-sku="SB-OPT-SPE10">SPE 電極スターターセット単体を購入（税込 ' + escapeHtml(optSpeIncl.toLocaleString('ja-JP')) + ' 円）</button>';
       }
       return ''
         + '<div class="sbq-individual-branch" data-sbq-individual-stripe' + (hidePanel ? ' hidden' : '') + '>'
@@ -1878,7 +1900,7 @@
         + '      <span class="sbq-stripe-kicker">ROUTE A / クレジットカード（Stripe 即時決済・見積書不要）</span>'
         + '      <span class="sbq-stripe-badge sbq-stripe-badge--live">即時決済対応</span>'
         + '    </div>'
-        + '    <p class="sbq-stripe-desc">単体モデル（StatBoard Edu / SPE スターター 1–2 台）は下の見積フォームを入力せず、このまま Stripe 決済画面へ進めます。数量（最大 2 台）・配送先は Stripe 画面で指定してください（別途送料 税込 ' + escapeHtml(shipInclStr) + '／日本国内限定）。</p>'
+        + '    <p class="sbq-stripe-desc">単体モデル（1–2 台）および SPE 電極スターターセット単体（1–5 セット）は下の見積フォームを入力せず、このまま Stripe 決済画面へ進めます。数量・配送先は Stripe 画面で指定してください（別途送料 税込 ' + escapeHtml(shipInclStr) + '／日本国内限定）。</p>'
         + '    <div class="sbq-stripe-btns">' + btnsHtml + '</div>'
         + '    <p class="sbq-stripe-note">※ボタンを押すと日本国内限定の確認画面を経て Stripe 外部決済ページへ移動します。</p>'
         + '  </div>'

@@ -1404,11 +1404,19 @@
       window.addEventListener('statboard:open-stripe', function (ev) {
         var sku = ev && ev.detail && ev.detail.sku ? String(ev.detail.sku) : '';
         var triggerEl = ev && ev.detail && ev.detail.triggerEl ? ev.detail.triggerEl : null;
-        if (!sku || !currentContent || !currentContent.lineup || !Array.isArray(currentContent.lineup.items)) return;
-        var list = currentContent.lineup.items;
+        if (!sku || !currentContent) return;
+        var list = (currentContent.lineup && Array.isArray(currentContent.lineup.items))
+          ? currentContent.lineup.items
+          : [];
         var found = null;
         for (var j = 0; j < list.length; j++) {
           if (list[j] && list[j].sku === sku) { found = list[j]; break; }
+        }
+        if (!found && currentContent.quoteConfig && Array.isArray(currentContent.quoteConfig.options)) {
+          var opts = currentContent.quoteConfig.options;
+          for (var k = 0; k < opts.length; k++) {
+            if (opts[k] && (opts[k].sku === sku || opts[k].id === sku)) { found = opts[k]; break; }
+          }
         }
         if (!found) return;
         var r = currentContent.quoteConfig && isFinite(Number(currentContent.quoteConfig.taxRate))
