@@ -1017,15 +1017,21 @@
         ? Number(item.priceInclTax)
         : Math.floor(excl * (1 + rate));
 
-    modal.querySelector('#sb-stripe-model').textContent = item.name + '（' + item.sku + '）';
+    var maxQty = Number(item.stripeMaxQty) > 0 ? Number(item.stripeMaxQty) : 2;
+    var unitLabel = item.unit || '台';
+    modal.querySelector('#sb-stripe-model').textContent = (item.name || item.label) + '（' + (item.sku || item.id) + '）';
     modal.querySelector('#sb-stripe-price').textContent =
-      '税込 ' + formatYen(incl) + ' 円（税抜 ' + formatYen(excl) + ' 円 / ' + (item.unit || '台') + '）';
+      '税込 ' + formatYen(incl) + ' 円（税抜 ' + formatYen(excl) + ' 円 / ' + unitLabel + '）';
     modal.querySelector('#sb-stripe-shipping').textContent =
       '別途配送料：日本国内一律 税込 ' +
       formatYen(ship.feeInclTax) +
       ' 円（税抜 ' +
       formatYen(ship.feeExclTax) +
-      ' 円）。クレジットカード・PayPay に対応し、Stripe 決済画面で数量（最大 2 台）と日本国内の配送先を指定できます。3 台以上（合計税抜 ' +
+      ' 円）。クレジットカードに対応し、Stripe 決済画面で数量（最大 ' +
+      maxQty +
+      ' ' +
+      unitLabel +
+      '）と日本国内の配送先を指定できます。まとまった数量（合計税抜 ' +
       formatYen(ship.freeThresholdExclTax) +
       ' 円以上で送料無料）または見積書・請求書払いをご希望の場合は見積フォームをご利用ください。';
     modal.querySelector('#sb-stripe-lbl-domestic').textContent =
@@ -1126,7 +1132,9 @@
           (stripeUrl
             ? '<button type="button" class="lineup-buy-btn" data-stripe-buy-sku="' +
               escapeHtml(item.sku) +
-              '">クレカ・PayPay で購入（1–2 台）</button>'
+              '">クレジットカードで購入（1–2 ' +
+              escapeHtml(item.unit || '台') +
+              '）</button>'
             : '') +
           (isStripeSku && !stripeUrl
             ? '<span class="lineup-stripe-pending">個人向けクレカ・PayPay 審査中</span>'
@@ -1212,6 +1220,8 @@
               opt.priceInclTax !== undefined && opt.priceInclTax !== null
                 ? Number(opt.priceInclTax)
                 : Math.floor(oExcl * (1 + rate));
+            var optStripeUrl = sanitizeStripeUrl(opt.stripePaymentLinkUrl);
+            var optMaxQty = Number(opt.stripeMaxQty) > 0 ? Number(opt.stripeMaxQty) : 5;
             return (
               '<tr>' +
               '<th>' +
@@ -1238,10 +1248,28 @@
                 ? '<p class="lineup-target">' + formatCopyHtml(opt.note) + '</p>'
                 : '') +
               '<div class="lineup-action-wrap">' +
+              (optStripeUrl
+                ? '<button type="button" class="lineup-buy-btn" data-stripe-buy-option="' +
+                  escapeHtml(opt.id) +
+                  '">クレジットカードで購入（1–' +
+                  optMaxQty +
+                  ' ' +
+                  escapeHtml(opt.unit || 'セット') +
+                  '）</button>'
+                : '') +
               '<a href="#quote" class="lineup-select-link" data-select-option="' +
               escapeHtml(opt.id) +
               '">見積フォームで追加</a>' +
               '</div>' +
+              (optStripeUrl
+                ? '<span class="lineup-shipping-note">※数量（最大 ' +
+                  optMaxQty +
+                  ' ' +
+                  escapeHtml(opt.unit || 'セット') +
+                  '）・配送先は Stripe 決済画面で指定／別途送料 税込 ' +
+                  escapeHtml(formatYen(ship.feeInclTax)) +
+                  ' 円（日本国内限定）</span>'
+                : '') +
               '</td>' +
               '</tr>'
             );
@@ -1338,6 +1366,25 @@
             detail: { optionId: optId }
           })
         );
+      });
+    }
+
+    var optionBuyBtns = el.querySelectorAll('[data-stripe-buy-option]');
+    for (var ob = 0; ob < optionBuyBtns.length; ob++) {
+      optionBuyBtns[ob].addEventListener('click', function (ev) {
+        var btn = ev.currentTarget;
+        var optId = btn.getAttribute('data-stripe-buy-option');
+        var found = null;
+        for (var oi = 0; oi < paidOptions.length; oi++) {
+          if (paidOptions[oi] && paidOptions[oi].id === optId) {
+            found = paidOptions[oi];
+            break;
+          }
+        }
+        if (!found) return;
+        var url = sanitizeStripeUrl(found.stripePaymentLinkUrl);
+        if (!url) return;
+        openStripeConfirmModal(found, url, rate, btn);
       });
     }
 

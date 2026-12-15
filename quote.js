@@ -1875,7 +1875,7 @@
         + '<div class="sbq-individual-branch" data-sbq-individual-stripe' + (hidePanel ? ' hidden' : '') + '>'
         + '  <div class="sbq-individual-stripe">'
         + '    <div class="sbq-stripe-head">'
-        + '      <span class="sbq-stripe-kicker">ROUTE A / クレジットカード・PayPay（Stripe 即時決済・見積書不要）</span>'
+        + '      <span class="sbq-stripe-kicker">ROUTE A / クレジットカード（Stripe 即時決済・見積書不要）</span>'
         + '      <span class="sbq-stripe-badge sbq-stripe-badge--live">即時決済対応</span>'
         + '    </div>'
         + '    <p class="sbq-stripe-desc">単体モデル（StatBoard Edu / SPE スターター 1–2 台）は下の見積フォームを入力せず、このまま Stripe 決済画面へ進めます。数量（最大 2 台）・配送先は Stripe 画面で指定してください（別途送料 税込 ' + escapeHtml(shipInclStr) + '／日本国内限定）。</p>'
@@ -2556,8 +2556,8 @@
       : '参考見積書を発行（PDF）';
 
     var individualTabLabel = cfg.stripe.hasAnyStripe
-      ? '個人購入（クレカ・PayPay / 銀行振込）'
-      : '個人購入（銀行振込 / クレカ・PayPay 審査中）';
+      ? '個人購入（クレカ / 銀行振込）'
+      : '個人購入（銀行振込 / クレカ審査中）';
 
     var hasPackSku = cfg.items.some(function (it) {
       return Boolean(cfg.packSplits[it.sku]);

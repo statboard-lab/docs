@@ -370,7 +370,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         "shortDescription": "本体（裸基板＋樹脂スペーサ）＋USB-C to C ケーブル（USB-A 変換付）＋校正表・ガイド（※電極リード線非同梱）。",
         "description": "本体（裸基板＋M3 10 mm 樹脂スペーサ）＋USB-C to C ケーブル（データ通信対応・USB-A 変換アダプタ付）＋個別校正表・クイックスタートガイド・安全チェックリスト（※電極リード線非同梱）。",
         "recommended": false,
-        "stripePaymentLinkUrl": "",
+        "stripePaymentLinkUrl": "https://buy.stripe.com/4gM4gBaZM0SQ9fa0WU5Ne01",
         "splitLines": null
       },
       {
@@ -392,7 +392,7 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         "shortDescription": "StatBoard Edu 一式＋専用 SPE クリップアダプタ＋改質カーボン SPE 10 枚＋接続ガイド。",
         "description": "StatBoard Edu 標準一式＋専用 3 電極 SPE クリップアダプタ（物理色ラベル貼付済）＋改質カーボン SPE 10 枚＋接続色対応ガイド。",
         "recommended": true,
-        "stripePaymentLinkUrl": "",
+        "stripePaymentLinkUrl": "https://buy.stripe.com/7sYeVf5Fs6da4YU4965Ne00",
         "splitLines": null
       },
       {
@@ -560,6 +560,8 @@ window.__STATBOARD_DEFAULT_CONTENT__ = {
         "priceInclTax": 9900,
         "unit": "セット",
         "countable": true,
+        "stripePaymentLinkUrl": "https://buy.stripe.com/bJeeVfebYgROgHCbBy5Ne02",
+        "stripeMaxQty": 5,
         "note": "専用 3 電極クリップアダプタ（WE / RE / CE 物理色ラベル貼付済）＋2.54 mm ピッチ改質カーボン SPE（WE φ4 mm・Ag/AgCl 参照極）× 10 枚＋StatBoard Edu 接続色対応ガイド同梱"
       },
       {
