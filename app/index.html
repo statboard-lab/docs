@@ -1178,6 +1178,35 @@ select {
   font-variant-numeric: tabular-nums;
   font-size: 10px;
   color: var(--fg-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.section-head--traces {
+  gap: 8px;
+}
+
+.section-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.section-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.trace-export-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .trace-actions {
@@ -1422,6 +1451,14 @@ select {
   :root {
     --left-w: 296px;
     --right-w: 300px;
+  }
+
+  .plot-toolbar {
+    height: auto;
+    min-height: 40px;
+    flex-wrap: wrap;
+    padding: 4px 8px;
+    gap: 6px;
   }
 }
 
@@ -1982,6 +2019,74 @@ select {
   color: var(--fg-subtle);
 }
 
+.batch-progress-vars {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--fg-white);
+  border-left: 2px solid var(--accent-ok);
+  padding-left: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.batch-var-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 8px;
+  padding: 5px 7px;
+  background-color: var(--bg-black);
+  border: 1px solid var(--line-dim);
+}
+
+.batch-var-label {
+  font-size: 10px;
+  color: var(--fg-subtle);
+  margin-right: 2px;
+}
+
+.batch-var-chip {
+  height: 20px;
+  padding: 0 6px;
+  background-color: var(--bg-panel);
+  color: var(--fg-white);
+  border: 1px solid var(--line-hair);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.batch-var-chip:hover:not(:disabled) {
+  background-color: var(--fg-white);
+  color: var(--bg-black);
+  border-color: var(--fg-white);
+}
+
+.batch-var-chip--ocv {
+  border-left: 2px solid var(--accent-ok);
+}
+
+.batch-var-hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--fg-subtle);
+}
+
+.ctrl-input.is-var-expr {
+  border-left: 2px solid var(--accent-info, #4C8BF5);
+}
+
+.batch-field-hint {
+  margin: 4px 0 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--fg-subtle);
+}
+
 .batch-progress-track {
   width: 100%;
   height: 3px;
@@ -2241,7 +2346,10 @@ select {
             <button type="button" class="batch-op-btn" id="btn-batch-export">エクスポート (.sbbatch)</button>
             <select id="sel-batch-sample" class="ctrl-select batch-sample-select" aria-label="サンプル読込">
               <option value="">サンプル読込...</option>
-              <option value="scan_rate_study">掃引速度依存性 (CV)</option>
+              <option value="ocv_start_cv">OCV 開始 CV ($e_ocv)</option>
+              <option value="ocv_scan_rate">OCV 開始 掃引速度依存性 (CV)</option>
+              <option value="ocv_relative_lsv">OCV 基準 分極測定 (E_ocv±)</option>
+              <option value="scan_rate_study">掃引速度依存性 (固定電位 CV)</option>
               <option value="precond_dpv">前処理 CA → DPV</option>
             </select>
             <button type="button" class="batch-op-btn" id="btn-batch-validate">検証</button>
@@ -2294,6 +2402,7 @@ select {
             <span class="batch-progress-time mono" id="batch-progress-time">00:00</span>
           </div>
           <div class="batch-progress-loop mono" id="batch-progress-loop" hidden></div>
+          <div class="batch-progress-vars mono" id="batch-progress-vars" hidden></div>
           <div class="batch-progress-track">
             <div class="batch-progress-fill" id="batch-progress-fill" style="width:0%;"></div>
           </div>
@@ -2354,16 +2463,10 @@ select {
         </div>
 
         <div class="toolbar-group">
-          <button type="button" class="tool-btn" id="btn-export-png" title="PNG 画像として保存">
+          <button type="button" class="tool-btn" id="btn-export-png" title="表示中のグラフを PNG 画像として保存">
             <span>PNG</span>
           </button>
-          <button type="button" class="tool-btn" id="btn-export-csv" title="CSV データとして保存">
-            <span>CSV</span>
-          </button>
-          <button type="button" class="tool-btn" id="btn-export-json" title="JSON データとして保存">
-            <span>JSON</span>
-          </button>
-          <button type="button" class="tool-btn" id="btn-clear-traces" title="グラフをクリア">
+          <button type="button" class="tool-btn" id="btn-clear-traces" title="すべての測定データをクリア">
             <span>クリア</span>
           </button>
         </div>
@@ -2420,9 +2523,15 @@ select {
       <div class="pane-scroll">
         <!-- Trace Overlay Manager -->
         <section class="ctrl-section">
-          <div class="section-head">
-            <h2 class="section-label">測定データ</h2>
-            <span class="section-sub" id="trace-count-badge">0 件</span>
+          <div class="section-head section-head--traces">
+            <div class="section-head-left">
+              <h2 class="section-label">測定データ</h2>
+              <span class="section-sub" id="trace-count-badge">0 件</span>
+            </div>
+            <div class="section-head-actions">
+              <button type="button" class="icon-btn trace-export-btn" id="btn-export-all-csv" disabled title="保存できる測定データがありません">全CSV</button>
+              <button type="button" class="icon-btn trace-export-btn" id="btn-export-all-json" disabled title="保存できる測定データがありません">全JSON</button>
+            </div>
           </div>
           <div class="trace-list" id="trace-list">
             <p class="analysis-empty">保存されたデータはありません。</p>
@@ -3019,6 +3128,13 @@ select {
       if (p.ePulse < 1 || p.ePulse > 250) {
         errors.push('パルス振幅 E_pulse は 1 〜 250 mV で指定してください。');
       }
+      if (Number.isFinite(p.eStart) && Number.isFinite(p.eEnd) && Number.isFinite(p.ePulse)) {
+        var dpvPeak1 = p.eStart + p.ePulse;
+        var dpvPeak2 = p.eEnd + p.ePulse;
+        if (dpvPeak1 < SPEC.V_MIN_MV || dpvPeak1 > SPEC.V_MAX_MV || dpvPeak2 < SPEC.V_MIN_MV || dpvPeak2 > SPEC.V_MAX_MV) {
+          errors.push('DPV のパルス重畳電位（E + E_pulse）が安全範囲 ±2500 mV を超えています。');
+        }
+      }
       if (p.tPulse < 10 || p.tPulse > 500) {
         errors.push('パルス幅 t_pulse は 10 〜 500 ms で指定してください。');
       }
@@ -3050,6 +3166,15 @@ select {
       if (p.eAmp < 1 || p.eAmp > 250) {
         errors.push('矩形波振幅 E_amp は 1 〜 250 mV で指定してください。');
       }
+      if (Number.isFinite(p.eStart) && Number.isFinite(p.eEnd) && Number.isFinite(p.eAmp)) {
+        var swvPeaks = [p.eStart + p.eAmp, p.eStart - p.eAmp, p.eEnd + p.eAmp, p.eEnd - p.eAmp];
+        for (var swi = 0; swi < swvPeaks.length; swi++) {
+          if (swvPeaks[swi] < SPEC.V_MIN_MV || swvPeaks[swi] > SPEC.V_MAX_MV) {
+            errors.push('SWV の矩形波重畳電位（E ± E_amp）が安全範囲 ±2500 mV を超えています。');
+            break;
+          }
+        }
+      }
       if (p.freqHz < 1 || p.freqHz > 50) {
         errors.push('SWV 周波数は 1 〜 50 Hz の範囲で指定してください。');
       } else if (p.freqHz < SPEC.PULSE_FREQ_MIN_HZ || p.freqHz > SPEC.PULSE_FREQ_MAX_HZ) {
@@ -3078,7 +3203,13 @@ select {
 
   function buildCommand(method, rawParams) {
     var m = String(method || 'CV').toUpperCase();
+    if (m === 'DUMMY') {
+      return 'DUMMY:TEST';
+    }
     var res = validateParams(m, rawParams);
+    if (!res.valid) {
+      throw new Error(res.errors[0] || ('Invalid parameters for ' + m));
+    }
     var p = res.normalized;
     if (m === 'CV') {
       return [
@@ -3105,9 +3236,6 @@ select {
     }
     if (m === 'OCV') {
       return ['OCV', p.tDur, p.dtMs].join(':');
-    }
-    if (m === 'DUMMY') {
-      return 'DUMMY:TEST';
     }
     throw new Error('Unsupported method: ' + m);
   }
@@ -3453,14 +3581,36 @@ select {
       }
       var stdE = Math.sqrt(varE / valid.length);
       var lastE = valid[valid.length - 1].e;
+
+      // Tail 20% steady-window average (clamped to [3..20] pts, or all pts if N < 3)
+      var tailN = Math.min(valid.length, Math.max(3, Math.min(20, Math.ceil(valid.length * 0.2))));
+      var tailStart = valid.length - tailN;
+      var tailSum = 0;
+      for (var ot = tailStart; ot < valid.length; ot++) tailSum += valid[ot].e;
+      var tailMean = tailSum / tailN;
+      var tailVar = 0;
+      for (var ot2 = tailStart; ot2 < valid.length; ot2++) {
+        var td = valid[ot2].e - tailMean;
+        tailVar += td * td;
+      }
+      var tailStd = Math.sqrt(tailVar / tailN);
+      var dtTail = valid[valid.length - 1].t - valid[tailStart].t;
+      var driftMvPerS = (tailN >= 2 && Number.isFinite(dtTail) && dtTail > 1e-6)
+        ? (valid[valid.length - 1].e - valid[tailStart].e) / dtTail
+        : 0;
+
       return {
         method: 'OCV',
         valid: true,
         eMean: meanE,
         eFinal: lastE,
         eStdMv: stdE,
+        eTailMean: tailMean,
+        eTailStdMv: tailStd,
+        tailCount: tailN,
+        driftMvPerS: driftMvPerS,
         markers: [],
-        note: '開回路電位 ' + lastE.toFixed(2) + ' mV (σ = ' + stdE.toFixed(2) + ' mV)'
+        note: '開回路電位 ' + tailMean.toFixed(1) + ' mV (末尾' + tailN + '点平均, σ = ' + tailStd.toFixed(2) + ' mV)'
       };
     }
 
@@ -3571,6 +3721,240 @@ select {
     return JSON.stringify(payload, null, 2) + '\n';
   }
 
+  /**
+   * Extract steady-state OCV [mV] from OCV measurement points (tail 20% average, 0.1 mV rounded).
+   * Returns { ok, valueMv, stdMv, tailCount, driftMvPerS, pointCount, warning }
+   */
+  function extractStableOcvMv(points) {
+    var pts = Array.isArray(points) ? points : [];
+    var valid = [];
+    for (var i = 0; i < pts.length; i++) {
+      if (pts[i] && Number.isFinite(pts[i].e)) {
+        valid.push(pts[i]);
+      }
+    }
+    if (valid.length === 0) {
+      return { ok: false, error: 'OCV の有効データ点が 0 件のため電位を取得できませんでした。', pointCount: 0 };
+    }
+    var tailN = Math.min(valid.length, Math.max(3, Math.min(20, Math.ceil(valid.length * 0.2))));
+    var tailStart = valid.length - tailN;
+    var sum = 0;
+    for (var j = tailStart; j < valid.length; j++) sum += valid[j].e;
+    var mean = sum / tailN;
+    var vSum = 0;
+    for (var k = tailStart; k < valid.length; k++) {
+      var d = valid[k].e - mean;
+      vSum += d * d;
+    }
+    var stdMv = Math.sqrt(vSum / tailN);
+    var dtTail = valid[valid.length - 1].t - valid[tailStart].t;
+    var driftMvPerS = (tailN >= 2 && Number.isFinite(dtTail) && dtTail > 1e-6)
+      ? (valid[valid.length - 1].e - valid[tailStart].e) / dtTail
+      : 0;
+    var valueMv = Math.round(mean * 10) / 10;
+    if (!Number.isFinite(valueMv) || valueMv < SPEC.V_MIN_MV || valueMv > SPEC.V_MAX_MV) {
+      return {
+        ok: false,
+        error: '取得した OCV 値 (' + String(valueMv) + ' mV) が許容範囲 ±2500 mV を外れています。電極接続を確認してください。',
+        pointCount: valid.length
+      };
+    }
+    var warning = Math.abs(valueMv) >= 2450
+      ? 'OCV が電圧上限付近 (±2450 mV 超) です。電極未接続の可能性があります。'
+      : null;
+    return {
+      ok: true,
+      valueMv: valueMv,
+      stdMv: Math.round(stdMv * 100) / 100,
+      tailCount: tailN,
+      driftMvPerS: Math.round(driftMvPerS * 100) / 100,
+      pointCount: valid.length,
+      warning: warning
+    };
+  }
+
+  function csvEscapeCell(val) {
+    var s = val === undefined || val === null ? '' : String(val);
+    if (/[",\r\n]/.test(s)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function sanitizeCommentLine(str) {
+    return String(str === undefined || str === null ? '' : str).replace(/[\r\n]+/g, ' ');
+  }
+
+  /**
+   * Multi-Trace Tidy CSV Exporter (UTF-8 without BOM, '#' metadata headers)
+   * Columns: Trace_ID,Trace_Label,Method,Range,Batch_Time_s,Time_s,Potential_mV,Current_uA,I_fwd_uA,I_rev_uA
+   */
+  function exportAllCSV(traces, sessionMeta) {
+    var list = Array.isArray(traces) ? traces : [];
+    var sm = sessionMeta || {};
+    var exportedAt = sm.exportedAt || new Date().toISOString();
+    var totalPoints = 0;
+    var hasInProgress = false;
+    for (var c = 0; c < list.length; c++) {
+      var trC = list[c];
+      if (trC && Array.isArray(trC.points)) totalPoints += trC.points.length;
+      if (sm.activeTraceId && trC && trC.id === sm.activeTraceId) hasInProgress = true;
+    }
+
+    var lines = [
+      '# StatBoard Edu (' + SPEC.MODEL + ') Electrochemical Multi-Trace Data',
+      '# Schema: statboard-edu-csv-bundle-v1',
+      '# Exported_At: ' + sanitizeCommentLine(exportedAt),
+      '# Trace_Count: ' + list.length,
+      '# Total_Points: ' + totalPoints
+    ];
+    if (sm.batchName) {
+      lines.push('# Batch_Name: ' + sanitizeCommentLine(sm.batchName));
+    }
+    if (sm.runtimeVars && Object.keys(sm.runtimeVars).length > 0) {
+      lines.push('# Runtime_Vars: ' + sanitizeCommentLine(JSON.stringify(sm.runtimeVars)));
+    }
+    if (hasInProgress) {
+      lines.push('# Note: Snapshot includes in-progress trace');
+    }
+
+    for (var mIdx = 0; mIdx < list.length; mIdx++) {
+      var trM = list[mIdx] || {};
+      var ptsM = Array.isArray(trM.points) ? trM.points : [];
+      var traceIdNum = Number.isFinite(Number(trM.seq)) ? Number(trM.seq) : (mIdx + 1);
+      var metaObj = {
+        traceId: traceIdNum,
+        id: trM.id || ('trace-' + traceIdNum),
+        label: trM.label || '',
+        method: trM.method || 'CV',
+        range: trM.range || 'R2',
+        visible: trM.visible !== false,
+        timestamp: trM.timestamp || exportedAt,
+        points: ptsM.length,
+        params: trM.params || {}
+      };
+      if (typeof trM.batchStepIndex === 'number') metaObj.batchStepIndex = trM.batchStepIndex;
+      if (trM.ocvSavedVar) metaObj.ocvSavedVar = trM.ocvSavedVar;
+      lines.push('# Trace_' + (mIdx + 1) + ': ' + sanitizeCommentLine(JSON.stringify(metaObj)));
+    }
+
+    lines.push('Trace_ID,Trace_Label,Method,Range,Batch_Time_s,Time_s,Potential_mV,Current_uA,I_fwd_uA,I_rev_uA');
+
+    for (var ti = 0; ti < list.length; ti++) {
+      var t = list[ti] || {};
+      var pts = Array.isArray(t.points) ? t.points : [];
+      var seqId = Number.isFinite(Number(t.seq)) ? String(Number(t.seq)) : String(ti + 1);
+      var isBatchTrace = typeof t.batchStepIndex === 'number';
+      var prefix = [
+        csvEscapeCell(seqId),
+        csvEscapeCell(t.label || ''),
+        csvEscapeCell(t.method || 'CV'),
+        csvEscapeCell(t.range || 'R2')
+      ].join(',') + ',';
+
+      for (var pi = 0; pi < pts.length; pi++) {
+        var pt = pts[pi];
+        var tbStr = (isBatchTrace && Number.isFinite(pt.tBatch)) ? pt.tBatch.toFixed(4) : '';
+        var tStr = Number.isFinite(pt.t) ? pt.t.toFixed(4) : '';
+        var eStr = Number.isFinite(pt.e) ? pt.e.toFixed(2) : '';
+        var iStr = Number.isFinite(pt.i) ? pt.i.toFixed(4) : '';
+        var fwdStr = Number.isFinite(pt.iFwd) ? pt.iFwd.toFixed(4) : '';
+        var revStr = Number.isFinite(pt.iRev) ? pt.iRev.toFixed(4) : '';
+        lines.push(prefix + tbStr + ',' + tStr + ',' + eStr + ',' + iStr + ',' + fwdStr + ',' + revStr);
+      }
+    }
+
+    return lines.join('\n') + '\n';
+  }
+
+  /**
+   * Multi-Trace Bundle JSON Exporter (schema: statboard-edu-bundle-v1)
+   */
+  function exportAllJSON(traces, sessionMeta) {
+    var list = Array.isArray(traces) ? traces : [];
+    var sm = sessionMeta || {};
+    var exportedAt = sm.exportedAt || new Date().toISOString();
+    var dev = sm.device || {};
+    var first = list.length > 0 ? (list[0] || {}) : {};
+    var totalPoints = 0;
+
+    var traceEntries = [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i] || {};
+      var pts = Array.isArray(t.points) ? t.points : [];
+      var isBatchTrace = typeof t.batchStepIndex === 'number';
+      totalPoints += pts.length;
+
+      var mappedPts = new Array(pts.length);
+      for (var j = 0; j < pts.length; j++) {
+        var pt = pts[j];
+        var row = {
+          t_s: pt.t,
+          e_mv: pt.e,
+          i_uA: pt.i
+        };
+        if (isBatchTrace && Number.isFinite(pt.tBatch)) row.t_batch_s = pt.tBatch;
+        if (Number.isFinite(pt.iFwd)) row.i_fwd_uA = pt.iFwd;
+        if (Number.isFinite(pt.iRev)) row.i_rev_uA = pt.iRev;
+        mappedPts[j] = row;
+      }
+
+      var meas = {
+        id: t.id || ('trace-' + (i + 1)),
+        seq: Number.isFinite(Number(t.seq)) ? Number(t.seq) : (i + 1),
+        label: t.label || '',
+        timestamp: t.timestamp || exportedAt,
+        method: t.method || 'CV',
+        range: t.range || 'R2',
+        visible: t.visible !== false,
+        params: t.params || {}
+      };
+      if (isBatchTrace) meas.batchStepIndex = t.batchStepIndex;
+      if (sm.activeTraceId && t.id === sm.activeTraceId) meas.inProgress = true;
+      if (t.ocvSavedVar) meas.ocvSavedVar = t.ocvSavedVar;
+
+      traceEntries.push({
+        traceIndex: i + 1,
+        measurement: meas,
+        device: {
+          uid: t.uid || dev.uid || 'UNKNOWN',
+          connectionMode: t.connectionMode || dev.connectionMode || 'UNKNOWN',
+          mainsFreqHz: t.freqHz || dev.mainsFreqHz || 50,
+          plcUs: t.plcUs || dev.plcUs || 20000
+        },
+        analysis: t.analysis || null,
+        dummyCheck: t.dummyCheck || null,
+        pointCount: pts.length,
+        points: mappedPts
+      });
+    }
+
+    var payload = {
+      schema: 'statboard-edu-bundle-v1',
+      exportedAt: exportedAt,
+      device: {
+        model: SPEC.MODEL,
+        name: SPEC.NAME,
+        uid: dev.uid || first.uid || 'UNKNOWN',
+        connectionMode: dev.connectionMode || first.connectionMode || 'UNKNOWN',
+        mainsFreqHz: dev.mainsFreqHz || first.freqHz || 50,
+        plcUs: dev.plcUs || first.plcUs || 20000
+      },
+      session: {
+        appMode: sm.appMode || 'standard',
+        traceCount: list.length,
+        totalPointCount: totalPoints,
+        batchName: sm.batchName || null,
+        batchScript: sm.batchScript || null,
+        runtimeVars: (sm.runtimeVars && Object.keys(sm.runtimeVars).length > 0) ? sm.runtimeVars : null
+      },
+      traces: traceEntries
+    };
+
+    var compact = sm.compact === true || (sm.compact !== false && totalPoints > 3000);
+    return (compact ? JSON.stringify(payload) : JSON.stringify(payload, null, 2)) + '\n';
+  }
+
   var api = Object.freeze({
     SPEC: SPEC,
     RANGES: RANGES,
@@ -3585,10 +3969,13 @@ select {
     buildCommand: buildCommand,
     analyzeDummyCell: analyzeDummyCell,
     analyzePeaks: analyzePeaks,
+    extractStableOcvMv: extractStableOcvMv,
     formatCurrent: formatCurrent,
     formatPotential: formatPotential,
     exportCSV: exportCSV,
-    exportJSON: exportJSON
+    exportJSON: exportJSON,
+    exportAllCSV: exportAllCSV,
+    exportAllJSON: exportAllJSON
   });
 
   if (typeof root !== 'undefined' && root) {
@@ -4942,6 +5329,7 @@ select {
       keys: [
         { dsl: 't_dur', prop: 'tDur', unitType: 's', required: true },
         { dsl: 'dt', prop: 'dtMs', unitType: 'ms', required: true },
+        { dsl: 'save_as', prop: 'saveAs', unitType: 'ident', required: false },
         { dsl: 'label', prop: 'label', unitType: 'str', required: false }
       ]
     },
@@ -4983,7 +5371,7 @@ select {
     CA: { range: 'R2', eStep: 450, tDur: 10, dtMs: 100, label: '' },
     DPV: { range: 'R2', eStart: -200, eEnd: 600, eStep: 5, ePulse: 50, tPulse: 40, tPeriod: 100, label: '' },
     SWV: { range: 'R2', eStart: -200, eEnd: 600, eStep: 4, eAmp: 25, freqHz: 10, label: '' },
-    OCV: { tDur: 10, dtMs: 200, label: '' },
+    OCV: { tDur: 10, dtMs: 200, saveAs: '', label: '' },
     WAIT: { duration: 5, label: '' },
     LOOP: { loopKind: 'count', count: 3, varName: '', values: [], start: 0, step: 0 },
     ENDLOOP: {},
@@ -4995,9 +5383,45 @@ select {
   };
 
   var SAMPLES = Object.freeze({
+    ocv_start_cv: Object.freeze({
+      id: 'ocv_start_cv',
+      title: 'OCV 開始 CV（初期スパイク抑制）',
+      description: 'OCV を測定して変数 e_ocv に保存し、その電位から CV を開始',
+      script: [
+        '@batch version=1 name="OCV 開始 CV（初期スパイク抑制）"',
+        '# 開回路電位を測定して変数 e_ocv に保存し、その電位から CV 掃引を開始',
+        'OCV t_dur=10s dt=200ms save_as=e_ocv label="OCV 測定"',
+        'CV range=R2 e_start=$e_ocv e_v1=600mV e_v2=-200mV scan_rate=50mV/s t_eq=2s cycles=2 label="OCV開始 CV (${e_ocv} mV)"'
+      ].join('\n')
+    }),
+    ocv_scan_rate: Object.freeze({
+      id: 'ocv_scan_rate',
+      title: 'OCV 開始 掃引速度依存性（CV）',
+      description: 'OCV を e_ocv に保存後、25 / 50 / 100 mV/s の CV を OCV 開始で連続実行',
+      script: [
+        '@batch version=1 name="OCV 開始 掃引速度依存性"',
+        '# 開回路電位を e_ocv に保存し、その電位から 25 / 50 / 100 mV/s で CV を連続測定',
+        'OCV t_dur=10s dt=200ms save_as=e_ocv label="OCV 安定化"',
+        'LOOP var=v values=[25, 50, 100]',
+        '  CV range=R1 e_start=$e_ocv e_v1=600mV e_v2=-200mV scan_rate=$v t_eq=2s cycles=2 label="CV ${v} mV/s (OCV=${e_ocv})"',
+        '  WAIT duration=2s',
+        'ENDLOOP'
+      ].join('\n')
+    }),
+    ocv_relative_lsv: Object.freeze({
+      id: 'ocv_relative_lsv',
+      title: 'OCV 基準 分極測定（E_ocv ± 相対掃引）',
+      description: 'OCV を基準に -200 mV 〜 +300 mV の相対電位範囲で LSV を実行',
+      script: [
+        '@batch version=1 name="OCV 基準 分極測定 (E_ocv -200 ~ +300 mV)"',
+        '# 開回路電位を基準に -200 mV 〜 +300 mV の範囲で LSV 分極測定を実行',
+        'OCV t_dur=10s dt=200ms save_as=e_ocv label="OCV 測定"',
+        'LSV range=R2 e_start=$e_ocv-200mV e_end=$e_ocv+300mV scan_rate=25mV/s t_eq=2s label="LSV vs OCV (${e_ocv} mV)"'
+      ].join('\n')
+    }),
     scan_rate_study: Object.freeze({
       id: 'scan_rate_study',
-      title: '掃引速度依存性（Randles-Sevcik）',
+      title: '掃引速度依存性（固定電位 CV）',
       description: 'OCV 10秒で安定化後、25 / 50 / 100 mV/s の CV を 3 回連続実行',
       script: [
         '@batch version=1 name="Randles-Sevcik 掃引速度依存性"',
@@ -5024,6 +5448,9 @@ select {
   });
 
   var SAMPLE_LIST = Object.freeze([
+    SAMPLES.ocv_start_cv,
+    SAMPLES.ocv_scan_rate,
+    SAMPLES.ocv_relative_lsv,
     SAMPLES.scan_rate_study,
     SAMPLES.precond_dpv
   ]);
@@ -5125,8 +5552,66 @@ select {
     return '"' + String(str || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
   }
 
+  function convertNumericWithUnit(num, unitRaw, unitType, origStr) {
+    var unitLow = (unitRaw || '').trim().toLowerCase();
+    var unitClean = (unitRaw || '').trim();
+
+    if (unitType === 'mv') {
+      if (unitClean === '' || unitLow === 'mv') return { ok: true, value: roundClean(num) };
+      if (unitLow === 'v') return { ok: true, value: roundClean(num * 1000) };
+      return { ok: false, error: '電位の単位は mV または V を指定してください: ' + origStr };
+    }
+
+    if (unitType === 'mvs') {
+      if (unitClean === '' || unitLow === 'mv/s') return { ok: true, value: roundClean(num) };
+      if (unitLow === 'v/s') return { ok: true, value: roundClean(num * 1000) };
+      return { ok: false, error: '掃引速度の単位は mV/s を指定してください: ' + origStr };
+    }
+
+    if (unitType === 's') {
+      if (unitClean === '' || unitLow === 's') return { ok: true, value: roundClean(num) };
+      if (unitLow === 'ms') return { ok: true, value: roundClean(num / 1000) };
+      if (unitLow === 'min') return { ok: true, value: roundClean(num * 60) };
+      return { ok: false, error: '時間の単位は s / ms / min を指定してください: ' + origStr };
+    }
+
+    if (unitType === 'ms') {
+      if (unitClean === '' || unitLow === 'ms') return { ok: true, value: roundClean(num) };
+      if (unitLow === 's') return { ok: true, value: roundClean(num * 1000) };
+      return { ok: false, error: '間隔・幅の単位は ms または s を指定してください: ' + origStr };
+    }
+
+    if (unitType === 'hz') {
+      if (unitClean === '' || unitLow === 'hz') return { ok: true, value: roundClean(num) };
+      return { ok: false, error: '周波数の単位は Hz を指定してください: ' + origStr };
+    }
+
+    if (unitType === 'int') {
+      if (unitClean !== '') {
+        return { ok: false, error: '整数パラメータに単位は指定できません: ' + origStr };
+      }
+      if (!Number.isInteger(num)) {
+        return { ok: false, error: '整数を指定してください: ' + origStr };
+      }
+      return { ok: true, value: num };
+    }
+
+    // Generic numeric (SET / STEP / LOOP start/step/values)
+    if (unitClean === '') return { ok: true, value: roundClean(num) };
+    if (unitLow === 'mv' || unitLow === 'mv/s' || unitLow === 's' || unitLow === 'ms' || unitLow === 'hz') {
+      return { ok: true, value: roundClean(num) };
+    }
+    if (unitLow === 'v' || unitLow === 'v/s') {
+      return { ok: true, value: roundClean(num * 1000) };
+    }
+    if (unitLow === 'min') {
+      return { ok: true, value: roundClean(num * 60) };
+    }
+    return { ok: false, error: '未対応の単位です: ' + origStr };
+  }
+
   /**
-   * Parse numeric value or $var reference with optional unit suffix.
+   * Parse numeric value, $var reference, or relative affine expression ($var+300mV / $var-200).
    */
   function parseScalarOrVar(rawVal, unitType) {
     var s = String(rawVal || '').trim();
@@ -5134,10 +5619,28 @@ select {
       return { ok: false, error: '値が空です。' };
     }
 
-    // Variable reference: $var
-    var varMatch = s.match(/^\$([A-Za-z_][A-Za-z0-9_]*)$/);
-    if (varMatch) {
-      return { ok: true, value: { var: varMatch[1] } };
+    // Variable reference or relative offset expression: $var or $var +/- offset[unit]
+    if (s[0] === '$') {
+      var varMatch = s.match(/^\$([A-Za-z_][A-Za-z0-9_]*)(?:\s*([+-])\s*((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(.*))?$/);
+      if (!varMatch) {
+        return { ok: false, error: '変数式の形式が不正です（例: $e_ocv または $e_ocv+300mV）: ' + s };
+      }
+      var vName = varMatch[1];
+      if (!varMatch[2]) {
+        return { ok: true, value: { var: vName } };
+      }
+      var sign = varMatch[2] === '-' ? -1 : 1;
+      var offNum = Number(varMatch[3]);
+      if (!Number.isFinite(offNum)) {
+        return { ok: false, error: 'オフセット値が不正です: ' + s };
+      }
+      var convOff = convertNumericWithUnit(sign * offNum, varMatch[4] || '', unitType, s);
+      if (!convOff.ok) return convOff;
+      var offVal = roundClean(convOff.value);
+      if (offVal === 0) {
+        return { ok: true, value: { var: vName } };
+      }
+      return { ok: true, value: { var: vName, offset: offVal } };
     }
 
     // Numeric with optional unit suffix
@@ -5150,61 +5653,7 @@ select {
     if (!Number.isFinite(num)) {
       return { ok: false, error: '無効な数値です: ' + s };
     }
-    var unitRaw = (m[2] || '').trim();
-    var unitLow = unitRaw.toLowerCase();
-
-    if (unitType === 'mv') {
-      if (unitRaw === '' || unitLow === 'mv') return { ok: true, value: roundClean(num) };
-      if (unitLow === 'v') return { ok: true, value: roundClean(num * 1000) };
-      return { ok: false, error: '電位の単位は mV または V を指定してください: ' + s };
-    }
-
-    if (unitType === 'mvs') {
-      if (unitRaw === '' || unitLow === 'mv/s') return { ok: true, value: roundClean(num) };
-      if (unitLow === 'v/s') return { ok: true, value: roundClean(num * 1000) };
-      return { ok: false, error: '掃引速度の単位は mV/s を指定してください: ' + s };
-    }
-
-    if (unitType === 's') {
-      if (unitRaw === '' || unitLow === 's') return { ok: true, value: roundClean(num) };
-      if (unitLow === 'ms') return { ok: true, value: roundClean(num / 1000) };
-      if (unitLow === 'min') return { ok: true, value: roundClean(num * 60) };
-      return { ok: false, error: '時間の単位は s / ms / min を指定してください: ' + s };
-    }
-
-    if (unitType === 'ms') {
-      if (unitRaw === '' || unitLow === 'ms') return { ok: true, value: roundClean(num) };
-      if (unitLow === 's') return { ok: true, value: roundClean(num * 1000) };
-      return { ok: false, error: '間隔・幅の単位は ms または s を指定してください: ' + s };
-    }
-
-    if (unitType === 'hz') {
-      if (unitRaw === '' || unitLow === 'hz') return { ok: true, value: roundClean(num) };
-      return { ok: false, error: '周波数の単位は Hz を指定してください: ' + s };
-    }
-
-    if (unitType === 'int') {
-      if (unitRaw !== '') {
-        return { ok: false, error: '整数パラメータに単位は指定できません: ' + s };
-      }
-      if (!Number.isInteger(num)) {
-        return { ok: false, error: '整数を指定してください: ' + s };
-      }
-      return { ok: true, value: num };
-    }
-
-    // Generic numeric (SET / STEP / LOOP start/step/values)
-    if (unitRaw === '') return { ok: true, value: roundClean(num) };
-    if (unitLow === 'mv' || unitLow === 'mv/s' || unitLow === 's' || unitLow === 'ms' || unitLow === 'hz') {
-      return { ok: true, value: roundClean(num) };
-    }
-    if (unitLow === 'v' || unitLow === 'v/s') {
-      return { ok: true, value: roundClean(num * 1000) };
-    }
-    if (unitLow === 'min') {
-      return { ok: true, value: roundClean(num * 60) };
-    }
-    return { ok: false, error: '未対応の単位です: ' + s };
+    return convertNumericWithUnit(num, m[2] || '', unitType, s);
   }
 
   function roundClean(num) {
@@ -5217,6 +5666,9 @@ select {
       var tok = tokens[i];
       var eqIdx = tok.indexOf('=');
       if (eqIdx <= 0) {
+        if (/^[+-]/.test(tok)) {
+          return { ok: false, error: '変数式（例: $e_ocv+300mV）では + / - の前後に空白を入れないでください: ' + tok };
+        }
         return { ok: false, error: 'パラメータは key=value 形式で記述してください: ' + tok };
       }
       var key = tok.slice(0, eqIdx).trim().toLowerCase();
@@ -5563,18 +6015,33 @@ select {
   // Canonical Serializer: serializeBatchAst(ast)
   // ============================================================
 
+  function unitSuffixFor(unitType) {
+    if (unitType === 'mv') return 'mV';
+    if (unitType === 'mvs') return 'mV/s';
+    if (unitType === 's') return 's';
+    if (unitType === 'ms') return 'ms';
+    if (unitType === 'hz') return 'Hz';
+    return '';
+  }
+
+  function formatVarExpr(val, unitType, omitUnit) {
+    if (!isVarRef(val)) return String(val);
+    var off = Number(val.offset);
+    if (!Number.isFinite(off) || off === 0) {
+      return '$' + val.var;
+    }
+    var sign = off > 0 ? '+' : '-';
+    var suffix = omitUnit ? '' : unitSuffixFor(unitType);
+    return '$' + val.var + sign + String(roundClean(Math.abs(off))) + suffix;
+  }
+
   function formatScalarWithUnit(val, unitType) {
     if (isVarRef(val)) {
-      return '$' + val.var;
+      return formatVarExpr(val, unitType, false);
     }
     var n = Number(val);
     var numStr = Number.isFinite(n) ? String(roundClean(n)) : String(val);
-    if (unitType === 'mv') return numStr + 'mV';
-    if (unitType === 'mvs') return numStr + 'mV/s';
-    if (unitType === 's') return numStr + 's';
-    if (unitType === 'ms') return numStr + 'ms';
-    if (unitType === 'hz') return numStr + 'Hz';
-    return numStr;
+    return numStr + unitSuffixFor(unitType);
   }
 
   function serializeBatchAst(ast) {
@@ -5694,36 +6161,129 @@ select {
     return 0;
   }
 
-  function resolveScalar(val, vars, line, errors, fieldName) {
+  function isRuntimeTerm(term) {
+    return !!(term && term.kind === 'runtime');
+  }
+
+  function evalStaticOrSymbolic(val, vars, line, errors, fieldName) {
     if (isVarRef(val)) {
       if (!Object.prototype.hasOwnProperty.call(vars, val.var)) {
         errors.push({ line: line, message: fieldName + ' で参照された変数 "$' + val.var + '" が未定義です。' });
-        return NaN;
+        return { kind: 'invalid' };
       }
-      var rv = Number(vars[val.var]);
-      if (!Number.isFinite(rv)) {
-        errors.push({ line: line, message: '変数 "$' + val.var + '" の値が数値ではありません。' });
-        return NaN;
+      var entry = vars[val.var];
+      var off = Number.isFinite(Number(val.offset)) ? roundClean(Number(val.offset)) : 0;
+      if (entry.kind === 'static') {
+        return { kind: 'static', value: roundClean(entry.value + off) };
       }
-      return rv;
+      return {
+        kind: 'runtime',
+        baseVar: entry.baseVar,
+        offset: roundClean((entry.offset || 0) + off),
+        rawExpr: val
+      };
     }
     var n = Number(val);
     if (!Number.isFinite(n)) {
       errors.push({ line: line, message: fieldName + ' は数値である必要があります。' });
-      return NaN;
+      return { kind: 'invalid' };
     }
-    return n;
+    return { kind: 'static', value: roundClean(n) };
   }
 
-  function resolveLabel(template, vars, line, errors) {
-    if (!template) return '';
-    return String(template).replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, function (_, varName) {
+  function termsIdentical(a, b) {
+    if (!a || !b) return false;
+    if (a.kind === 'static' && b.kind === 'static') {
+      return Math.abs(a.value - b.value) < 1e-9;
+    }
+    if (a.kind === 'runtime' && b.kind === 'runtime') {
+      return a.baseVar === b.baseVar && Math.abs((a.offset || 0) - (b.offset || 0)) < 1e-9;
+    }
+    return false;
+  }
+
+  function symbolicSpanMv(a, b, fallbackSpan) {
+    if (!a || !b) return { span: fallbackSpan, dynamic: true };
+    if (a.kind === 'static' && b.kind === 'static') {
+      return { span: Math.abs(a.value - b.value), dynamic: false };
+    }
+    if (a.kind === 'runtime' && b.kind === 'runtime' && a.baseVar === b.baseVar) {
+      return { span: Math.abs((a.offset || 0) - (b.offset || 0)), dynamic: false };
+    }
+    return { span: fallbackSpan, dynamic: true };
+  }
+
+  function validateLabelTemplate(template, vars, line, errors) {
+    if (!template) return { text: '', hasRuntime: false };
+    var hasRuntime = false;
+    var text = String(template).replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, function (_, varName) {
       if (!Object.prototype.hasOwnProperty.call(vars, varName)) {
         errors.push({ line: line, message: 'label 内の変数 "${' + varName + '}" が未定義です。' });
         return '${' + varName + '}';
       }
-      return String(roundClean(Number(vars[varName])));
+      var entry = vars[varName];
+      if (entry.kind === 'runtime') {
+        hasRuntime = true;
+        return '${' + varName + '}';
+      }
+      return String(roundClean(Number(entry.value)));
     });
+    return { text: text, hasRuntime: hasRuntime };
+  }
+
+  function estimateStepSecondsSymbolic(method, terms, resolvedStatic) {
+    var dynamic = false;
+    if (method === 'CV') {
+      var rate = terms.scanRate && terms.scanRate.kind === 'static' ? Math.max(0.1, terms.scanRate.value) : 50;
+      if (isRuntimeTerm(terms.scanRate)) dynamic = true;
+      var tEq = terms.tEq && terms.tEq.kind === 'static' ? terms.tEq.value : 2;
+      if (isRuntimeTerm(terms.tEq)) dynamic = true;
+      var cyc = terms.cycles && terms.cycles.kind === 'static' ? terms.cycles.value : 1;
+      if (isRuntimeTerm(terms.cycles)) dynamic = true;
+      var s1 = symbolicSpanMv(terms.eV1, terms.eStart, 400);
+      var s2 = symbolicSpanMv(terms.eV2, terms.eV1, 800);
+      var sameEnd = termsIdentical(terms.eV2, terms.eStart);
+      var s3 = sameEnd ? { span: 0, dynamic: false } : symbolicSpanMv(terms.eStart, terms.eV2, 400);
+      if (s1.dynamic || s2.dynamic || s3.dynamic) dynamic = true;
+      var oneCycle = (s1.span + s2.span + s3.span) / rate;
+      return { sec: tEq + oneCycle * cyc, dynamic: dynamic };
+    }
+    if (method === 'LSV') {
+      var lRate = terms.scanRate && terms.scanRate.kind === 'static' ? Math.max(0.1, terms.scanRate.value) : 50;
+      if (isRuntimeTerm(terms.scanRate)) dynamic = true;
+      var lTeq = terms.tEq && terms.tEq.kind === 'static' ? terms.tEq.value : 2;
+      if (isRuntimeTerm(terms.tEq)) dynamic = true;
+      var ls = symbolicSpanMv(terms.eEnd, terms.eStart, 600);
+      if (ls.dynamic) dynamic = true;
+      return { sec: lTeq + ls.span / lRate, dynamic: dynamic };
+    }
+    if (method === 'CA') {
+      var caDur = terms.tDur && terms.tDur.kind === 'static' ? terms.tDur.value : 10;
+      if (isRuntimeTerm(terms.tDur)) dynamic = true;
+      return { sec: caDur, dynamic: dynamic };
+    }
+    if (method === 'DPV') {
+      var dStep = terms.eStep && terms.eStep.kind === 'static' ? Math.max(1, Math.abs(terms.eStep.value)) : 5;
+      var dPer = terms.tPeriod && terms.tPeriod.kind === 'static' ? terms.tPeriod.value : 100;
+      if (isRuntimeTerm(terms.eStep) || isRuntimeTerm(terms.tPeriod)) dynamic = true;
+      var ds = symbolicSpanMv(terms.eEnd, terms.eStart, 600);
+      if (ds.dynamic) dynamic = true;
+      return { sec: (Math.floor(ds.span / dStep) + 1) * (dPer / 1000), dynamic: dynamic };
+    }
+    if (method === 'SWV') {
+      var swStep = terms.eStep && terms.eStep.kind === 'static' ? Math.max(1, Math.abs(terms.eStep.value)) : 4;
+      var swFreq = terms.freqHz && terms.freqHz.kind === 'static' ? Math.max(1, terms.freqHz.value) : 10;
+      if (isRuntimeTerm(terms.eStep) || isRuntimeTerm(terms.freqHz)) dynamic = true;
+      var sws = symbolicSpanMv(terms.eEnd, terms.eStart, 600);
+      if (sws.dynamic) dynamic = true;
+      return { sec: (Math.floor(sws.span / swStep) + 1) / swFreq, dynamic: dynamic };
+    }
+    if (method === 'OCV') {
+      var oDur = terms.tDur && terms.tDur.kind === 'static' ? terms.tDur.value : 10;
+      if (isRuntimeTerm(terms.tDur)) dynamic = true;
+      return { sec: oDur, dynamic: dynamic };
+    }
+    return { sec: estimateStepSeconds(method, resolvedStatic || {}), dynamic: false };
   }
 
   function validateAndUnroll(ast) {
@@ -5738,7 +6298,9 @@ select {
         warnings: [],
         expandedSteps: [],
         estimatedSec: 0,
-        measureCount: 0
+        estimatedSecDynamic: false,
+        measureCount: 0,
+        hasRuntimeVars: false
       };
     }
 
@@ -5788,15 +6350,36 @@ select {
         warnings: warnings,
         expandedSteps: [],
         estimatedSec: 0,
-        measureCount: 0
+        estimatedSecDynamic: false,
+        measureCount: 0,
+        hasRuntimeVars: false
       };
     }
 
-    // 2. Recursive unrolling with variable environment
-    var vars = {};
+    // 2. Recursive unrolling with 2-phase (static + symbolic runtime) environment
+    var vars = {}; // name -> { kind: 'static', value } | { kind: 'runtime', baseVar, offset }
+    var activeLoopVars = {}; // name -> depth count
+    var pendingOps = [];
     var totalEstimatedSec = 0;
+    var estimatedSecDynamic = false;
+    var hasRuntimeVars = false;
     var measureCount = 0;
     var execLimitExceeded = false;
+
+    function cloneVal(v) {
+      if (isVarRef(v)) {
+        return Number.isFinite(Number(v.offset)) && Number(v.offset) !== 0
+          ? { var: v.var, offset: roundClean(Number(v.offset)) }
+          : { var: v.var };
+      }
+      return v;
+    }
+
+    function consumePendingOps() {
+      var ops = pendingOps.slice();
+      pendingOps.length = 0;
+      return ops;
+    }
 
     function unrollRange(startIdx, endIdx, loopLabels) {
       var idx = startIdx;
@@ -5851,18 +6434,31 @@ select {
             }
           }
 
+          if (lp.varName && activeLoopVars[lp.varName]) {
+            errors.push({ line: line, message: 'ネストした LOOP で同じ変数名 "' + lp.varName + '" は使用できません。' });
+            idx = endLoopIdx + 1;
+            continue;
+          }
+
+          if (lp.varName) activeLoopVars[lp.varName] = (activeLoopVars[lp.varName] || 0) + 1;
           for (var iter = 0; iter < iterValues.length; iter++) {
             var iv = iterValues[iter];
             var tag;
             if (iv.hasVar) {
-              vars[iv.varName] = iv.val;
+              vars[iv.varName] = { kind: 'static', value: iv.val };
+              pendingOps.push({ op: 'SET', varName: iv.varName, expr: iv.val });
               tag = iv.varName + '=' + iv.val + ' (' + (iter + 1) + '/' + iterValues.length + ')';
             } else {
               tag = 'LOOP ' + (iter + 1) + '/' + iterValues.length;
             }
             unrollRange(idx + 1, endLoopIdx, loopLabels.concat([tag]));
-            if (execLimitExceeded) return;
+            if (execLimitExceeded) break;
           }
+          if (lp.varName) {
+            activeLoopVars[lp.varName]--;
+            if (activeLoopVars[lp.varName] <= 0) delete activeLoopVars[lp.varName];
+          }
+          if (execLimitExceeded) return;
 
           idx = endLoopIdx + 1;
           continue;
@@ -5870,9 +6466,18 @@ select {
 
         if (item.type === 'SET') {
           var setP = item.params || {};
-          var setVal = resolveScalar(setP.value, vars, line, errors, 'SET value');
-          if (Number.isFinite(setVal)) {
-            vars[setP.varName] = roundClean(setVal);
+          if (activeLoopVars[setP.varName]) {
+            errors.push({ line: line, message: 'ループ制御変数 "' + setP.varName + '" は SET で上書きできません。' });
+          } else {
+            var setTerm = evalStaticOrSymbolic(setP.value, vars, line, errors, 'SET value');
+            if (setTerm.kind === 'static') {
+              vars[setP.varName] = { kind: 'static', value: setTerm.value };
+              pendingOps.push({ op: 'SET', varName: setP.varName, expr: setTerm.value });
+            } else if (setTerm.kind === 'runtime') {
+              vars[setP.varName] = setTerm;
+              hasRuntimeVars = true;
+              pendingOps.push({ op: 'SET', varName: setP.varName, expr: cloneVal(setP.value) });
+            }
           }
           idx++;
           continue;
@@ -5880,12 +6485,29 @@ select {
 
         if (item.type === 'STEP') {
           var stpP = item.params || {};
-          if (!Object.prototype.hasOwnProperty.call(vars, stpP.varName)) {
-            errors.push({ line: line, message: 'STEP 対象の変数 "' + stpP.varName + '" が未定義です。先に SET で初期化してください。' });
+          if (activeLoopVars[stpP.varName]) {
+            errors.push({ line: line, message: 'ループ制御変数 "' + stpP.varName + '" は STEP で変更できません。' });
+          } else if (!Object.prototype.hasOwnProperty.call(vars, stpP.varName)) {
+            errors.push({ line: line, message: 'STEP 対象の変数 "' + stpP.varName + '" が未定義です。先に SET または OCV save_as で初期化してください。' });
           } else {
-            var byVal = resolveScalar(stpP.by, vars, line, errors, 'STEP by');
-            if (Number.isFinite(byVal)) {
-              vars[stpP.varName] = roundClean(Number(vars[stpP.varName]) + byVal);
+            var curV = vars[stpP.varName];
+            var byTerm = evalStaticOrSymbolic(stpP.by, vars, line, errors, 'STEP by');
+            if (curV.kind === 'static' && byTerm.kind === 'static') {
+              var nextStatic = roundClean(curV.value + byTerm.value);
+              vars[stpP.varName] = { kind: 'static', value: nextStatic };
+              pendingOps.push({ op: 'SET', varName: stpP.varName, expr: nextStatic });
+            } else if (curV.kind !== 'invalid' && byTerm.kind !== 'invalid') {
+              if (curV.kind === 'runtime' && byTerm.kind === 'static') {
+                vars[stpP.varName] = {
+                  kind: 'runtime',
+                  baseVar: curV.baseVar,
+                  offset: roundClean((curV.offset || 0) + byTerm.value)
+                };
+              } else {
+                vars[stpP.varName] = { kind: 'runtime', baseVar: stpP.varName, offset: 0 };
+              }
+              hasRuntimeVars = true;
+              pendingOps.push({ op: 'STEP', varName: stpP.varName, expr: cloneVal(stpP.by) });
             }
           }
           idx++;
@@ -5908,8 +6530,12 @@ select {
             line: line,
             type: item.type,
             isMeasure: false,
+            preOps: consumePendingOps(),
             params: Object.assign({}, item.params || {}),
+            paramExprs: Object.assign({}, item.params || {}),
             label: '',
+            labelTemplate: '',
+            hasRuntimeDeps: false,
             loopInfo: loopInfoStr,
             estimatedSec: 0
           });
@@ -5924,25 +6550,47 @@ select {
             idx++;
             continue;
           }
-          var dur = resolveScalar(wp.duration, vars, line, errors, 'duration');
-          if (Number.isFinite(dur)) {
-            if (dur < LIMITS.MIN_WAIT_SEC || dur > LIMITS.MAX_WAIT_SEC) {
+          var durTerm = evalStaticOrSymbolic(wp.duration, vars, line, errors, 'duration');
+          var wLblRes = validateLabelTemplate(wp.label || '', vars, line, errors);
+          if (durTerm.kind === 'static') {
+            if (durTerm.value < LIMITS.MIN_WAIT_SEC || durTerm.value > LIMITS.MAX_WAIT_SEC) {
               errors.push({ line: line, message: 'WAIT の待機時間は ' + LIMITS.MIN_WAIT_SEC + ' 〜 ' + LIMITS.MAX_WAIT_SEC + ' s の範囲で指定してください。' });
             } else {
-              var wLabel = resolveLabel(wp.label || '', vars, line, errors);
-              totalEstimatedSec += dur;
+              totalEstimatedSec += durTerm.value;
               expandedSteps.push({
                 execIndex: expandedSteps.length,
                 sourceIndex: idx,
                 line: line,
                 type: 'WAIT',
                 isMeasure: false,
-                params: { duration: dur },
-                label: wLabel,
+                preOps: consumePendingOps(),
+                params: { duration: durTerm.value },
+                paramExprs: { duration: cloneVal(wp.duration) },
+                label: wLblRes.text,
+                labelTemplate: wp.label || '',
+                hasRuntimeDeps: wLblRes.hasRuntime,
                 loopInfo: loopInfoStr,
-                estimatedSec: dur
+                estimatedSec: durTerm.value
               });
             }
+          } else if (durTerm.kind === 'runtime') {
+            hasRuntimeVars = true;
+            estimatedSecDynamic = true;
+            expandedSteps.push({
+              execIndex: expandedSteps.length,
+              sourceIndex: idx,
+              line: line,
+              type: 'WAIT',
+              isMeasure: false,
+              preOps: consumePendingOps(),
+              params: { duration: 1 },
+              paramExprs: { duration: cloneVal(wp.duration) },
+              label: wLblRes.text,
+              labelTemplate: wp.label || '',
+              hasRuntimeDeps: true,
+              loopInfo: loopInfoStr,
+              estimatedSec: 1
+            });
           }
           idx++;
           continue;
@@ -5952,7 +6600,11 @@ select {
           var rawP = item.params || {};
           var schema = CMD_SCHEMAS[item.type];
           var resolved = {};
+          var paramExprs = {};
+          var terms = {};
+          var stepHasRuntime = false;
           var stepErrBefore = errors.length;
+          var ocvSaveAs = '';
 
           // Strict range guard
           if (item.type === 'OCV') {
@@ -5965,8 +6617,12 @@ select {
               errors.push({ line: line, message: item.type + ' の電流レンジは R0 / R1 / R2 / R3 を指定してください（指定値: ' + rawP.range + '）。' });
             } else {
               resolved.range = rVal;
+              paramExprs.range = rVal;
             }
           }
+
+          var rawLabelTemplate = '';
+          var resolvedLabelText = '';
 
           for (var sk = 0; sk < schema.keys.length; sk++) {
             var sd = schema.keys[sk];
@@ -5975,74 +6631,135 @@ select {
             if (sv === undefined || sv === null || sv === '') {
               if (sd.defaultVal !== undefined) {
                 resolved[sd.prop] = sd.defaultVal;
+                paramExprs[sd.prop] = sd.defaultVal;
               } else if (sd.required) {
                 errors.push({ line: line, message: item.type + ' の必須パラメータ ' + sd.dsl + ' が未設定です。' });
               }
               continue;
             }
             if (sd.unitType === 'mode') {
-              resolved[sd.prop] = String(sv).toUpperCase() === 'FAST' ? 'FAST' : 'PLC';
+              var mVal = String(sv).toUpperCase() === 'FAST' ? 'FAST' : 'PLC';
+              resolved[sd.prop] = mVal;
+              paramExprs[sd.prop] = mVal;
+            } else if (sd.unitType === 'ident') {
+              var idStr = String(sv).trim();
+              if (idStr) {
+                if (!isIdent(idStr)) {
+                  errors.push({ line: line, message: sd.dsl + ' の変数名が不正です: ' + idStr });
+                } else if (activeLoopVars[idStr]) {
+                  errors.push({ line: line, message: sd.dsl + ' にループ制御変数 "' + idStr + '" と同じ名前は指定できません。' });
+                } else if (item.type === 'OCV' && sd.prop === 'saveAs') {
+                  ocvSaveAs = idStr;
+                }
+              }
             } else if (sd.unitType === 'str') {
-              resolved[sd.prop] = resolveLabel(sv, vars, line, errors);
+              rawLabelTemplate = String(sv);
+              var lblRes = validateLabelTemplate(rawLabelTemplate, vars, line, errors);
+              resolvedLabelText = lblRes.text;
+              if (lblRes.hasRuntime) stepHasRuntime = true;
             } else {
-              var numV = resolveScalar(sv, vars, line, errors, sd.dsl);
-              if (sd.unitType === 'int' && Number.isFinite(numV) && !Number.isInteger(numV)) {
-                errors.push({ line: line, message: sd.dsl + ' は整数で指定してください。' });
-              }
-              resolved[sd.prop] = numV;
-            }
-          }
-
-          // Superimposed potential bounds guard for DPV & SWV
-          if (errors.length === stepErrBefore) {
-            if (item.type === 'DPV') {
-              var dpvPeak1 = resolved.eStart + resolved.ePulse;
-              var dpvPeak2 = resolved.eEnd + resolved.ePulse;
-              if (dpvPeak1 < LIMITS.V_MIN_MV || dpvPeak1 > LIMITS.V_MAX_MV || dpvPeak2 < LIMITS.V_MIN_MV || dpvPeak2 > LIMITS.V_MAX_MV) {
-                errors.push({
-                  line: line,
-                  message: 'DPV のパルス重畳電位（E + E_pulse）が安全範囲 ±2500 mV を超えています。'
-                });
-              }
-            } else if (item.type === 'SWV') {
-              var swvVals = [
-                resolved.eStart + resolved.eAmp,
-                resolved.eStart - resolved.eAmp,
-                resolved.eEnd + resolved.eAmp,
-                resolved.eEnd - resolved.eAmp
-              ];
-              for (var swi = 0; swi < swvVals.length; swi++) {
-                if (swvVals[swi] < LIMITS.V_MIN_MV || swvVals[swi] > LIMITS.V_MAX_MV) {
+              var term = evalStaticOrSymbolic(sv, vars, line, errors, sd.dsl);
+              terms[sd.prop] = term;
+              if (term.kind === 'static') {
+                if (sd.unitType === 'int' && !Number.isInteger(term.value)) {
+                  errors.push({ line: line, message: sd.dsl + ' は整数で指定してください。' });
+                }
+                resolved[sd.prop] = term.value;
+                paramExprs[sd.prop] = term.value;
+              } else if (term.kind === 'runtime') {
+                stepHasRuntime = true;
+                hasRuntimeVars = true;
+                paramExprs[sd.prop] = cloneVal(sv);
+                if (sd.unitType === 'mv' && Math.abs(term.offset || 0) > (LIMITS.V_MAX_MV - LIMITS.V_MIN_MV)) {
                   errors.push({
                     line: line,
-                    message: 'SWV の矩形波重畳電位（E ± E_amp）が安全範囲 ±2500 mV を超えています。'
+                    message: sd.dsl + ' のオフセット (' + term.offset + ' mV) が大きすぎるため必ず ±2500 mV を超過します。'
                   });
-                  break;
                 }
               }
             }
           }
 
-          // Apply StatBoardEchem.validateParams
+          // Symbolic zero-span checks for runtime potential expressions
+          if (errors.length === stepErrBefore && stepHasRuntime) {
+            if ((item.type === 'LSV' || item.type === 'DPV' || item.type === 'SWV') && termsIdentical(terms.eStart, terms.eEnd)) {
+              errors.push({ line: line, message: '開始電位と終了電位が常に同一になるため掃引できません。' });
+            } else if (item.type === 'CV' && termsIdentical(terms.eStart, terms.eV1) && termsIdentical(terms.eV1, terms.eV2)) {
+              errors.push({ line: line, message: 'CV の開始電位と折返電位がすべて同一のため掃引できません。' });
+            }
+          }
+
+          // Apply static validation via Echem.validateParams
           var normalizedParams = resolved;
           if (errors.length === stepErrBefore && Echem && typeof Echem.validateParams === 'function') {
-            var vRes = Echem.validateParams(item.type, resolved);
-            if (!vRes.valid) {
-              for (var ei = 0; ei < vRes.errors.length; ei++) {
-                errors.push({ line: line, message: vRes.errors[ei] });
+            if (!stepHasRuntime) {
+              var vRes = Echem.validateParams(item.type, resolved);
+              if (!vRes.valid) {
+                for (var ei = 0; ei < vRes.errors.length; ei++) {
+                  errors.push({ line: line, message: vRes.errors[ei] });
+                }
+              }
+              if (Array.isArray(vRes.warnings)) {
+                for (var wi = 0; wi < vRes.warnings.length; wi++) {
+                  warnings.push({ line: line, message: sanitizeWarning(item.type, vRes.warnings[wi]) });
+                }
+              }
+              normalizedParams = vRes.normalized;
+            } else {
+              // Partial static validation: validate every statically known parameter
+              // while substituting safe non-colliding placeholders ONLY for runtime slots
+              var partialCheck = Object.assign({}, resolved);
+              var placeholders = {
+                eStart: -111, eV1: 222, eV2: -333, eEnd: 222, eStep: 100,
+                scanRate: 50, tEq: 2, cycles: 1, tDur: 10, dtMs: 100,
+                ePulse: 50, tPulse: 40, tPeriod: 100, eAmp: 25, freqHz: 10
+              };
+              for (var pk in placeholders) {
+                if (isRuntimeTerm(terms[pk])) {
+                  partialCheck[pk] = placeholders[pk];
+                }
+              }
+              var pvRes = Echem.validateParams(item.type, partialCheck);
+              if (!pvRes.valid) {
+                for (var pei = 0; pei < pvRes.errors.length; pei++) {
+                  errors.push({ line: line, message: pvRes.errors[pei] });
+                }
+              }
+              if (Array.isArray(pvRes.warnings)) {
+                for (var pwi = 0; pwi < pvRes.warnings.length; pwi++) {
+                  warnings.push({ line: line, message: sanitizeWarning(item.type, pvRes.warnings[pwi]) });
+                }
+              }
+              // Check statically known DPV/SWV endpoints individually
+              if (item.type === 'DPV' && terms.ePulse && terms.ePulse.kind === 'static') {
+                if (terms.eStart && terms.eStart.kind === 'static') {
+                  var dp1 = terms.eStart.value + terms.ePulse.value;
+                  if (dp1 < LIMITS.V_MIN_MV || dp1 > LIMITS.V_MAX_MV) {
+                    errors.push({ line: line, message: 'DPV の開始パルス電位 (E_start + E_pulse) が ±2500 mV を超えています。' });
+                  }
+                }
+                if (terms.eEnd && terms.eEnd.kind === 'static') {
+                  var dp2 = terms.eEnd.value + terms.ePulse.value;
+                  if (dp2 < LIMITS.V_MIN_MV || dp2 > LIMITS.V_MAX_MV) {
+                    errors.push({ line: line, message: 'DPV の終了パルス電位 (E_end + E_pulse) が ±2500 mV を超えています。' });
+                  }
+                }
+              } else if (item.type === 'SWV' && terms.eAmp && terms.eAmp.kind === 'static') {
+                var ampV = terms.eAmp.value;
+                if (terms.eStart && terms.eStart.kind === 'static' && (terms.eStart.value + ampV > LIMITS.V_MAX_MV || terms.eStart.value - ampV < LIMITS.V_MIN_MV)) {
+                  errors.push({ line: line, message: 'SWV の開始重畳電位 (E_start ± E_amp) が ±2500 mV を超えています。' });
+                }
+                if (terms.eEnd && terms.eEnd.kind === 'static' && (terms.eEnd.value + ampV > LIMITS.V_MAX_MV || terms.eEnd.value - ampV < LIMITS.V_MIN_MV)) {
+                  errors.push({ line: line, message: 'SWV の終了重畳電位 (E_end ± E_amp) が ±2500 mV を超えています。' });
+                }
               }
             }
-            if (Array.isArray(vRes.warnings)) {
-              for (var wi = 0; wi < vRes.warnings.length; wi++) {
-                warnings.push({ line: line, message: sanitizeWarning(item.type, vRes.warnings[wi]) });
-              }
-            }
-            normalizedParams = vRes.normalized;
           }
 
           if (errors.length === stepErrBefore) {
-            var stepSec = estimateStepSeconds(item.type, normalizedParams);
-            totalEstimatedSec += stepSec + 0.3;
+            var estObj = estimateStepSecondsSymbolic(item.type, terms, normalizedParams);
+            if (estObj.dynamic) estimatedSecDynamic = true;
+            totalEstimatedSec += estObj.sec + 0.3;
             measureCount++;
             expandedSteps.push({
               execIndex: expandedSteps.length,
@@ -6050,12 +6767,24 @@ select {
               line: line,
               type: item.type,
               isMeasure: true,
+              preOps: consumePendingOps(),
               params: normalizedParams,
-              label: resolved.label || '',
+              paramExprs: paramExprs,
+              saveAs: ocvSaveAs || null,
+              label: resolvedLabelText,
+              labelTemplate: rawLabelTemplate,
+              hasRuntimeDeps: stepHasRuntime,
               loopInfo: loopInfoStr,
-              estimatedSec: stepSec
+              estimatedSec: estObj.sec
             });
           }
+
+          // Register OCV save_as variable AFTER validating this OCV step (prevents self-reference)
+          if (item.type === 'OCV' && ocvSaveAs) {
+            vars[ocvSaveAs] = { kind: 'runtime', baseVar: ocvSaveAs, offset: 0 };
+            hasRuntimeVars = true;
+          }
+
           idx++;
           continue;
         }
@@ -6083,7 +6812,158 @@ select {
       warnings: warnings,
       expandedSteps: expandedSteps,
       estimatedSec: Math.round(totalEstimatedSec * 10) / 10,
-      measureCount: measureCount
+      estimatedSecDynamic: estimatedSecDynamic,
+      measureCount: measureCount,
+      hasRuntimeVars: hasRuntimeVars
+    };
+  }
+
+  // ============================================================
+  // Runtime Step Resolution & Hardware Safety Guard
+  // ============================================================
+
+  function evalRuntimeExpr(expr, runtimeVars, fieldName) {
+    if (isVarRef(expr)) {
+      if (!Object.prototype.hasOwnProperty.call(runtimeVars, expr.var)) {
+        return { ok: false, error: fieldName + ' で参照された変数 "$' + expr.var + '" が実行時に未確定です。' };
+      }
+      var v = runtimeVars[expr.var];
+      if (v && typeof v === 'object' && v.invalid) {
+        var why = v.reason === 'skipped'
+          ? 'OCV ステップが中断されたため変数 "$' + expr.var + '" が未確定です。'
+          : '変数 "$' + expr.var + '" の取得に失敗したため後続ステップを実行できません。';
+        return { ok: false, error: why };
+      }
+      var numBase = Number(v);
+      if (!Number.isFinite(numBase)) {
+        return { ok: false, error: '変数 "$' + expr.var + '" の値が無効です。' };
+      }
+      var off = Number.isFinite(Number(expr.offset)) ? Number(expr.offset) : 0;
+      return { ok: true, value: roundClean(numBase + off), baseValue: numBase };
+    }
+    var n = Number(expr);
+    if (!Number.isFinite(n)) {
+      return { ok: false, error: fieldName + ' の値が無効です。' };
+    }
+    return { ok: true, value: roundClean(n) };
+  }
+
+  function resolveRuntimeLabel(template, runtimeVars) {
+    if (!template) return { ok: true, text: '' };
+    var errMsg = null;
+    var out = String(template).replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, function (_, varName) {
+      if (!Object.prototype.hasOwnProperty.call(runtimeVars, varName)) {
+        errMsg = 'ラベル内の変数 "${' + varName + '}" が実行時に未確定です。';
+        return '${' + varName + '}';
+      }
+      var v = runtimeVars[varName];
+      if (v && typeof v === 'object' && v.invalid) {
+        errMsg = '変数 "$' + varName + '" が無効なためラベルを解決できません。';
+        return '${' + varName + '}';
+      }
+      var n = Number(v);
+      return Number.isFinite(n) ? String(roundClean(n)) : '${' + varName + '}';
+    });
+    if (errMsg) return { ok: false, error: errMsg };
+    return { ok: true, text: out };
+  }
+
+  /**
+   * Apply step.preOps to runtimeVars and resolve/validate all parameters right before execution.
+   * Mutates runtimeVars in place for preOps.
+   */
+  function resolveStepForExecution(step, runtimeVars) {
+    if (!step) return { ok: false, error: '実行ステップが存在しません。' };
+    var env = runtimeVars || {};
+
+    // 1. Apply preOps (LOOP var bindings, SET, STEP)
+    var ops = Array.isArray(step.preOps) ? step.preOps : [];
+    for (var i = 0; i < ops.length; i++) {
+      var op = ops[i];
+      if (op.op === 'SET') {
+        var rSet = evalRuntimeExpr(op.expr, env, 'SET ' + op.varName);
+        if (!rSet.ok) return rSet;
+        env[op.varName] = roundClean(rSet.value);
+      } else if (op.op === 'STEP') {
+        var rCur = evalRuntimeExpr({ var: op.varName }, env, 'STEP ' + op.varName);
+        if (!rCur.ok) return rCur;
+        var rBy = evalRuntimeExpr(op.expr, env, 'STEP by');
+        if (!rBy.ok) return rBy;
+        env[op.varName] = roundClean(rCur.value + rBy.value);
+      }
+    }
+
+    if (step.type === 'CLEAR_GRAPH' || step.type === 'OVERLAY') {
+      return { ok: true, params: Object.assign({}, step.params || {}), label: '' };
+    }
+
+    if (step.type === 'WAIT') {
+      var wExpr = (step.paramExprs && step.paramExprs.duration !== undefined) ? step.paramExprs.duration : step.params.duration;
+      var wRes = evalRuntimeExpr(wExpr, env, 'duration');
+      if (!wRes.ok) return wRes;
+      if (wRes.value < LIMITS.MIN_WAIT_SEC || wRes.value > LIMITS.MAX_WAIT_SEC) {
+        return { ok: false, error: 'WAIT の待機時間 (' + wRes.value + ' s) が安全範囲 (' + LIMITS.MIN_WAIT_SEC + '〜' + LIMITS.MAX_WAIT_SEC + ' s) を超えています。' };
+      }
+      var wLbl = resolveRuntimeLabel(step.labelTemplate || step.label || '', env);
+      if (!wLbl.ok) return wLbl;
+      return { ok: true, params: { duration: wRes.value }, label: wLbl.text };
+    }
+
+    // Measurement step
+    var schema = CMD_SCHEMAS[step.type];
+    if (!schema) return { ok: false, error: '未対応のステップ種別です: ' + step.type };
+    var exprMap = step.paramExprs || step.params || {};
+    var resolved = {};
+    var resolvedNotes = [];
+
+    if (step.type !== 'OCV') {
+      resolved.range = String(exprMap.range || step.params.range || 'R2').toUpperCase();
+    }
+
+    for (var k = 0; k < schema.keys.length; k++) {
+      var kd = schema.keys[k];
+      if (kd.prop === 'range' || kd.unitType === 'ident' || kd.unitType === 'str') continue;
+      var ev = exprMap[kd.prop];
+      if (ev === undefined || ev === null || ev === '') {
+        if (kd.defaultVal !== undefined) resolved[kd.prop] = kd.defaultVal;
+        continue;
+      }
+      if (kd.unitType === 'mode') {
+        resolved[kd.prop] = String(ev).toUpperCase() === 'FAST' ? 'FAST' : 'PLC';
+        continue;
+      }
+      var evalR = evalRuntimeExpr(ev, env, kd.dsl);
+      if (!evalR.ok) return evalR;
+      var val = evalR.value;
+      if (kd.unitType === 'mv') {
+        val = Math.round(val * 10) / 10; // 0.1 mV precision
+      }
+      if (kd.unitType === 'int' && !Number.isInteger(val)) {
+        return { ok: false, error: kd.dsl + ' は整数である必要があります（解決値: ' + val + '）。' };
+      }
+      resolved[kd.prop] = val;
+      if (isVarRef(ev)) {
+        resolvedNotes.push(kd.dsl + '=' + formatVarExpr(ev, kd.unitType, false) + ' -> ' + val + unitSuffixFor(kd.unitType));
+      }
+    }
+
+    var lblOut = resolveRuntimeLabel(step.labelTemplate || step.label || '', env);
+    if (!lblOut.ok) return lblOut;
+
+    if (Echem && typeof Echem.validateParams === 'function') {
+      var vRes = Echem.validateParams(step.type, resolved);
+      if (!vRes.valid) {
+        var detail = resolvedNotes.length > 0 ? ' [' + resolvedNotes.join(', ') + ']' : '';
+        return { ok: false, error: vRes.errors[0] + detail };
+      }
+      resolved = vRes.normalized;
+    }
+
+    return {
+      ok: true,
+      params: resolved,
+      label: lblOut.text,
+      resolvedNotes: resolvedNotes
     };
   }
 
@@ -6110,7 +6990,7 @@ select {
   };
 
   function fmtValShort(val, unit) {
-    if (isVarRef(val)) return '$' + val.var;
+    if (isVarRef(val)) return formatVarExpr(val, '', true);
     return String(val) + (unit ? ' ' + unit : '');
   }
 
@@ -6135,7 +7015,9 @@ select {
       return fmtValShort(p.eStart, '') + '→' + fmtValShort(p.eEnd, 'mV') + ' / ' + fmtValShort(p.freqHz, 'Hz');
     }
     if (t === 'OCV') {
-      return '開回路 ' + fmtValShort(p.tDur, 's') + ' (dt ' + fmtValShort(p.dtMs, 'ms') + ')';
+      var ocvStr = '開回路 ' + fmtValShort(p.tDur, 's') + ' (dt ' + fmtValShort(p.dtMs, 'ms') + ')';
+      if (p.saveAs) ocvStr += ' → $' + p.saveAs;
+      return ocvStr;
     }
     if (t === 'WAIT') {
       return '待機 ' + fmtValShort(p.duration, 's');
@@ -6151,6 +7033,40 @@ select {
     if (t === 'CLEAR_GRAPH') return 'グラフをクリア';
     if (t === 'OVERLAY') return '重ね描き ' + (p.mode || 'ON');
     return '';
+  }
+
+  /**
+   * Collect variables defined strictly before targetIndex (OCV save_as, SET, enclosing LOOP var).
+   * Returns [{ name, origin: 'OCV' | 'SET' | 'LOOP' }] with OCV variables first.
+   */
+  function getDefinedVarsBefore(ast, targetIndex) {
+    if (!ast || !Array.isArray(ast.items) || targetIndex <= 0) return [];
+    var seen = {};
+    var ocvList = [];
+    var otherList = [];
+    var limit = Math.min(targetIndex, ast.items.length);
+
+    for (var i = 0; i < limit; i++) {
+      var it = ast.items[i];
+      if (!it || !it.params) continue;
+      if (it.type === 'OCV' && it.params.saveAs && isIdent(it.params.saveAs)) {
+        if (!seen[it.params.saveAs]) {
+          seen[it.params.saveAs] = true;
+          ocvList.push({ name: it.params.saveAs, origin: 'OCV' });
+        }
+      } else if (it.type === 'SET' && it.params.varName && isIdent(it.params.varName)) {
+        if (!seen[it.params.varName]) {
+          seen[it.params.varName] = true;
+          otherList.push({ name: it.params.varName, origin: 'SET' });
+        }
+      } else if (it.type === 'LOOP' && it.params.varName && isIdent(it.params.varName)) {
+        if (!seen[it.params.varName]) {
+          seen[it.params.varName] = true;
+          otherList.push({ name: it.params.varName, origin: 'LOOP' });
+        }
+      }
+    }
+    return ocvList.concat(otherList);
   }
 
   function flattenStepsForGui(ast) {
@@ -6263,10 +7179,14 @@ select {
     SAMPLES: SAMPLES,
     SAMPLE_LIST: SAMPLE_LIST,
     isVarRef: isVarRef,
+    isIdent: isIdent,
+    formatVarExpr: formatVarExpr,
     parseScalarOrVar: parseScalarOrVar,
     parseBatchScript: parseBatchScript,
     serializeBatchAst: serializeBatchAst,
     validateAndUnroll: validateAndUnroll,
+    resolveStepForExecution: resolveStepForExecution,
+    getDefinedVarsBefore: getDefinedVarsBefore,
     flattenStepsForGui: flattenStepsForGui,
     summarizeStep: summarizeStep,
     createDefaultStep: createDefaultStep,
@@ -6411,7 +7331,10 @@ select {
       currentDataOriginSec: 0,
       waitStartEpochMs: 0,
       waitActualMs: 0,
-      emulatorSpeedFactor: 1.0
+      emulatorSpeedFactor: 1.0,
+      runtimeVars: {},
+      ocvResolvedBySource: {},
+      lastFocusedPotentialProp: null
     },
     // Plot interaction state
     zoom: null, // { xMin, xMax, yMin, yMax } or null for auto
@@ -6469,8 +7392,8 @@ select {
     dom.selAxisX = $('sel-axis-x');
     dom.selAxisY = $('sel-axis-y');
     dom.btnExportPng = $('btn-export-png');
-    dom.btnExportCsv = $('btn-export-csv');
-    dom.btnExportJson = $('btn-export-json');
+    dom.btnExportAllCsv = $('btn-export-all-csv');
+    dom.btnExportAllJson = $('btn-export-all-json');
     dom.btnClearTraces = $('btn-clear-traces');
     dom.coordX = $('coord-x');
     dom.coordY = $('coord-y');
@@ -6528,6 +7451,7 @@ select {
     dom.batchProgressStep = $('batch-progress-step');
     dom.batchProgressTime = $('batch-progress-time');
     dom.batchProgressLoop = $('batch-progress-loop');
+    dom.batchProgressVars = $('batch-progress-vars');
     dom.batchProgressFill = $('batch-progress-fill');
     dom.btnBatchStart = $('btn-batch-start');
     dom.btnBatchSkip = $('btn-batch-skip');
@@ -6574,7 +7498,7 @@ select {
       var finishedTrace = app.activeTrace;
       finalizeActiveTrace(true);
       if (app.batch.running) {
-        handleBatchMeasureEnd(finishedTrace);
+        handleBatchMeasureEnd(finishedTrace, evt.method);
       }
       syncConnectionUI(evt.status);
     },
@@ -6664,9 +7588,7 @@ select {
 
     dom.btnStart.disabled = !connected || isBusy;
     dom.btnAbort.disabled = !connected || !running;
-    if (dom.btnClearTraces) {
-      dom.btnClearTraces.disabled = isBusy;
-    }
+    updateExportButtonsState(isBusy);
     if (dom.dummyDiagConnNote) {
       dom.dummyDiagConnNote.textContent = connected
         ? (isBusy ? '測定中' : (st.mode === 'emulator' ? 'デモ機接続中' : 'USB 接続中'))
@@ -7034,11 +7956,55 @@ select {
     );
   }
 
+  function getExportableTraceCount() {
+    var count = 0;
+    for (var i = 0; i < app.traces.length; i++) {
+      if (app.traces[i] && app.traces[i].points && app.traces[i].points.length > 0) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  function updateExportButtonsState(forcedBusy) {
+    var st = client.getStatus();
+    var isBusy = forcedBusy !== undefined ? !!forcedBusy : !!(st.running || app.batch.running);
+    var exportableCount = getExportableTraceCount();
+    var totalTraces = app.traces.length;
+
+    if (dom.btnExportPng) {
+      dom.btnExportPng.disabled = exportableCount === 0;
+      dom.btnExportPng.title = exportableCount > 0
+        ? '表示中のグラフを PNG 画像として保存'
+        : '保存できるグラフデータがありません';
+    }
+    if (dom.btnClearTraces) {
+      dom.btnClearTraces.disabled = isBusy || totalTraces === 0;
+    }
+    if (dom.btnExportAllCsv) {
+      dom.btnExportAllCsv.disabled = isBusy || exportableCount === 0;
+      dom.btnExportAllCsv.title = isBusy
+        ? '測定完了後に一括保存できます'
+        : (exportableCount > 0
+          ? ('全 ' + exportableCount + ' 件の測定データを 1 つの CSV に一括保存')
+          : '保存できる測定データがありません');
+    }
+    if (dom.btnExportAllJson) {
+      dom.btnExportAllJson.disabled = isBusy || exportableCount === 0;
+      dom.btnExportAllJson.title = isBusy
+        ? '測定完了後に一括保存できます'
+        : (exportableCount > 0
+          ? ('全 ' + exportableCount + ' 件の測定データと設定を JSON で一括保存')
+          : '保存できる測定データがありません');
+    }
+  }
+
   function renderTraceList() {
     dom.traceCountBadge.textContent = app.traces.length + ' 件';
     if (app.traces.length === 0) {
       dom.traceList.innerHTML = '<p class="analysis-empty">保存されたデータはありません。</p>';
       dom.plotEmptyHint.hidden = false;
+      updateExportButtonsState();
       return;
     }
 
@@ -7048,23 +8014,35 @@ select {
       var isActive = !!(app.activeTrace && app.activeTrace.id === t.id);
       var hiddenCls = t.visible ? '' : ' is-hidden';
       var toggleTxt = t.visible ? '非表示' : '表示';
+      var csvDisabledAttr = isActive
+        ? ' disabled title="計測完了後に保存できます"'
+        : ' title="このトレースのみ CSV で保存"';
       var delDisabledAttr = isActive ? ' disabled title="計測中のデータは削除できません"' : '';
+      var subText;
+      if (t.ocvSavedVar && Number.isFinite(t.ocvSavedVar.valueMv)) {
+        var ocvSign = t.ocvSavedVar.valueMv >= 0 ? '+' : '';
+        subText = t.points.length + '点 | ' + t.ocvSavedVar.name + '=' + ocvSign + t.ocvSavedVar.valueMv.toFixed(1) + 'mV';
+      } else {
+        subText = t.points.length + ' 点 | ' + t.method;
+      }
+      if (isActive) subText += ' | 計測中';
       html += '<div class="trace-item' + hiddenCls + '" data-trace-id="' + t.id + '">'
         + '<div class="trace-meta">'
         + '<span class="trace-swatch" style="background:' + t.color + ';"></span>'
         + '<div class="trace-info">'
-        + '<span class="trace-title">' + escapeHtml(t.label) + '</span>'
-        + '<span class="trace-sub">' + t.points.length + ' 点 | ' + t.method + (isActive ? ' | 計測中' : '') + '</span>'
+        + '<span class="trace-title" title="' + escapeHtml(t.label) + '">' + escapeHtml(t.label) + '</span>'
+        + '<span class="trace-sub" title="' + escapeHtml(subText) + '">' + escapeHtml(subText) + '</span>'
         + '</div>'
         + '</div>'
         + '<div class="trace-actions">'
         + '<button type="button" class="icon-btn" data-action="toggle" data-trace-id="' + t.id + '">' + toggleTxt + '</button>'
-        + '<button type="button" class="icon-btn" data-action="csv" data-trace-id="' + t.id + '">CSV</button>'
+        + '<button type="button" class="icon-btn" data-action="csv" data-trace-id="' + t.id + '"' + csvDisabledAttr + '>CSV</button>'
         + '<button type="button" class="icon-btn" data-action="del" data-trace-id="' + t.id + '"' + delDisabledAttr + '>削除</button>'
         + '</div>'
         + '</div>';
     }
     dom.traceList.innerHTML = html;
+    updateExportButtonsState();
   }
 
   // ============================================================
@@ -7540,7 +8518,7 @@ select {
   // File Exports (PNG / CSV / JSON)
   // ============================================================
 
-  function triggerDownload(blob, filename) {
+  function triggerDownload(blob, filename, revokeMs) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -7548,7 +8526,7 @@ select {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setTimeout(function () { URL.revokeObjectURL(url); }, revokeMs || 5000);
   }
 
   function makeFilename(prefix, ext) {
@@ -7597,16 +8575,67 @@ select {
     appendLog('[EXPORT] CSV saved (' + target.points.length + ' pts)');
   }
 
-  function exportTraceJSON() {
-    var target = app.traces.length ? app.traces[app.traces.length - 1] : null;
-    if (!target || target.points.length === 0) {
+  function getCleanRuntimeVarsSnapshot() {
+    var src = app.batch.runtimeVars || {};
+    var out = {};
+    var keys = Object.keys(src);
+    for (var i = 0; i < keys.length; i++) {
+      var v = src[keys[i]];
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        out[keys[i]] = v;
+      }
+    }
+    return out;
+  }
+
+  function buildSessionExportMeta() {
+    var st = client.getStatus();
+    var hasBatchTrace = app.traces.some(function (t) { return typeof t.batchStepIndex === 'number'; });
+    var includeBatch = app.appMode === 'advanced' || hasBatchTrace;
+    return {
+      exportedAt: new Date().toISOString(),
+      appMode: app.appMode,
+      activeTraceId: app.activeTrace ? app.activeTrace.id : null,
+      batchName: includeBatch && app.batch.ast && app.batch.ast.name ? app.batch.ast.name : null,
+      batchScript: includeBatch && app.batch.scriptText ? app.batch.scriptText : null,
+      runtimeVars: includeBatch ? getCleanRuntimeVarsSnapshot() : null,
+      device: {
+        uid: st.uid || 'UNKNOWN',
+        connectionMode: st.mode || 'UNKNOWN',
+        mainsFreqHz: st.freqHz || 50,
+        plcUs: st.plcUs || 20000
+      }
+    };
+  }
+
+  function exportAllTracesCSV() {
+    var validTraces = app.traces.filter(function (t) { return t && t.points && t.points.length > 0; });
+    if (validTraces.length === 0) {
       showAlert('EXPORT', '保存できる測定データがありません。');
       return;
     }
-    var json = Echem.exportJSON(target);
+    var snapshots = app.traces.map(function (t) {
+      return Object.assign({}, t, { points: Array.isArray(t.points) ? t.points.slice() : [] });
+    });
+    var csv = Echem.exportAllCSV(snapshots, buildSessionExportMeta());
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    triggerDownload(blob, makeFilename('all', 'csv'), 8000);
+    appendLog('[EXPORT] All CSV saved (' + snapshots.length + ' traces)');
+  }
+
+  function exportAllTracesJSON() {
+    var validTraces = app.traces.filter(function (t) { return t && t.points && t.points.length > 0; });
+    if (validTraces.length === 0) {
+      showAlert('EXPORT', '保存できる測定データがありません。');
+      return;
+    }
+    var snapshots = app.traces.map(function (t) {
+      return Object.assign({}, t, { points: Array.isArray(t.points) ? t.points.slice() : [] });
+    });
+    var json = Echem.exportAllJSON(snapshots, buildSessionExportMeta());
     var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    triggerDownload(blob, makeFilename(target.method, 'json'));
-    appendLog('[EXPORT] JSON saved (' + target.points.length + ' pts)');
+    triggerDownload(blob, makeFilename('all', 'json'), 8000);
+    appendLog('[EXPORT] All JSON saved (' + snapshots.length + ' traces)');
   }
 
   // ============================================================
@@ -7739,9 +8768,9 @@ select {
       schedulePlotRender();
     });
 
-    dom.btnExportPng.addEventListener('click', exportPlotPNG);
-    dom.btnExportCsv.addEventListener('click', function () { exportTraceCSV(null); });
-    dom.btnExportJson.addEventListener('click', exportTraceJSON);
+    if (dom.btnExportPng) dom.btnExportPng.addEventListener('click', exportPlotPNG);
+    if (dom.btnExportAllCsv) dom.btnExportAllCsv.addEventListener('click', exportAllTracesCSV);
+    if (dom.btnExportAllJson) dom.btnExportAllJson.addEventListener('click', exportAllTracesJSON);
 
     dom.btnClearTraces.addEventListener('click', function () {
       if (client.getStatus().running || app.batch.running) return;
@@ -7868,6 +8897,7 @@ select {
     OCV: [
       { prop: 'tDur', label: '計測時間', unit: 's', unitType: 's' },
       { prop: 'dtMs', label: 'サンプリング間隔', unit: 'ms', unitType: 'ms' },
+      { prop: 'saveAs', label: '代入変数名（任意）', unit: 'mV 安定平均', unitType: 'ident', full: true, placeholder: '例: e_ocv' },
       { prop: 'label', label: 'ラベル（任意）', unit: '', unitType: 'str', full: true }
     ],
     WAIT: [
@@ -7929,7 +8959,7 @@ select {
     }
     if (dom.batchScriptTextarea) dom.batchScriptTextarea.readOnly = !!locked;
     if (dom.batchStepEditor) {
-      var inputs = dom.batchStepEditor.querySelectorAll('input, select');
+      var inputs = dom.batchStepEditor.querySelectorAll('input, select, button');
       for (var k = 0; k < inputs.length; k++) {
         inputs[k].disabled = !!locked;
       }
@@ -7937,9 +8967,43 @@ select {
   }
 
   function formatBatchInputVal(val) {
-    if (Batch && Batch.isVarRef(val)) return '$' + val.var;
+    if (Batch && Batch.isVarRef(val)) return Batch.formatVarExpr(val, '', true);
     if (val === undefined || val === null) return '';
     return String(val);
+  }
+
+  function renderBatchRuntimeVars() {
+    if (!dom.batchProgressVars) return;
+    var snap = getCleanRuntimeVarsSnapshot();
+    var keys = Object.keys(snap);
+    if (keys.length === 0) {
+      dom.batchProgressVars.hidden = true;
+      dom.batchProgressVars.textContent = '';
+      dom.batchProgressVars.removeAttribute('title');
+      return;
+    }
+    var ocvNames = {};
+    var ocvMap = app.batch.ocvResolvedBySource || {};
+    Object.keys(ocvMap).forEach(function (k) {
+      if (ocvMap[k] && ocvMap[k].name) ocvNames[ocvMap[k].name] = true;
+    });
+    // Show OCV variables first
+    keys.sort(function (a, b) {
+      var ao = ocvNames[a] ? 0 : 1;
+      var bo = ocvNames[b] ? 0 : 1;
+      return ao - bo;
+    });
+    var parts = keys.map(function (k) {
+      var val = snap[k];
+      if (ocvNames[k]) {
+        return k + ' = ' + (val >= 0 ? '+' : '') + val.toFixed(1) + ' mV';
+      }
+      return k + ' = ' + val;
+    });
+    var text = parts.join(' | ');
+    dom.batchProgressVars.textContent = text;
+    dom.batchProgressVars.title = text;
+    dom.batchProgressVars.hidden = false;
   }
 
   function loadBatchScript(text, syncTextarea) {
@@ -7967,6 +9031,9 @@ select {
     app.batch.scriptHasParseError = false;
     app.batch.ast = parsed.ast;
     app.batch.stepStates = {};
+    app.batch.runtimeVars = {};
+    app.batch.ocvResolvedBySource = {};
+    renderBatchRuntimeVars();
     if (app.batch.selectedIndex >= app.batch.ast.items.length) {
       app.batch.selectedIndex = Math.max(0, app.batch.ast.items.length - 1);
     }
@@ -7987,6 +9054,7 @@ select {
       app.batch.ast = reparsed.ast;
       app.batch.scriptHasParseError = false;
     }
+    app.batch.ocvResolvedBySource = {};
     revalidateBatch();
     renderBatchStepList();
     if (rerenderEditor) {
@@ -8030,7 +9098,9 @@ select {
       return;
     }
 
-    var summaryText = '実行 ' + val.expandedSteps.length + ' ステップ（測定 ' + val.measureCount + ' 件） / 推定 ' + Batch.formatDuration(val.estimatedSec);
+    var estPrefix = val.estimatedSecDynamic ? '推定 約 ' : '推定 ';
+    var estSuffix = val.estimatedSecDynamic ? '（OCV 依存）' : '';
+    var summaryText = '実行 ' + val.expandedSteps.length + ' ステップ（測定 ' + val.measureCount + ' 件） / ' + estPrefix + Batch.formatDuration(val.estimatedSec) + estSuffix;
     if (val.warnings && val.warnings.length > 0) {
       dom.batchValidBadge.classList.add('is-warn');
       dom.batchValidBadge.textContent = '検証OK (注意)';
@@ -8108,11 +9178,17 @@ select {
       var tagCls = r.isMeasure ? 'batch-step-tag' : 'batch-step-tag batch-step-tag--ctrl';
       var tagTxt = r.isComment ? '#' : r.type;
 
+      var summaryTxt = r.summary;
+      var ocvResInfo = app.batch.ocvResolvedBySource && app.batch.ocvResolvedBySource[r.index];
+      if (r.type === 'OCV' && ocvResInfo && Number.isFinite(ocvResInfo.valueMv)) {
+        summaryTxt += ' (' + (ocvResInfo.valueMv >= 0 ? '+' : '') + ocvResInfo.valueMv.toFixed(1) + ' mV)';
+      }
+
       html += '<div class="' + cls + '" role="option" aria-selected="' + (r.index === app.batch.selectedIndex ? 'true' : 'false') + '" data-step-index="' + r.index + '">'
         + indentHtml
         + '<span class="batch-step-no">' + noStr + '</span>'
         + '<span class="' + tagCls + '">' + escapeHtml(tagTxt) + '</span>'
-        + '<span class="batch-step-summary">' + escapeHtml(r.summary) + '</span>'
+        + '<span class="batch-step-summary" title="' + escapeHtml(summaryTxt) + '">' + escapeHtml(summaryTxt) + '</span>'
         + '</div>';
     }
     dom.batchStepList.innerHTML = html;
@@ -8130,6 +9206,35 @@ select {
     var p = item.params || {};
 
     var html = '<div class="batch-editor-head"><span class="batch-editor-title">選択ステップ編集</span></div>';
+
+    // Progressive variable quick-insert strip for potential-bearing measurement steps
+    var isPotentialMethod = ['CV', 'LSV', 'CA', 'DPV', 'SWV'].indexOf(item.type) >= 0;
+    var definedVars = isPotentialMethod && typeof Batch.getDefinedVarsBefore === 'function'
+      ? Batch.getDefinedVarsBefore(app.batch.ast, idx)
+      : [];
+    var firstOcvVar = null;
+    for (var dv = 0; dv < definedVars.length; dv++) {
+      if (definedVars[dv].origin === 'OCV') {
+        firstOcvVar = definedVars[dv].name;
+        break;
+      }
+    }
+    if (definedVars.length > 0) {
+      html += '<div class="batch-var-strip" aria-label="参照可能な変数">';
+      html += '<span class="batch-var-label">変数挿入</span>';
+      for (var dvi = 0; dvi < definedVars.length; dvi++) {
+        var dvItem = definedVars[dvi];
+        var chipCls = dvItem.origin === 'OCV' ? 'batch-var-chip batch-var-chip--ocv' : 'batch-var-chip';
+        var chipTitle = dvItem.origin === 'OCV'
+          ? ('クリックで電位欄に $' + dvItem.name + ' を挿入（OCV 測定値）')
+          : ('クリックで電位欄に $' + dvItem.name + ' を挿入');
+        html += '<button type="button" class="' + chipCls + '" data-insert-var="' + escapeHtml(dvItem.name) + '" title="' + escapeHtml(chipTitle) + '">$' + escapeHtml(dvItem.name) + '</button>';
+      }
+      var hintVar = firstOcvVar || definedVars[0].name;
+      html += '<span class="batch-var-hint">例: $' + escapeHtml(hintVar) + '+300</span>';
+      html += '</div>';
+    }
+
     html += '<div class="param-grid">';
 
     // Step type selector
@@ -8219,25 +9324,72 @@ select {
         var fd = fields[fi];
         var fullCls = fd.full ? ' param-field--full' : '';
         var fid = 'batch-edit-' + fd.prop;
+        var valStr = formatBatchInputVal(p[fd.prop]);
+        var isPotentialField = isPotentialMethod && fd.unitType === 'mv'
+          && fd.prop !== 'ePulse' && fd.prop !== 'eAmp'
+          && !(item.type !== 'CA' && fd.prop === 'eStep');
+        var isVarStyled = Batch.isVarRef(p[fd.prop]) ? ' is-var-expr' : '';
+        var phText = fd.placeholder || (isPotentialField && firstOcvVar ? ('例: $' + firstOcvVar + ' / $' + firstOcvVar + '+300') : '');
+        var phAttr = phText ? (' placeholder="' + escapeHtml(phText) + '"') : '';
+        var potAttr = isPotentialField ? ' data-potential-field="1"' : '';
         html += '<div class="param-field' + fullCls + '">';
         html += '<label class="field-label" for="' + fid + '">';
         html += '<span>' + escapeHtml(fd.label) + '</span>';
         if (fd.unit) html += '<span class="field-unit">' + escapeHtml(fd.unit) + '</span>';
         html += '</label>';
-        html += '<input id="' + fid + '" class="ctrl-input" type="text" data-batch-prop="' + fd.prop + '" data-unit-type="' + fd.unitType + '" value="' + escapeHtml(formatBatchInputVal(p[fd.prop])) + '">';
+        html += '<input id="' + fid + '" class="ctrl-input' + isVarStyled + '" type="text" data-batch-prop="' + fd.prop + '" data-unit-type="' + fd.unitType + '"' + potAttr + phAttr + ' value="' + escapeHtml(valStr) + '">';
+        if (item.type === 'OCV' && fd.prop === 'saveAs') {
+          var hintMsg = p.saveAs
+            ? ('後続の電位欄で $' + p.saveAs + ' や $' + p.saveAs + '+300 のように参照できます。')
+            : '変数名を指定すると、取得した OCV (mV) を後続ステップで $変数名 として参照できます。';
+          html += '<p class="batch-field-hint" id="batch-ocv-saveas-hint">' + escapeHtml(hintMsg) + '</p>';
+        }
         html += '</div>';
       }
     }
 
     html += '</div>';
     dom.batchStepEditor.innerHTML = html;
+    app.batch.lastFocusedPotentialProp = null;
 
     var controls = dom.batchStepEditor.querySelectorAll('[data-batch-prop]');
     for (var ci = 0; ci < controls.length; ci++) {
       controls[ci].addEventListener('change', handleBatchEditorFieldChange);
       if (controls[ci].tagName === 'INPUT') {
         controls[ci].addEventListener('input', handleBatchEditorFieldChange);
+        if (controls[ci].getAttribute('data-potential-field') === '1') {
+          controls[ci].addEventListener('focus', function (ev) {
+            app.batch.lastFocusedPotentialProp = ev.target.getAttribute('data-batch-prop');
+          });
+        }
       }
+    }
+
+    var varChips = dom.batchStepEditor.querySelectorAll('[data-insert-var]');
+    for (var vci = 0; vci < varChips.length; vci++) {
+      varChips[vci].addEventListener('mousedown', function (ev) {
+        ev.preventDefault(); // Preserve active potential field focus
+      });
+      varChips[vci].addEventListener('click', function (ev) {
+        if (app.batch.running) return;
+        var vName = ev.currentTarget.getAttribute('data-insert-var');
+        if (!vName) return;
+        var targetInput = null;
+        if (app.batch.lastFocusedPotentialProp) {
+          targetInput = dom.batchStepEditor.querySelector('input[data-batch-prop="' + app.batch.lastFocusedPotentialProp + '"][data-potential-field="1"]');
+        }
+        if (!targetInput) {
+          targetInput = dom.batchStepEditor.querySelector('input[data-batch-prop="eStart"][data-potential-field="1"]')
+            || dom.batchStepEditor.querySelector('input[data-batch-prop="eStep"][data-potential-field="1"]')
+            || dom.batchStepEditor.querySelector('input[data-potential-field="1"]');
+        }
+        if (!targetInput) return;
+        var expr = '$' + vName;
+        targetInput.value = expr;
+        targetInput.focus();
+        try { targetInput.setSelectionRange(expr.length, expr.length); } catch (_) {}
+        targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+      });
     }
     syncBatchEditLock(app.batch.running);
   }
@@ -8285,9 +9437,40 @@ select {
       return;
     }
 
-    if (unitType === 'str' || unitType === 'ident') {
+    if (unitType === 'str') {
       item.params[prop] = raw;
       syncBatchFromAst(false);
+      return;
+    }
+
+    if (unitType === 'ident') {
+      var cleanId = String(raw || '').trim().replace(/^\$+/, '');
+      if (prop === 'saveAs') {
+        var hintEl = $('batch-ocv-saveas-hint');
+        if (!cleanId) {
+          e.target.classList.remove('is-invalid');
+          delete item.params.saveAs;
+          if (hintEl) hintEl.textContent = '変数名を指定すると、取得した OCV (mV) を後続ステップで $変数名 として参照できます。';
+          syncBatchFromAst(false);
+          return;
+        }
+        if (Batch.isIdent(cleanId)) {
+          e.target.classList.remove('is-invalid');
+          item.params.saveAs = cleanId;
+          if (hintEl) hintEl.textContent = '後続の電位欄で $' + cleanId + ' や $' + cleanId + '+300 のように参照できます。';
+          syncBatchFromAst(false);
+        } else {
+          e.target.classList.add('is-invalid');
+        }
+        return;
+      }
+      if (Batch.isIdent(cleanId)) {
+        e.target.classList.remove('is-invalid');
+        item.params[prop] = cleanId;
+        syncBatchFromAst(false);
+      } else {
+        e.target.classList.add('is-invalid');
+      }
       return;
     }
 
@@ -8303,14 +9486,16 @@ select {
       return;
     }
 
-    // Numeric or $var
+    // Numeric or $var / $var +/- offset
     var parsed = Batch.parseScalarOrVar(raw, unitType || 'num');
     if (parsed.ok) {
       e.target.classList.remove('is-invalid');
+      e.target.classList.toggle('is-var-expr', Batch.isVarRef(parsed.value));
       item.params[prop] = parsed.value;
       syncBatchFromAst(false);
     } else {
       e.target.classList.add('is-invalid');
+      e.target.classList.remove('is-var-expr');
     }
   }
 
@@ -8392,6 +9577,9 @@ select {
     app.batch.expandedSteps = val.expandedSteps.slice();
     app.batch.currentExecIdx = -1;
     app.batch.stepStates = {};
+    app.batch.runtimeVars = {};
+    app.batch.ocvResolvedBySource = {};
+    renderBatchRuntimeVars();
     app.batch.overlayEnabled = true;
     app.batch.batchCursorSec = 0;
     app.batch.lastTBatchSec = -Infinity;
@@ -8426,6 +9614,22 @@ select {
     renderBatchStepList();
     updateBatchProgressUI('STEP ' + stepNoStr + ' / ' + totalStr + ' (' + step.type + ')', step.loopInfo || '', pct, 'is-running');
 
+    // Runtime resolution & hardware safety guard BEFORE mutating traces or sending any command
+    var resolvedStep = Batch.resolveStepForExecution(step, app.batch.runtimeVars);
+    renderBatchRuntimeVars();
+    if (!resolvedStep.ok) {
+      client.sendCommand('RELAY:OFF').catch(function () {});
+      app.batch.stepStates[step.sourceIndex] = 'error';
+      renderBatchStepList();
+      appendLog('[BATCH][GUARD] STEP ' + stepNoStr + ' (' + step.type + '): ' + resolvedStep.error);
+      showAlert('安全ガード停止', 'STEP ' + stepNoStr + ' (' + step.type + '): ' + resolvedStep.error);
+      finishBatch('error');
+      return;
+    }
+    if (resolvedStep.resolvedNotes && resolvedStep.resolvedNotes.length > 0) {
+      appendLog('[BATCH] Resolved: ' + resolvedStep.resolvedNotes.join(', '));
+    }
+
     if (step.type === 'CLEAR_GRAPH') {
       app.traces = [];
       app.zoom = null;
@@ -8443,7 +9647,7 @@ select {
     }
 
     if (step.type === 'OVERLAY') {
-      app.batch.overlayEnabled = step.params.mode !== 'OFF';
+      app.batch.overlayEnabled = resolvedStep.params.mode !== 'OFF';
       app.batch.stepStates[step.sourceIndex] = 'done';
       renderBatchStepList();
       appendLog('[BATCH] OVERLAY ' + (app.batch.overlayEnabled ? 'ON' : 'OFF'));
@@ -8456,18 +9660,19 @@ select {
 
     if (step.type === 'WAIT') {
       var stNow = client.getStatus();
-      var durMs = step.params.duration * 1000;
+      var waitSec = resolvedStep.params.duration;
+      var durMs = waitSec * 1000;
       if (stNow.mode === 'emulator') {
         durMs = Math.max(100, Math.round(durMs / app.batch.emulatorSpeedFactor));
       }
       app.batch.waitStartEpochMs = Date.now();
       app.batch.waitActualMs = durMs;
       client.sendCommand('RELAY:OFF').catch(function () {});
-      appendLog('[BATCH] WAIT ' + step.params.duration + 's');
+      appendLog('[BATCH] WAIT ' + waitSec + 's');
       app.batch.waitTimerId = setTimeout(function () {
         app.batch.waitTimerId = null;
         if (!app.batch.running || app.batch.stopping) return;
-        app.batch.batchCursorSec += step.params.duration;
+        app.batch.batchCursorSec += waitSec;
         app.batch.stepStates[step.sourceIndex] = 'done';
         renderBatchStepList();
         runBatchStep(execIdx + 1);
@@ -8476,17 +9681,31 @@ select {
     }
 
     // Measurement step: CV / LSV / CA / DPV / SWV / OCV
+    var st = client.getStatus();
+    var m = step.type;
+    var p = Object.assign({}, resolvedStep.params);
+
+    var cmd;
+    try {
+      cmd = Echem.buildCommand(m, p);
+    } catch (err) {
+      client.sendCommand('RELAY:OFF').catch(function () {});
+      app.batch.stepStates[step.sourceIndex] = 'error';
+      renderBatchStepList();
+      showAlert('安全ガード停止', err && err.message ? err.message : String(err));
+      finishBatch('error');
+      return;
+    }
+
     if (!app.batch.overlayEnabled) {
       for (var ti = 0; ti < app.traces.length; ti++) {
         app.traces[ti].visible = false;
       }
     }
 
-    var st = client.getStatus();
-    var m = step.type;
-    var p = Object.assign({}, step.params);
-    var traceLabel = step.label
-      ? ('#' + app.nextTraceSeq + ' ' + step.label)
+    var stepLbl = resolvedStep.label || '';
+    var traceLabel = stepLbl
+      ? ('#' + app.nextTraceSeq + ' ' + stepLbl)
       : ('#' + app.nextTraceSeq + ' ' + m + (p.range ? ' (' + formatRangeLabel(p.range, true) + ')' : ''));
 
     // Axis adjustment
@@ -8538,17 +9757,6 @@ select {
     renderTraceList();
     schedulePlotRender();
 
-    var cmd;
-    try {
-      cmd = Echem.buildCommand(m, p);
-    } catch (err) {
-      app.batch.stepStates[step.sourceIndex] = 'error';
-      finalizeActiveTrace(false);
-      showAlert('コマンド生成エラー', err && err.message ? err.message : String(err));
-      finishBatch('error');
-      return;
-    }
-
     appendLog('TX ' + cmd);
     client.sendCommand(cmd).catch(function (err) {
       app.batch.stepStates[step.sourceIndex] = 'error';
@@ -8568,8 +9776,16 @@ select {
     ) + (isLast ? 0 : 0.3);
   }
 
-  function handleBatchMeasureEnd(finishedTrace) {
+  function handleBatchMeasureEnd(finishedTrace, endMethod) {
     if (!app.batch.running) return;
+    var idx = app.batch.currentExecIdx;
+    var step = app.batch.expandedSteps[idx];
+    // Guard against stale delayed END after skip timeout
+    if (endMethod && step && step.type !== endMethod && endMethod !== 'DUMMY') {
+      appendLog('[BATCH] Ignored stale END,' + endMethod + ' (current: ' + step.type + ')');
+      return;
+    }
+
     if (app.batch.abortTimeoutId) {
       clearTimeout(app.batch.abortTimeoutId);
       app.batch.abortTimeoutId = null;
@@ -8579,13 +9795,56 @@ select {
       return;
     }
 
-    var idx = app.batch.currentExecIdx;
     advanceBatchCursorAfterMeasure(finishedTrace, idx);
-    var step = app.batch.expandedSteps[idx];
-    if (step) {
-      app.batch.stepStates[step.sourceIndex] = app.batch.skipping ? 'skipped' : 'done';
-    }
+    var wasSkipped = !!app.batch.skipping;
     app.batch.skipping = false;
+
+    // Handle OCV save_as variable extraction or invalidation
+    if (step && step.type === 'OCV' && step.saveAs) {
+      if (wasSkipped) {
+        app.batch.runtimeVars[step.saveAs] = { invalid: true, reason: 'skipped' };
+        delete app.batch.ocvResolvedBySource[step.sourceIndex];
+        renderBatchRuntimeVars();
+        appendLog('[BATCH] OCV skipped -> $' + step.saveAs + ' invalidated');
+      } else {
+        var ocvRes = Echem.extractStableOcvMv(finishedTrace ? finishedTrace.points : []);
+        if (!ocvRes.ok) {
+          app.batch.runtimeVars[step.saveAs] = { invalid: true, reason: 'failed' };
+          delete app.batch.ocvResolvedBySource[step.sourceIndex];
+          app.batch.stepStates[step.sourceIndex] = 'error';
+          renderBatchRuntimeVars();
+          renderBatchStepList();
+          showAlert('OCV 取得エラー', ocvRes.error);
+          finishBatch('error');
+          return;
+        }
+        app.batch.runtimeVars[step.saveAs] = ocvRes.valueMv;
+        app.batch.ocvResolvedBySource[step.sourceIndex] = { name: step.saveAs, valueMv: ocvRes.valueMv };
+        if (finishedTrace) {
+          finishedTrace.ocvSavedVar = {
+            name: step.saveAs,
+            valueMv: ocvRes.valueMv,
+            stdMv: ocvRes.stdMv,
+            tailCount: ocvRes.tailCount
+          };
+          finishedTrace.analysis = Echem.analyzePeaks('OCV', finishedTrace.points);
+          renderTraceList();
+        }
+        renderBatchRuntimeVars();
+        appendLog(
+          '[BATCH] VAR ' + step.saveAs + ' = '
+          + (ocvRes.valueMv >= 0 ? '+' : '') + ocvRes.valueMv.toFixed(1)
+          + ' mV (tail ' + ocvRes.tailCount + ' pts, σ=' + ocvRes.stdMv.toFixed(2) + ' mV)'
+        );
+        if (ocvRes.warning) {
+          appendLog('[BATCH][WARN] ' + ocvRes.warning);
+        }
+      }
+    }
+
+    if (step) {
+      app.batch.stepStates[step.sourceIndex] = wasSkipped ? 'skipped' : 'done';
+    }
     renderBatchStepList();
 
     var st = client.getStatus();
@@ -8612,7 +9871,7 @@ select {
       var frac = app.batch.waitActualMs > 0
         ? Math.min(1, Math.max(0, (Date.now() - app.batch.waitStartEpochMs) / app.batch.waitActualMs))
         : 0;
-      app.batch.batchCursorSec += step.params.duration * frac;
+      app.batch.batchCursorSec += (step.params.duration || 0) * frac;
       app.batch.stepStates[step.sourceIndex] = 'skipped';
       renderBatchStepList();
       appendLog('[BATCH] WAIT skipped');
@@ -8632,6 +9891,11 @@ select {
         var abortedTrace = app.activeTrace;
         finalizeActiveTrace(false);
         advanceBatchCursorAfterMeasure(abortedTrace, idx);
+        if (step.type === 'OCV' && step.saveAs) {
+          app.batch.runtimeVars[step.saveAs] = { invalid: true, reason: 'skipped' };
+          delete app.batch.ocvResolvedBySource[step.sourceIndex];
+          renderBatchRuntimeVars();
+        }
         app.batch.stepStates[step.sourceIndex] = 'skipped';
         app.batch.skipping = false;
         renderBatchStepList();
