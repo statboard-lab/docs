@@ -2434,7 +2434,7 @@ select {
             </svg>
             <span>リセット</span>
           </button>
-          <div class="swv-mode-group" id="swv-mode-group" role="group" aria-label="SWV 表示切替">
+          <div class="swv-mode-group" id="swv-mode-group" role="group" aria-label="DPV / SWV 表示切替">
             <button type="button" class="swv-mode-btn is-active" data-swv-view="diff">ΔI</button>
             <button type="button" class="swv-mode-btn" data-swv-view="fwdrev">I_fwd / I_rev</button>
           </div>
@@ -2593,12 +2593,13 @@ select {
             <rect x="227" y="58" width="136" height="62" stroke="#FFFFFF" stroke-width="1.2" fill="#171A1D"/>
             <text x="237" y="77" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">MCP4725 (12-bit)</text>
             <text x="237" y="93" fill="#B8B8B8" font-family="JetBrains Mono, monospace" font-size="9.5">E = +/-2.50 V</text>
-            <text x="237" y="107" fill="#A8A8A8" font-family="JetBrains Mono, monospace" font-size="9">1.611 mV/LSB + LUT</text>
-            <rect x="227" y="146" width="136" height="74" stroke="#FFFFFF" stroke-width="1.2" fill="#171A1D"/>
-            <text x="235" y="165" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">ADS1115 (16-bit)</text>
-            <text x="235" y="181" fill="#B8B8B8" font-family="JetBrains Mono, monospace" font-size="8.8">AIN0: V_TIA</text>
-            <text x="235" y="195" fill="#B8B8B8" font-family="JetBrains Mono, monospace" font-size="8.8">AIN1: V_RE_DIV</text>
-            <text x="235" y="209" fill="#A8A8A8" font-family="JetBrains Mono, monospace" font-size="8.8">AIN3: V_CM (+1.65V)</text>
+            <text x="237" y="107" fill="#A8A8A8" font-family="JetBrains Mono, monospace" font-size="9">1.612 mV/LSB + LUT</text>
+            <rect x="227" y="140" width="136" height="96" stroke="#FFFFFF" stroke-width="1.2" fill="#171A1D"/>
+            <text x="235" y="159" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">ADS1115 (16-bit)</text>
+            <text x="235" y="176" fill="#B8B8B8" font-family="JetBrains Mono, monospace" font-size="8.8">AIN0: V_TIA</text>
+            <text x="235" y="191" fill="#B8B8B8" font-family="JetBrains Mono, monospace" font-size="8.8">AIN1: V_RE_DIV</text>
+            <text x="235" y="206" fill="#B8B8B8" font-family="JetBrains Mono, monospace" font-size="8.8">AIN2: V_DAC</text>
+            <text x="235" y="221" fill="#A8A8A8" font-family="JetBrains Mono, monospace" font-size="8.8">AIN3: V_CM (+1.65V)</text>
 
             <!-- Analog Front-End -->
             <rect x="399" y="18" width="235" height="234" stroke="rgba(255,255,255,0.3)" stroke-width="1" fill="#111315"/>
@@ -2718,7 +2719,7 @@ select {
     V_MIN_MV: -2500,
     V_MAX_MV: 2500,
     DAC_BITS: 12,
-    DAC_STEP_MV: 1.611,
+    DAC_STEP_MV: 1.6117,
     ADC_BITS: 16,
     ADC_MAX_SPS: 860,
     V_CM_V: 1.650,
@@ -2750,7 +2751,7 @@ select {
       shortLabel: '±10.0 mA',
       fullScaleUA: 10000,
       rFeedbackOhm: 100.0,
-      lsbNA: 312.5,
+      lsbNA: 625,
       accuracy: '±0.5%'
     }),
     R1: Object.freeze({
@@ -2759,7 +2760,7 @@ select {
       shortLabel: '±1.00 mA',
       fullScaleUA: 1000,
       rFeedbackOhm: 1000.0,
-      lsbNA: 31.25,
+      lsbNA: 62.5,
       accuracy: '±0.5%'
     }),
     R2: Object.freeze({
@@ -2768,7 +2769,7 @@ select {
       shortLabel: '±100 µA',
       fullScaleUA: 100,
       rFeedbackOhm: 10000.0,
-      lsbNA: 3.125,
+      lsbNA: 6.25,
       accuracy: '±0.5%'
     }),
     R3: Object.freeze({
@@ -2777,13 +2778,55 @@ select {
       shortLabel: '±10.0 µA',
       fullScaleUA: 10,
       rFeedbackOhm: 100000.0,
-      lsbNA: 0.3125,
+      lsbNA: 0.625,
       minEffectiveUA: 0.2,
       accuracy: '±1.0%'
     })
   });
 
   var RANGE_ORDER = Object.freeze(['R0', 'R1', 'R2', 'R3']);
+
+  // Single source of truth for method parameter limits (shared by echem.js, ui.js, batch.js & FW main.py)
+  var PARAM_LIMITS = Object.freeze({
+    CV: Object.freeze({
+      eStart: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      eV1: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      eV2: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      scanRate: Object.freeze({ min: 1, minExclusive: 0, max: SPEC.CV_MAX_RATE_FAST_MVS }),
+      tEq: Object.freeze({ min: 0, max: 60 }),
+      cycles: Object.freeze({ min: 1, max: 20 })
+    }),
+    LSV: Object.freeze({
+      eStart: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      eEnd: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      scanRate: Object.freeze({ min: 1, minExclusive: 0, max: SPEC.CV_MAX_RATE_FAST_MVS }),
+      tEq: Object.freeze({ min: 0, max: 60 })
+    }),
+    CA: Object.freeze({
+      eStep: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      tDur: Object.freeze({ min: 0.5, max: 3600 }),
+      dtMs: Object.freeze({ min: 20, max: 10000 })
+    }),
+    DPV: Object.freeze({
+      eStart: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      eEnd: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      eStep: Object.freeze({ min: 1, max: 100 }),
+      ePulse: Object.freeze({ min: 1, max: 250 }),
+      tPulse: Object.freeze({ min: 10, max: 500 }),
+      tPeriod: Object.freeze({ min: 40, max: 2000 })
+    }),
+    SWV: Object.freeze({
+      eStart: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      eEnd: Object.freeze({ min: SPEC.V_MIN_MV, max: SPEC.V_MAX_MV }),
+      eStep: Object.freeze({ min: 1, max: 100 }),
+      eAmp: Object.freeze({ min: 1, max: 250 }),
+      freqHz: Object.freeze({ min: 1, max: 50 })
+    }),
+    OCV: Object.freeze({
+      tDur: Object.freeze({ min: 1, max: 3600 }),
+      dtMs: Object.freeze({ min: 50, max: 10000 })
+    })
+  });
 
   var VIRTUAL_LOADS = Object.freeze({
     ferricyanide: Object.freeze({
@@ -3046,6 +3089,7 @@ select {
     }
 
     if (m === 'CV') {
+      var limCV = PARAM_LIMITS.CV;
       p.eStart = toNum(p.eStart, def.eStart);
       p.eV1 = toNum(p.eV1, def.eV1);
       p.eV2 = toNum(p.eV2, def.eV2);
@@ -3058,23 +3102,24 @@ select {
       checkPotential('折り返し電位 1 (E_v1)', p.eV1);
       checkPotential('折り返し電位 2 (E_v2)', p.eV2);
 
-      if (p.eV1 === p.eV2 && p.eStart === p.eV1) {
+      if (Math.abs(p.eV1 - p.eStart) < 1e-6 && Math.abs(p.eV2 - p.eStart) < 1e-6) {
         errors.push('CV の掃引電位幅が 0 mV です。異なる電位を設定してください。');
       }
-      if (p.scanRate <= 0) {
+      if (p.scanRate <= limCV.scanRate.minExclusive) {
         errors.push('掃引速度は 0 mV/s より大きい値を指定してください。');
-      } else if (p.scanRate > SPEC.CV_MAX_RATE_FAST_MVS) {
-        errors.push('最大掃引速度は ' + SPEC.CV_MAX_RATE_FAST_MVS + ' mV/s です。');
+      } else if (p.scanRate > limCV.scanRate.max) {
+        errors.push('最大掃引速度は ' + limCV.scanRate.max + ' mV/s です。');
       } else if (p.mode === 'PLC' && p.scanRate > SPEC.CV_MAX_RATE_PLC_MVS) {
         warnings.push('PLC 積分モードの推奨上限は ' + SPEC.CV_MAX_RATE_PLC_MVS + ' mV/s です（高速掃引は FAST モード推奨）。');
       }
-      if (p.tEq < 0 || p.tEq > 60) {
-        errors.push('平衡化時間 t_eq は 0 〜 60 s で指定してください。');
+      if (p.tEq < limCV.tEq.min || p.tEq > limCV.tEq.max) {
+        errors.push('平衡化時間 t_eq は ' + limCV.tEq.min + ' 〜 ' + limCV.tEq.max + ' s で指定してください。');
       }
-      if (p.cycles < 1 || p.cycles > 20) {
-        errors.push('サイクル数は 1 〜 20 の整数で指定してください。');
+      if (p.cycles < limCV.cycles.min || p.cycles > limCV.cycles.max) {
+        errors.push('サイクル数は ' + limCV.cycles.min + ' 〜 ' + limCV.cycles.max + ' の整数で指定してください。');
       }
     } else if (m === 'LSV') {
+      var limLSV = PARAM_LIMITS.LSV;
       p.eStart = toNum(p.eStart, def.eStart);
       p.eEnd = toNum(p.eEnd, def.eEnd);
       p.scanRate = toNum(p.scanRate, def.scanRate);
@@ -3084,32 +3129,36 @@ select {
       checkPotential('開始電位 E_start', p.eStart);
       checkPotential('終了電位 E_end', p.eEnd);
 
-      if (p.eStart === p.eEnd) {
+      if (Math.abs(p.eEnd - p.eStart) < 1e-6) {
         errors.push('開始電位と終了電位が同一です。');
       }
-      if (p.scanRate <= 0) {
+      if (p.scanRate <= limLSV.scanRate.minExclusive) {
         errors.push('掃引速度は 0 mV/s より大きい値を指定してください。');
-      } else if (p.scanRate > SPEC.CV_MAX_RATE_FAST_MVS) {
-        errors.push('最大掃引速度は ' + SPEC.CV_MAX_RATE_FAST_MVS + ' mV/s です。');
+      } else if (p.scanRate > limLSV.scanRate.max) {
+        errors.push('最大掃引速度は ' + limLSV.scanRate.max + ' mV/s です。');
       } else if (p.mode === 'PLC' && p.scanRate > SPEC.CV_MAX_RATE_PLC_MVS) {
         warnings.push('PLC 積分モードの推奨上限は ' + SPEC.CV_MAX_RATE_PLC_MVS + ' mV/s です。');
       }
-      if (p.tEq < 0 || p.tEq > 60) {
-        errors.push('平衡化時間 t_eq は 0 〜 60 s で指定してください。');
+      if (p.tEq < limLSV.tEq.min || p.tEq > limLSV.tEq.max) {
+        errors.push('平衡化時間 t_eq は ' + limLSV.tEq.min + ' 〜 ' + limLSV.tEq.max + ' s で指定してください。');
       }
     } else if (m === 'CA') {
+      var limCA = PARAM_LIMITS.CA;
       p.eStep = toNum(p.eStep, def.eStep);
       p.tDur = toNum(p.tDur, def.tDur);
       p.dtMs = toNum(p.dtMs, def.dtMs);
 
       checkPotential('ステップ電位 E_step', p.eStep);
-      if (p.tDur < 0.5 || p.tDur > 3600) {
-        errors.push('測定時間 t_dur は 0.5 〜 3600 s で指定してください。');
+      if (p.tDur < limCA.tDur.min || p.tDur > limCA.tDur.max) {
+        errors.push('測定時間 t_dur は ' + limCA.tDur.min + ' 〜 ' + limCA.tDur.max + ' s で指定してください。');
       }
-      if (p.dtMs < 20 || p.dtMs > 10000) {
-        errors.push('サンプリング間隔 dt は 20 〜 10000 ms で指定してください。');
+      if (p.dtMs < limCA.dtMs.min || p.dtMs > limCA.dtMs.max) {
+        errors.push('サンプリング間隔 dt は ' + limCA.dtMs.min + ' 〜 ' + limCA.dtMs.max + ' ms で指定してください。');
+      } else if (p.dtMs > p.tDur * 1000) {
+        errors.push('サンプリング間隔 dt は測定時間 t_dur (' + (p.tDur * 1000) + ' ms) 以下にしてください。');
       }
     } else if (m === 'DPV') {
+      var limDPV = PARAM_LIMITS.DPV;
       p.eStart = toNum(p.eStart, def.eStart);
       p.eEnd = toNum(p.eEnd, def.eEnd);
       p.eStep = toNum(p.eStep, def.eStep);
@@ -3119,36 +3168,39 @@ select {
 
       checkPotential('開始電位 E_start', p.eStart);
       checkPotential('終了電位 E_end', p.eEnd);
-      if (p.eStart === p.eEnd) {
+      if (Math.abs(p.eEnd - p.eStart) < 1e-6) {
         errors.push('開始電位と終了電位が同一です。');
       }
-      if (p.eStep < 1 || p.eStep > 100) {
-        errors.push('ステップ電位 E_step は 1 〜 100 mV で指定してください。');
+      if (p.eStep < limDPV.eStep.min || p.eStep > limDPV.eStep.max) {
+        errors.push('ステップ電位 E_step は ' + limDPV.eStep.min + ' 〜 ' + limDPV.eStep.max + ' mV で指定してください。');
       }
-      if (p.ePulse < 1 || p.ePulse > 250) {
-        errors.push('パルス振幅 E_pulse は 1 〜 250 mV で指定してください。');
+      if (p.ePulse < limDPV.ePulse.min || p.ePulse > limDPV.ePulse.max) {
+        errors.push('パルス振幅 E_pulse は ' + limDPV.ePulse.min + ' 〜 ' + limDPV.ePulse.max + ' mV で指定してください。');
       }
       if (Number.isFinite(p.eStart) && Number.isFinite(p.eEnd) && Number.isFinite(p.ePulse)) {
-        var dpvPeak1 = p.eStart + p.ePulse;
-        var dpvPeak2 = p.eEnd + p.ePulse;
+        var dpvDir = p.eEnd >= p.eStart ? 1 : -1;
+        var dpvSignedPulse = dpvDir * p.ePulse;
+        var dpvPeak1 = p.eStart + dpvSignedPulse;
+        var dpvPeak2 = p.eEnd + dpvSignedPulse;
         if (dpvPeak1 < SPEC.V_MIN_MV || dpvPeak1 > SPEC.V_MAX_MV || dpvPeak2 < SPEC.V_MIN_MV || dpvPeak2 > SPEC.V_MAX_MV) {
-          errors.push('DPV のパルス重畳電位（E + E_pulse）が安全範囲 ±2500 mV を超えています。');
+          errors.push('DPV のパルス重畳電位（E ± E_pulse）が安全範囲 ±2500 mV を超えています。');
         }
       }
-      if (p.tPulse < 10 || p.tPulse > 500) {
-        errors.push('パルス幅 t_pulse は 10 〜 500 ms で指定してください。');
+      if (p.tPulse < limDPV.tPulse.min || p.tPulse > limDPV.tPulse.max) {
+        errors.push('パルス幅 t_pulse は ' + limDPV.tPulse.min + ' 〜 ' + limDPV.tPulse.max + ' ms で指定してください。');
       }
-      if (p.tPeriod <= p.tPulse + 10) {
+      if (p.tPeriod < limDPV.tPeriod.min || p.tPeriod > limDPV.tPeriod.max) {
+        errors.push('パルス周期 t_period は ' + limDPV.tPeriod.min + ' 〜 ' + limDPV.tPeriod.max + ' ms で指定してください。');
+      } else if (p.tPeriod <= p.tPulse + 10) {
         errors.push('パルス周期 t_period は t_pulse + 10 ms より大きくしてください。');
       } else {
         var dpvFreq = 1000 / p.tPeriod;
-        if (dpvFreq > 25) {
-          errors.push('DPV 周期が短すぎます（最小 40 ms / 25 Hz 以下）。');
-        } else if (dpvFreq < SPEC.PULSE_FREQ_MIN_HZ || dpvFreq > SPEC.PULSE_FREQ_MAX_HZ) {
+        if (dpvFreq < SPEC.PULSE_FREQ_MIN_HZ || dpvFreq > SPEC.PULSE_FREQ_MAX_HZ) {
           warnings.push('DPV 推奨周波数は ' + SPEC.PULSE_FREQ_MIN_HZ + '〜' + SPEC.PULSE_FREQ_MAX_HZ + ' Hz（周期 50〜200 ms）です（現在 ' + dpvFreq.toFixed(1) + ' Hz）。');
         }
       }
     } else if (m === 'SWV') {
+      var limSWV = PARAM_LIMITS.SWV;
       p.eStart = toNum(p.eStart, def.eStart);
       p.eEnd = toNum(p.eEnd, def.eEnd);
       p.eStep = toNum(p.eStep, def.eStep);
@@ -3157,14 +3209,14 @@ select {
 
       checkPotential('開始電位 E_start', p.eStart);
       checkPotential('終了電位 E_end', p.eEnd);
-      if (p.eStart === p.eEnd) {
+      if (Math.abs(p.eEnd - p.eStart) < 1e-6) {
         errors.push('開始電位と終了電位が同一です。');
       }
-      if (p.eStep < 1 || p.eStep > 100) {
-        errors.push('ステップ電位 E_step は 1 〜 100 mV で指定してください。');
+      if (p.eStep < limSWV.eStep.min || p.eStep > limSWV.eStep.max) {
+        errors.push('ステップ電位 E_step は ' + limSWV.eStep.min + ' 〜 ' + limSWV.eStep.max + ' mV で指定してください。');
       }
-      if (p.eAmp < 1 || p.eAmp > 250) {
-        errors.push('矩形波振幅 E_amp は 1 〜 250 mV で指定してください。');
+      if (p.eAmp < limSWV.eAmp.min || p.eAmp > limSWV.eAmp.max) {
+        errors.push('矩形波振幅 E_amp は ' + limSWV.eAmp.min + ' 〜 ' + limSWV.eAmp.max + ' mV で指定してください。');
       }
       if (Number.isFinite(p.eStart) && Number.isFinite(p.eEnd) && Number.isFinite(p.eAmp)) {
         var swvPeaks = [p.eStart + p.eAmp, p.eStart - p.eAmp, p.eEnd + p.eAmp, p.eEnd - p.eAmp];
@@ -3175,19 +3227,22 @@ select {
           }
         }
       }
-      if (p.freqHz < 1 || p.freqHz > 50) {
-        errors.push('SWV 周波数は 1 〜 50 Hz の範囲で指定してください。');
+      if (p.freqHz < limSWV.freqHz.min || p.freqHz > limSWV.freqHz.max) {
+        errors.push('SWV 周波数は ' + limSWV.freqHz.min + ' 〜 ' + limSWV.freqHz.max + ' Hz の範囲で指定してください。');
       } else if (p.freqHz < SPEC.PULSE_FREQ_MIN_HZ || p.freqHz > SPEC.PULSE_FREQ_MAX_HZ) {
         warnings.push('SWV 保証周波数は ' + SPEC.PULSE_FREQ_MIN_HZ + '〜' + SPEC.PULSE_FREQ_MAX_HZ + ' Hz です（ADS1115 860 SPS 制約）。');
       }
     } else if (m === 'OCV') {
+      var limOCV = PARAM_LIMITS.OCV;
       p.tDur = toNum(p.tDur, def.tDur);
       p.dtMs = toNum(p.dtMs, def.dtMs);
-      if (p.tDur < 1 || p.tDur > 3600) {
-        errors.push('測定時間 t_dur は 1 〜 3600 s で指定してください。');
+      if (p.tDur < limOCV.tDur.min || p.tDur > limOCV.tDur.max) {
+        errors.push('測定時間 t_dur は ' + limOCV.tDur.min + ' 〜 ' + limOCV.tDur.max + ' s で指定してください。');
       }
-      if (p.dtMs < 50 || p.dtMs > 10000) {
-        errors.push('サンプリング間隔 dt は 50 〜 10000 ms で指定してください。');
+      if (p.dtMs < limOCV.dtMs.min || p.dtMs > limOCV.dtMs.max) {
+        errors.push('サンプリング間隔 dt は ' + limOCV.dtMs.min + ' 〜 ' + limOCV.dtMs.max + ' ms で指定してください。');
+      } else if (p.dtMs > p.tDur * 1000) {
+        errors.push('サンプリング間隔 dt は測定時間 t_dur (' + (p.tDur * 1000) + ' ms) 以下にしてください。');
       }
     } else {
       errors.push('未対応の測定手法です: ' + m);
@@ -3646,15 +3701,24 @@ select {
     var m = meta || {};
     var points = Array.isArray(t.points) ? t.points : (Array.isArray(trace) ? trace : []);
     var nowIso = m.timestamp || t.timestamp || new Date().toISOString();
-    var rangeInfo = getRangeInfo(m.range || t.range || 'R2');
+    var methodStr = String(m.method || t.method || 'CV').toUpperCase();
+    var rawRange = m.range || t.range || (methodStr === 'OCV' ? 'OCV' : 'R2');
+    var isOcvRange = methodStr === 'OCV' || String(rawRange).toUpperCase() === 'OCV';
+    var rangeHeaderVal;
+    if (isOcvRange) {
+      rangeHeaderVal = 'OCV (Open Circuit)';
+    } else {
+      var rangeInfo = getRangeInfo(rawRange);
+      rangeHeaderVal = rangeInfo.id + ' (' + rangeInfo.shortLabel + ')';
+    }
 
     var lines = [
       '# StatBoard Edu (' + SPEC.MODEL + ') Electrochemical Data',
       '# Timestamp: ' + nowIso,
       '# Unit_UID: ' + (m.uid || t.uid || 'UNKNOWN'),
       '# Connection: ' + (m.connectionMode || t.connectionMode || 'UNKNOWN'),
-      '# Method: ' + (m.method || t.method || 'CV'),
-      '# Range: ' + rangeInfo.id + ' (' + rangeInfo.shortLabel + ')',
+      '# Method: ' + methodStr,
+      '# Range: ' + rangeHeaderVal,
       '# Mains_PLC: ' + (m.freqHz || t.freqHz || 50) + ' Hz (' + (m.plcUs || t.plcUs || 20000) + ' us)',
       '# Parameters: ' + JSON.stringify(m.params || t.params || {})
     ];
@@ -3959,6 +4023,7 @@ select {
     SPEC: SPEC,
     RANGES: RANGES,
     RANGE_ORDER: RANGE_ORDER,
+    PARAM_LIMITS: PARAM_LIMITS,
     VIRTUAL_LOADS: VIRTUAL_LOADS,
     METHODS: METHODS,
     PRESETS: PRESETS,
@@ -3996,13 +4061,17 @@ select {
   'use strict';
 
   var RANGE_SPEC = {
-    R0: { fullScaleUA: 10000, lsbUA: 0.3125, noiseUA: 0.45 },
-    R1: { fullScaleUA: 1000, lsbUA: 0.03125, noiseUA: 0.08 },
-    R2: { fullScaleUA: 100, lsbUA: 0.003125, noiseUA: 0.025 },
-    R3: { fullScaleUA: 10, lsbUA: 0.0003125, noiseUA: 0.012 }
+    R0: { fullScaleUA: 10000, lsbUA: 0.625, noiseUA: 0.45 },
+    R1: { fullScaleUA: 1000, lsbUA: 0.0625, noiseUA: 0.08 },
+    R2: { fullScaleUA: 100, lsbUA: 0.00625, noiseUA: 0.025 },
+    R3: { fullScaleUA: 10, lsbUA: 0.000625, noiseUA: 0.012 }
   };
 
-  var DAC_STEP_MV = 1.611;
+  var V_ANA_NOMINAL = 3.300;
+  var V_CM_NOMINAL = 1.650;
+  var DAC_STEP_MV = 1.6117;
+  var OVERLOAD_FS_RATIO = 0.995;
+  var SATURATION_FS_RATIO = 1.48;
   var DEFAULT_UID = 'SB20-E4F1-90A2-3C7B';
 
   function gaussianNoise() {
@@ -4013,17 +4082,29 @@ select {
     return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
   }
 
+  function mvToDacCode(mv) {
+    var c = Math.max(-2500, Math.min(2500, Number(mv) || 0));
+    var vTarget = V_CM_NOMINAL - (c / 2000.0);
+    var raw = Math.round((vTarget / V_ANA_NOMINAL) * 4095.0);
+    return Math.max(0, Math.min(4095, raw));
+  }
+
+  function dacCodeToMv(code) {
+    var vDac = (Number(code) / 4095.0) * V_ANA_NOMINAL;
+    return Math.round(((V_CM_NOMINAL - vDac) * 2000.0) * 100) / 100;
+  }
+
   function snapDacMv(mv) {
-    var c = Math.max(-2500, Math.min(2500, mv));
-    return Math.round(Math.round(c / DAC_STEP_MV) * DAC_STEP_MV * 100) / 100;
+    return dacCodeToMv(mvToDacCode(mv));
   }
 
   function quantizeCurrent(iUA, rangeId, plcEnabled) {
     var spec = RANGE_SPEC[rangeId] || RANGE_SPEC.R2;
     var noiseScale = plcEnabled ? 1.0 : 2.1;
     var noisy = iUA + gaussianNoise() * spec.noiseUA * noiseScale;
-    var overloaded = Math.abs(noisy) >= spec.fullScaleUA * 0.995;
-    var clamped = Math.max(-spec.fullScaleUA, Math.min(spec.fullScaleUA, noisy));
+    var overloaded = Math.abs(noisy) >= spec.fullScaleUA * OVERLOAD_FS_RATIO;
+    var satLimit = spec.fullScaleUA * SATURATION_FS_RATIO;
+    var clamped = Math.max(-satLimit, Math.min(satLimit, noisy));
     var quantized = Math.round(clamped / spec.lsbUA) * spec.lsbUA;
     return { value: quantized, overloaded: overloaded };
   }
@@ -4047,9 +4128,16 @@ select {
       };
     }
 
-    if (head === 'STATE' && parts.length >= 3) {
+    if (head === 'STATE' && parts.length >= 2) {
       var key = parts[1];
-      if (key === 'FREQ') {
+      if (key === 'FREQ_DETECT') {
+        return {
+          type: 'STATE',
+          key: 'FREQ_DETECT',
+          raw: line
+        };
+      }
+      if (key === 'FREQ' && parts.length >= 3) {
         var hz = Number(parts[2]);
         var plcUs = Number(parts[3]);
         return {
@@ -4062,7 +4150,7 @@ select {
           raw: line
         };
       }
-      if (key === 'RELAY') {
+      if (key === 'RELAY' && parts.length >= 3) {
         return {
           type: 'STATE',
           key: 'RELAY',
@@ -4070,7 +4158,7 @@ select {
           raw: line
         };
       }
-      if (key === 'RANGE') {
+      if (key === 'RANGE' && parts.length >= 3) {
         return {
           type: 'STATE',
           key: 'RANGE',
@@ -4078,7 +4166,7 @@ select {
           raw: line
         };
       }
-      if (key === 'PHASE') {
+      if (key === 'PHASE' && parts.length >= 3) {
         return {
           type: 'STATE',
           key: 'PHASE',
@@ -4086,10 +4174,74 @@ select {
           raw: line
         };
       }
+      if (key === 'DAC_CAL' && parts.length >= 3) {
+        var calRest = parts.slice(2).join(',');
+        var calStatus = parts[2];
+        var maxErrMv = null;
+        var base = null;
+        var step = null;
+        var offsets = null;
+        if (calStatus === 'OK' && parts.length >= 4 && parts[3] !== '') {
+          var parsedErr = Number(parts[3]);
+          if (Number.isFinite(parsedErr)) maxErrMv = parsedErr;
+        } else if (calRest.indexOf('DATA:') === 0) {
+          calStatus = 'DATA';
+          var dParts = calRest.split(':');
+          if (dParts.length >= 4) {
+            base = Number(dParts[1]);
+            step = Number(dParts[2]);
+            offsets = dParts[3].split(',').map(Number).filter(Number.isFinite);
+          }
+        }
+        return {
+          type: 'STATE',
+          key: 'DAC_CAL',
+          status: calStatus,
+          maxErrMv: maxErrMv,
+          base: base,
+          step: step,
+          offsets: offsets,
+          value: calRest,
+          raw: line
+        };
+      }
       return {
         type: 'STATE',
         key: key,
         value: parts.slice(2).join(','),
+        raw: line
+      };
+    }
+
+    if (head === 'DIAG' && parts.length >= 2) {
+      var fields = {};
+      for (var di = 1; di < parts.length; di++) {
+        var seg = parts[di];
+        var eqPos = seg.indexOf('=');
+        if (eqPos <= 0) continue;
+        var dk = seg.slice(0, eqPos).trim();
+        var dvRaw = seg.slice(eqPos + 1).trim();
+        if (!dk) continue;
+        if (dk === 'RANGE' || dk === 'RELAY') {
+          fields[dk] = dvRaw;
+        } else {
+          var dvNum = Number(dvRaw);
+          fields[dk] = Number.isFinite(dvNum) ? dvNum : dvRaw;
+        }
+      }
+      return {
+        type: 'DIAG',
+        fields: fields,
+        dacOk: fields.DAC_OK !== undefined ? Boolean(fields.DAC_OK) : null,
+        adcOk: fields.ADC_OK !== undefined ? Boolean(fields.ADC_OK) : null,
+        vCm: Number.isFinite(fields.V_CM) ? fields.V_CM : null,
+        vAna: Number.isFinite(fields.V_ANA) ? fields.V_ANA : null,
+        vDac: Number.isFinite(fields.V_DAC) ? fields.V_DAC : null,
+        vTiaDiff: Number.isFinite(fields.V_TIA_DIFF) ? fields.V_TIA_DIFF : null,
+        eOcvMv: Number.isFinite(fields.E_OCV_MV) ? fields.E_OCV_MV : null,
+        range: typeof fields.RANGE === 'string' ? fields.RANGE : null,
+        relay: typeof fields.RELAY === 'string' ? fields.RELAY : null,
+        lut: fields.LUT !== undefined ? Boolean(fields.LUT) : null,
         raw: line
       };
     }
@@ -4117,9 +4269,14 @@ select {
     if (head === 'WARN' && parts.length >= 2) {
       var code = parts[1];
       var range = parts[2] || '';
-      var msg = code === 'OVERLOAD'
-        ? ('電流レンジ過負荷検出 (' + range + ')：上位レンジへ切り替えてください。')
-        : ('警告: ' + parts.slice(1).join(','));
+      var msg;
+      if (code === 'OVERLOAD') {
+        msg = range === 'R0'
+          ? '最大レンジ過負荷検出 (R0)：電位幅縮小・試料希釈等を検討してください。'
+          : ('電流レンジ過負荷検出 (' + range + ')：上位レンジへ切り替えてください。');
+      } else {
+        msg = '警告: ' + parts.slice(1).join(',');
+      }
       return {
         type: 'WARN',
         code: code,
@@ -4162,6 +4319,10 @@ select {
     var relay = 'OPEN';
     var range = 'R2';
     var phase = 'IDLE';
+    var dacCalEnabled = false;
+    var dacCalBase = 0;
+    var dacCalStep = 128;
+    var dacCalOffsets = [];
     var speedFactor = Number.isFinite(opts.speedFactor) && opts.speedFactor > 0 ? opts.speedFactor : 1.0;
 
     var timers = [];
@@ -4186,22 +4347,22 @@ select {
       return id;
     }
 
-    function setRelayState(next) {
-      if (relay !== next) {
+    function setRelayState(next, force) {
+      if (force || relay !== next) {
         relay = next;
         emitLine('STATE,RELAY,' + relay);
       }
     }
 
-    function setRangeState(next) {
-      if (range !== next) {
+    function setRangeState(next, force) {
+      if (force || range !== next) {
         range = next;
         emitLine('STATE,RANGE,' + range);
       }
     }
 
-    function setPhaseState(next) {
-      if (phase !== next) {
+    function setPhaseState(next, force) {
+      if (force || phase !== next) {
         phase = next;
         emitLine('STATE,PHASE,' + phase);
       }
@@ -4233,8 +4394,8 @@ select {
       clearTimers();
       running = false;
       activeMethod = null;
-      setRelayState('OPEN');
-      setPhaseState('IDLE');
+      setRelayState('OPEN', true);
+      setPhaseState('IDLE', true);
       if (wasRunning) {
         emitLine('END,' + m);
       }
@@ -4304,92 +4465,107 @@ select {
 
       var activeRange = RANGE_SPEC[requestedRange] ? requestedRange : 'R2';
       var overloadEmitted = false;
-      var equilDelay = Number.isFinite(equilMs) && equilMs >= 0 ? equilMs : (methodName === 'OCV' ? 80 : 180);
+      var hasEquil = methodName !== 'OCV' && methodName !== 'CA';
+      var equilDelay = hasEquil
+        ? (Number.isFinite(equilMs) && equilMs >= 0 ? equilMs : 180)
+        : 0;
 
-      setRangeState(activeRange);
-      setPhaseState('ZEROING');
+      if (methodName === 'OCV') {
+        setRelayState('OPEN', true);
+      } else {
+        setRangeState(activeRange, true);
+        setPhaseState('ZEROING', true);
+      }
 
-      schedule(function () {
+      function startEmission() {
         if (!running) return;
-        if (methodName !== 'OCV') {
-          setRelayState('CLOSED');
-        }
-        setPhaseState(methodName === 'OCV' ? 'OCV' : (methodName === 'DUMMY' ? 'DUMMY' : 'EQUIL'));
+        var idx = 0;
+        var t0 = steps.length > 0 && Number.isFinite(steps[0].t) ? steps[0].t : 0;
+        var streamStartMs = Date.now();
 
-        schedule(function () {
+        function emitNext() {
           if (!running) return;
-          var idx = 0;
-          var t0 = steps.length > 0 && Number.isFinite(steps[0].t) ? steps[0].t : 0;
-          var streamStartMs = Date.now();
+          if (idx >= steps.length) {
+            running = false;
+            activeMethod = null;
+            setRelayState('OPEN', true);
+            setPhaseState('IDLE', true);
+            emitLine('END,' + methodName);
+            return;
+          }
 
-          function emitNext() {
-            if (!running) return;
-            if (idx >= steps.length) {
-              running = false;
-              activeMethod = null;
-              setRelayState('OPEN');
-              setPhaseState('IDLE');
-              emitLine('END,' + methodName);
-              return;
+          var st = steps[idx];
+          if (st.phase && st.phase !== phase) {
+            setPhaseState(st.phase, true);
+          }
+
+          var eSnap = st.eExact ? st.e : snapDacMv(st.e);
+
+          if (methodName === 'OCV') {
+            var eNoise = st.e + gaussianNoise() * 0.18;
+            emitLine('DATA,' + st.t.toFixed(3) + ',' + eNoise.toFixed(2) + ',0.000');
+          } else if (st.iFwd !== undefined && st.iRev !== undefined) {
+            var qFwd = quantizeCurrent(st.iFwd, activeRange, plcEnabled);
+            var qRev = quantizeCurrent(st.iRev, activeRange, plcEnabled);
+            var qDiff = qFwd.value - qRev.value;
+            var anyOverloadPR = qFwd.overloaded || qRev.overloaded;
+            emitLine(
+              'DATA,' +
+              st.t.toFixed(3) + ',' +
+              eSnap.toFixed(2) + ',' +
+              qDiff.toFixed(3) + ',' +
+              qFwd.value.toFixed(3) + ',' +
+              qRev.value.toFixed(3)
+            );
+            if (anyOverloadPR && !overloadEmitted) {
+              overloadEmitted = true;
+              emitLine('WARN,OVERLOAD,' + activeRange);
             }
-
-            var st = steps[idx];
-            if (st.phase && st.phase !== phase) {
-              setPhaseState(st.phase);
-            }
-
-            var eSnap = snapDacMv(st.e);
-
-            if (methodName === 'OCV') {
-              var eNoise = eSnap + gaussianNoise() * 0.18;
-              emitLine('DATA,' + st.t.toFixed(3) + ',' + eNoise.toFixed(2) + ',0.000');
-            } else {
-              var qMain = quantizeCurrent(st.i, activeRange, plcEnabled);
-              var anyOverload = qMain.overloaded;
-
-              if (st.iFwd !== undefined && st.iRev !== undefined) {
-                var qFwd = quantizeCurrent(st.iFwd, activeRange, plcEnabled);
-                var qRev = quantizeCurrent(st.iRev, activeRange, plcEnabled);
-                var qDiff = qFwd.value - qRev.value;
-                anyOverload = anyOverload || qFwd.overloaded || qRev.overloaded;
-                emitLine(
-                  'DATA,' +
-                  st.t.toFixed(3) + ',' +
-                  eSnap.toFixed(2) + ',' +
-                  qDiff.toFixed(3) + ',' +
-                  qFwd.value.toFixed(3) + ',' +
-                  qRev.value.toFixed(3)
-                );
-              } else {
-                emitLine(
-                  'DATA,' +
-                  st.t.toFixed(3) + ',' +
-                  eSnap.toFixed(2) + ',' +
-                  qMain.value.toFixed(3)
-                );
-              }
-
-              if (anyOverload && !overloadEmitted) {
-                overloadEmitted = true;
-                emitLine('WARN,OVERLOAD,' + activeRange);
-              }
-            }
-
-            idx++;
-            if (idx >= steps.length) {
-              schedule(emitNext, 20);
-            } else {
-              var nextRelMs = Math.max(0, (steps[idx].t - t0) * 1000) / speedFactor;
-              var targetMs = streamStartMs + nextRelMs;
-              var waitMs = Math.max(0, Math.round(targetMs - Date.now()));
-              var id = setTimeout(emitNext, waitMs);
-              timers.push(id);
+          } else {
+            var qMain = quantizeCurrent(st.i, activeRange, plcEnabled);
+            emitLine(
+              'DATA,' +
+              st.t.toFixed(3) + ',' +
+              eSnap.toFixed(2) + ',' +
+              qMain.value.toFixed(3)
+            );
+            if (qMain.overloaded && !overloadEmitted) {
+              overloadEmitted = true;
+              emitLine('WARN,OVERLOAD,' + activeRange);
             }
           }
 
-          emitNext();
-        }, equilDelay);
-      }, 100);
+          idx++;
+          if (idx >= steps.length) {
+            schedule(emitNext, 20);
+          } else {
+            var nextRelMs = Math.max(0, (steps[idx].t - t0) * 1000) / speedFactor;
+            var targetMs = streamStartMs + nextRelMs;
+            var waitMs = Math.max(0, Math.round(targetMs - Date.now()));
+            var id = setTimeout(emitNext, waitMs);
+            timers.push(id);
+          }
+        }
+
+        emitNext();
+      }
+
+      schedule(function () {
+        if (!running) return;
+        if (methodName === 'OCV') {
+          setPhaseState('OCV', true);
+          startEmission();
+          return;
+        }
+        setRelayState('CLOSED', true);
+        if (methodName === 'CA') {
+          setPhaseState('FWD', true);
+          startEmission();
+          return;
+        }
+        setPhaseState(methodName === 'DUMMY' ? 'DUMMY' : 'EQUIL', true);
+        schedule(startEmission, equilDelay);
+      }, methodName === 'OCV' ? 20 : 100);
     }
 
     function executeCV(rangeArg, eStart, eV1, eV2, rate, mode, tEq, cycles, forcedLoad) {
@@ -4499,37 +4675,63 @@ select {
       runStream(methodLabel || 'LSV', rangeArg, mode !== 'FAST', steps, equilMs);
     }
 
+    function buildDacCodeSweep(eStart, eEnd, eStep) {
+      var startCode = mvToDacCode(eStart);
+      var endCode = mvToDacCode(eEnd);
+      var stepCodes = Math.max(1, Math.round(Math.abs(eStep) / DAC_STEP_MV));
+      var delta = endCode - startCode;
+      if (delta === 0) {
+        return [startCode];
+      }
+      var codeDir = delta > 0 ? 1 : -1;
+      var codes = [startCode];
+      var cur = startCode;
+      while (true) {
+        var next = cur + codeDir * stepCodes;
+        if ((codeDir > 0 && next >= endCode) || (codeDir < 0 && next <= endCode)) {
+          if (cur !== endCode) codes.push(endCode);
+          break;
+        }
+        codes.push(next);
+        cur = next;
+      }
+      return codes;
+    }
+
     function executeCA(rangeArg, eStep, tDur, dtMs) {
       var effLoad = loadId;
-      var dtSec = Math.max(0.02, dtMs / 1000.0);
-      var nPts = Math.min(240, Math.max(20, Math.round(tDur / dtSec)));
-      var actualDt = tDur / nPts;
+      var dtSec = dtMs / 1000.0;
+      var nPts = Math.max(1, Math.round((tDur * 1000.0) / dtMs));
+      var eAct = snapDacMv(eStep);
       var steps = [];
 
       var eHalf = 220.0;
       var rtOverF = 25.69;
-      var drive = Math.tanh((eStep - eHalf) / (2.0 * rtOverF));
+      var drive = Math.tanh((eAct - eHalf) / (2.0 * rtOverF));
+      var usePlc = (dtMs * 1000) >= plcUs;
 
       for (var k = 0; k <= nPts; k++) {
-        var t = k * actualDt;
+        var t = k * dtSec;
         var iVal;
         if (effLoad === 'ferricyanide') {
           // Cottrell decay: I(t) = K / sqrt(t + t0) + I_bg (~88 uA initial @ R2, no false overload)
           iVal = drive * (23.5 / Math.sqrt(t + 0.08) + 4.2);
         } else {
-          iVal = resistiveCurrentUA(eStep, effLoad);
+          iVal = resistiveCurrentUA(eAct, effLoad);
         }
-        steps.push({ t: t, e: eStep, i: iVal, phase: 'FWD' });
+        steps.push({ t: t, e: eAct, eExact: true, i: iVal, phase: 'FWD' });
       }
 
-      runStream('CA', rangeArg, true, steps, 180);
+      runStream('CA', rangeArg, usePlc, steps, 0);
     }
 
     function executeSWV(rangeArg, eStart, eEnd, eStep, eAmp, freqHzArg) {
       var effLoad = loadId;
       var dir = eEnd >= eStart ? 1 : -1;
-      var stepAbs = Math.max(1, Math.abs(eStep));
-      var nPts = Math.min(260, Math.max(10, Math.floor(Math.abs(eEnd - eStart) / stepAbs)));
+      var codeDir = dir > 0 ? -1 : 1;
+      var codes = buildDacCodeSweep(eStart, eEnd, eStep);
+      var ampCodes = Math.max(1, Math.round(Math.abs(eAmp) / DAC_STEP_MV));
+      var ampMvAct = ampCodes * DAC_STEP_MV;
       var periodSec = 1.0 / Math.max(1, freqHzArg);
       var eHalf = 220.0;
       var rtOverF = 25.69;
@@ -4537,11 +4739,15 @@ select {
 
       // Osteryoung reversible 1e- SWV response
       var freqScale = Math.sqrt(Math.max(1, freqHzArg) / 10.0);
-      var ampGain = Math.tanh(eAmp / (2.0 * rtOverF));
+      var ampGain = Math.tanh(ampMvAct / (2.0 * rtOverF));
 
-      for (var k = 0; k <= nPts; k++) {
-        var eVal = eStart + dir * k * stepAbs;
-        if ((dir > 0 && eVal > eEnd) || (dir < 0 && eVal < eEnd)) eVal = eEnd;
+      for (var k = 0; k < codes.length; k++) {
+        var stairCode = codes[k];
+        var eVal = dacCodeToMv(stairCode);
+        var fwdCode = Math.max(0, Math.min(4095, stairCode + codeDir * ampCodes));
+        var revCode = Math.max(0, Math.min(4095, stairCode - codeDir * ampCodes));
+        var eFwd = dacCodeToMv(fwdCode);
+        var eRev = dacCodeToMv(revCode);
         var t = k * periodSec;
         var iFwd, iRev;
 
@@ -4551,19 +4757,20 @@ select {
           var sech2 = sech * sech;
           var sig = 0.5 * (1.0 + Math.tanh(u));
           var peakHeight = 115.0 * ampGain * freqScale;
-          var iDelta = peakHeight * sech2;
-          // Forward (oxidative) + Reverse (reductive) components consistent with iDelta = iFwd - iRev
+          var iDelta = dir * peakHeight * sech2;
+          // Forward + Reverse components consistent with iDelta = iFwd - iRev (sign follows sweep direction)
           var baseWave = 14.0 * freqScale * (sig - 0.5);
           iFwd = baseWave + 0.58 * iDelta + 1.5;
           iRev = baseWave - 0.42 * iDelta + 1.5;
         } else {
-          iFwd = resistiveCurrentUA(eVal + eAmp, effLoad);
-          iRev = resistiveCurrentUA(eVal - eAmp, effLoad);
+          iFwd = resistiveCurrentUA(eFwd, effLoad);
+          iRev = resistiveCurrentUA(eRev, effLoad);
         }
 
         steps.push({
           t: t,
           e: eVal,
+          eExact: true,
           i: iFwd - iRev,
           iFwd: iFwd,
           iRev: iRev,
@@ -4577,36 +4784,41 @@ select {
     function executeDPV(rangeArg, eStart, eEnd, eStep, ePulse, tPulse, tPeriod) {
       var effLoad = loadId;
       var dir = eEnd >= eStart ? 1 : -1;
-      var stepAbs = Math.max(1, Math.abs(eStep));
-      var nPts = Math.min(240, Math.max(10, Math.floor(Math.abs(eEnd - eStart) / stepAbs)));
+      var codeDir = dir > 0 ? -1 : 1;
+      var codes = buildDacCodeSweep(eStart, eEnd, eStep);
+      var pulseCodes = Math.max(1, Math.round(Math.abs(ePulse) / DAC_STEP_MV));
+      var pulseMvAct = pulseCodes * DAC_STEP_MV;
       var periodSec = Math.max(0.04, tPeriod / 1000.0);
       var eHalf = 220.0;
       var rtOverF = 25.69;
-      var ePeakShift = eHalf - 0.5 * ePulse;
-      var pulseScale = Math.tanh(ePulse / (4.0 * rtOverF)) * Math.sqrt(40.0 / Math.max(10, tPulse));
+      var ePeakShift = eHalf - 0.5 * dir * pulseMvAct;
+      var pulseScale = Math.tanh(pulseMvAct / (4.0 * rtOverF)) * Math.sqrt(40.0 / Math.max(10, tPulse));
       var steps = [];
 
-      for (var k = 0; k <= nPts; k++) {
-        var eVal = eStart + dir * k * stepAbs;
-        if ((dir > 0 && eVal > eEnd) || (dir < 0 && eVal < eEnd)) eVal = eEnd;
+      for (var k = 0; k < codes.length; k++) {
+        var baseCode = codes[k];
+        var pulseCode = Math.max(0, Math.min(4095, baseCode + codeDir * pulseCodes));
+        var eVal = dacCodeToMv(baseCode);
+        var ePulseVal = dacCodeToMv(pulseCode);
         var t = k * periodSec;
         var iFwd, iRev;
 
         if (effLoad === 'ferricyanide') {
           var u = (eVal - ePeakShift) / (2.0 * rtOverF);
           var sech = 1.0 / Math.cosh(Math.max(-20, Math.min(20, u)));
-          var iDelta = 82.0 * pulseScale * sech * sech;
+          var iDelta = dir * 82.0 * pulseScale * sech * sech;
           var baseWave = 10.0 * (0.5 * (1.0 + Math.tanh((eVal - eHalf) / (2.0 * rtOverF))));
           iRev = baseWave;
           iFwd = baseWave + iDelta;
         } else {
           iRev = resistiveCurrentUA(eVal, effLoad);
-          iFwd = resistiveCurrentUA(eVal + ePulse, effLoad);
+          iFwd = resistiveCurrentUA(ePulseVal, effLoad);
         }
 
         steps.push({
           t: t,
           e: eVal,
+          eExact: true,
           i: iFwd - iRev,
           iFwd: iFwd,
           iRev: iRev,
@@ -4619,21 +4831,37 @@ select {
 
     function executeOCV(tDur, dtMs) {
       var effLoad = loadId;
-      var dtSec = Math.max(0.05, dtMs / 1000.0);
-      var nPts = Math.min(180, Math.max(15, Math.round(tDur / dtSec)));
-      var actualDt = tDur / nPts;
+      var dtSec = dtMs / 1000.0;
+      var nPts = Math.max(1, Math.round((tDur * 1000.0) / dtMs));
       var steps = [];
 
       var targetE = effLoad === 'ferricyanide' ? 220.4 : 0.15;
       var initDelta = effLoad === 'ferricyanide' ? -4.2 : 0.3;
 
       for (var k = 0; k <= nPts; k++) {
-        var t = k * actualDt;
+        var t = k * dtSec;
         var eVal = targetE + initDelta * Math.exp(-t / Math.max(1.5, tDur * 0.25));
         steps.push({ t: t, e: eVal, i: 0, phase: 'OCV' });
       }
 
-      runStream('OCV', range, true, steps, 80);
+      runStream('OCV', range, true, steps, 0);
+    }
+
+    function checkRangeArg(rRaw) {
+      var rid = String(rRaw || '').toUpperCase();
+      if (!RANGE_SPEC[rid]) {
+        emitLine('ERR,INVALID_RANGE:' + rid);
+        return null;
+      }
+      return rid;
+    }
+
+    function checkPotentialArg(eMv, name) {
+      if (!Number.isFinite(eMv) || eMv < -2500 || eMv > 2500) {
+        emitLine('ERR,POTENTIAL_OUT_OF_RANGE:' + name + '=' + (Number.isFinite(eMv) ? eMv.toFixed(2) : String(eMv)));
+        return false;
+      }
+      return true;
     }
 
     function sendCommand(rawCmd) {
@@ -4644,7 +4872,7 @@ select {
         emitLine('INFO,SB-EDU-20,1.0,' + uid);
         return;
       }
-      if (cmd === 'ABORT') {
+      if (cmd === 'ABORT' || cmd === 'STOP') {
         abort();
         return;
       }
@@ -4652,93 +4880,238 @@ select {
       var parts = cmd.split(':');
       var head = parts[0].toUpperCase();
 
-      if (head === 'CONF' && parts[1] === 'FREQ') {
-        var arg = (parts[2] || '?').toUpperCase();
+      if (head === 'CONF' && parts.length >= 3 && parts[1].toUpperCase() === 'FREQ') {
+        var arg = parts[2].toUpperCase();
         if (arg === '50') {
           freqHz = 50;
           freqSrc = 'MANUAL';
+          emitFreqState();
         } else if (arg === '60') {
           freqHz = 60;
           freqSrc = 'MANUAL';
+          emitFreqState();
         } else if (arg === 'AUTO') {
+          emitLine('STATE,FREQ_DETECT');
           freqHz = 50;
           freqSrc = 'AUTO';
+          emitFreqState();
+        } else if (arg === '?') {
+          emitFreqState();
+        } else {
+          emitLine('ERR,INVALID_FREQ_ARG');
         }
-        emitFreqState();
         return;
       }
 
-      if (head === 'RELAY') {
-        var on = (parts[1] || '').toUpperCase() === 'ON';
-        setRelayState(on ? 'CLOSED' : 'OPEN');
+      if (head === 'RELAY' && parts.length >= 2) {
+        var rArg = parts[1].toUpperCase();
+        if (rArg === 'ON') {
+          setRelayState('CLOSED', true);
+        } else if (rArg === 'OFF') {
+          setRelayState('OPEN', true);
+        } else {
+          emitLine('ERR,INVALID_RELAY_ARG');
+        }
         return;
       }
 
-      if (head === 'DUMMY' && (parts[1] || '').toUpperCase() === 'TEST') {
+      if (head === 'CAL' && parts.length >= 3 && parts[1].toUpperCase() === 'DAC' && parts[2].toUpperCase() === 'AUTO') {
+        dacCalEnabled = true;
+        dacCalBase = 0;
+        dacCalStep = 128;
+        dacCalOffsets = [0.0, 0.0];
+        emitLine('STATE,DAC_CAL,OK,0.35');
+        return;
+      }
+
+      if (head === 'CONF' && parts.length >= 3 && parts[1].toUpperCase() === 'DAC') {
+        var sub = parts[2].toUpperCase();
+        if (sub === 'GET') {
+          if (dacCalEnabled && dacCalOffsets.length >= 2) {
+            emitLine('STATE,DAC_CAL,DATA:' + dacCalBase + ':' + dacCalStep + ':' + dacCalOffsets.map(function (v) { return v.toFixed(3); }).join(','));
+          } else {
+            emitLine('STATE,DAC_CAL,NONE');
+          }
+        } else if (sub === 'CLEAR') {
+          dacCalEnabled = false;
+          dacCalOffsets = [];
+          emitLine('STATE,DAC_CAL,CLEARED');
+        } else if (sub === 'SET' && parts.length >= 6) {
+          var base = parseInt(parts[3], 10);
+          var step = parseInt(parts[4], 10);
+          var offs = parts[5].split(',').filter(function (s) { return s.length > 0; }).map(Number);
+          var allFin = offs.length >= 2 && offs.every(Number.isFinite);
+          if (!Number.isFinite(base) || !Number.isFinite(step) || step <= 0 || !allFin) {
+            emitLine('ERR,INVALID_DAC_CAL_CMD');
+          } else {
+            dacCalBase = base;
+            dacCalStep = step;
+            dacCalOffsets = offs;
+            dacCalEnabled = true;
+            emitLine('STATE,DAC_CAL,OK');
+          }
+        } else {
+          emitLine('ERR,INVALID_DAC_CAL_CMD');
+        }
+        return;
+      }
+
+      if (head === 'DIAG' && parts.length >= 2 && parts[1].toUpperCase() === 'STATUS?') {
+        var ocvMv = loadId === 'ferricyanide' ? 220.40 : 0.15;
+        emitLine(
+          'DIAG,DAC_OK=1,ADC_OK=1,V_CM=1.6500,V_ANA=3.3000,V_DAC=1.6500,V_TIA_DIFF=0.00000,E_OCV_MV='
+          + ocvMv.toFixed(2) + ',RANGE=' + range + ',RELAY=' + relay + ',LUT=' + (dacCalEnabled ? 1 : 0)
+        );
+        return;
+      }
+
+      if (head === 'DUMMY' && parts.length >= 2 && parts[1].toUpperCase() === 'TEST') {
         // Built-in J3 3-electrode direct self-diagnostic: RE-WE 1.00 kOhm @ R1 (+/-500 mV -> +/-500 uA, CE +/-5.5 V compliance via 10.0 kOhm)
         executeLSV('R1', -500, 500, 100, 'PLC', 1, 'DUMMY', 'dummy_1k');
         return;
       }
 
       if (head === 'SCAN' && parts.length >= 9) {
-        executeCV(
-          parts[1],
-          Number(parts[2]),
-          Number(parts[3]),
-          Number(parts[4]),
-          Number(parts[5]),
-          parts[6],
-          Number(parts[7]),
-          Number(parts[8])
-        );
+        var cvRange = checkRangeArg(parts[1]);
+        if (!cvRange) return;
+        var cvStart = Number(parts[2]);
+        var cvV1 = Number(parts[3]);
+        var cvV2 = Number(parts[4]);
+        var cvRate = Number(parts[5]);
+        var cvMode = parts[6];
+        var cvTeq = Number(parts[7]);
+        var cvCyc = Number(parts[8]);
+        if (!checkPotentialArg(cvStart, 'E_START') || !checkPotentialArg(cvV1, 'E_V1') || !checkPotentialArg(cvV2, 'E_V2')) return;
+        if (Math.abs(cvV1 - cvStart) < 1e-6 && Math.abs(cvV2 - cvStart) < 1e-6) {
+          emitLine('ERR,ZERO_SPAN');
+          return;
+        }
+        if (!Number.isFinite(cvRate) || cvRate <= 0 || cvRate > 500) {
+          emitLine('ERR,INVALID_SCAN_RATE');
+          return;
+        }
+        if (!Number.isFinite(cvTeq) || cvTeq < 0 || cvTeq > 60) {
+          emitLine('ERR,INVALID_TEQ');
+          return;
+        }
+        var nCyc = Math.round(cvCyc);
+        if (!Number.isFinite(cvCyc) || nCyc < 1 || nCyc > 20) {
+          emitLine('ERR,INVALID_CYCLES');
+          return;
+        }
+        executeCV(cvRange, cvStart, cvV1, cvV2, cvRate, cvMode, cvTeq, nCyc);
         return;
       }
 
       if (head === 'LSV' && parts.length >= 7) {
-        executeLSV(
-          parts[1],
-          Number(parts[2]),
-          Number(parts[3]),
-          Number(parts[4]),
-          parts[5],
-          Number(parts[6]),
-          'LSV'
-        );
+        var lsvRange = checkRangeArg(parts[1]);
+        if (!lsvRange) return;
+        var lsvStart = Number(parts[2]);
+        var lsvEnd = Number(parts[3]);
+        var lsvRate = Number(parts[4]);
+        var lsvMode = parts[5];
+        var lsvTeq = Number(parts[6]);
+        if (!checkPotentialArg(lsvStart, 'E_START') || !checkPotentialArg(lsvEnd, 'E_END')) return;
+        if (Math.abs(lsvEnd - lsvStart) < 1e-6) {
+          emitLine('ERR,ZERO_SPAN');
+          return;
+        }
+        if (!Number.isFinite(lsvRate) || lsvRate <= 0 || lsvRate > 500) {
+          emitLine('ERR,INVALID_SCAN_RATE');
+          return;
+        }
+        if (!Number.isFinite(lsvTeq) || lsvTeq < 0 || lsvTeq > 60) {
+          emitLine('ERR,INVALID_TEQ');
+          return;
+        }
+        executeLSV(lsvRange, lsvStart, lsvEnd, lsvRate, lsvMode, lsvTeq, 'LSV');
         return;
       }
 
       if (head === 'CA' && parts.length >= 5) {
-        executeCA(parts[1], Number(parts[2]), Number(parts[3]), Number(parts[4]));
+        var caRange = checkRangeArg(parts[1]);
+        if (!caRange) return;
+        var caE = Number(parts[2]);
+        var caDur = Number(parts[3]);
+        var caDt = Number(parts[4]);
+        if (!checkPotentialArg(caE, 'E_STEP')) return;
+        if (!Number.isFinite(caDur) || !Number.isFinite(caDt) || caDur < 0.5 || caDur > 3600 || caDt < 20 || caDt > 10000 || caDt > caDur * 1000) {
+          emitLine('ERR,INVALID_CA_TIMING');
+          return;
+        }
+        executeCA(caRange, caE, caDur, caDt);
         return;
       }
 
       if (head === 'DPV' && parts.length >= 8) {
-        executeDPV(
-          parts[1],
-          Number(parts[2]),
-          Number(parts[3]),
-          Number(parts[4]),
-          Number(parts[5]),
-          Number(parts[6]),
-          Number(parts[7])
-        );
+        var dpvRange = checkRangeArg(parts[1]);
+        if (!dpvRange) return;
+        var dpvStart = Number(parts[2]);
+        var dpvEnd = Number(parts[3]);
+        var dpvStep = Number(parts[4]);
+        var dpvPulse = Number(parts[5]);
+        var dpvTPulse = Number(parts[6]);
+        var dpvTPeriod = Number(parts[7]);
+        var dpvDir = dpvEnd >= dpvStart ? 1 : -1;
+        var dpvSignedPulse = dpvDir * dpvPulse;
+        if (
+          !checkPotentialArg(dpvStart, 'E_START')
+          || !checkPotentialArg(dpvEnd, 'E_END')
+          || !checkPotentialArg(dpvStart + dpvSignedPulse, 'E_START+PULSE')
+          || !checkPotentialArg(dpvEnd + dpvSignedPulse, 'E_END+PULSE')
+        ) return;
+        if (Math.abs(dpvEnd - dpvStart) < 1e-6 || !Number.isFinite(dpvStep) || dpvStep < 1 || dpvStep > 100) {
+          emitLine('ERR,INVALID_DPV_STEP');
+          return;
+        }
+        if (!Number.isFinite(dpvPulse) || dpvPulse < 1 || dpvPulse > 250 || !Number.isFinite(dpvTPulse) || dpvTPulse < 10 || dpvTPulse > 500) {
+          emitLine('ERR,INVALID_DPV_PULSE');
+          return;
+        }
+        if (!Number.isFinite(dpvTPeriod) || dpvTPeriod < 40 || dpvTPeriod > 2000 || dpvTPeriod <= dpvTPulse + 10) {
+          emitLine('ERR,INVALID_DPV_PERIOD');
+          return;
+        }
+        executeDPV(dpvRange, dpvStart, dpvEnd, dpvStep, dpvPulse, dpvTPulse, dpvTPeriod);
         return;
       }
 
       if (head === 'SWV' && parts.length >= 7) {
-        executeSWV(
-          parts[1],
-          Number(parts[2]),
-          Number(parts[3]),
-          Number(parts[4]),
-          Number(parts[5]),
-          Number(parts[6])
-        );
+        var swvRange = checkRangeArg(parts[1]);
+        if (!swvRange) return;
+        var swvStart = Number(parts[2]);
+        var swvEnd = Number(parts[3]);
+        var swvStep = Number(parts[4]);
+        var swvAmp = Number(parts[5]);
+        var swvFreq = Number(parts[6]);
+        if (
+          !checkPotentialArg(swvStart, 'E_START')
+          || !checkPotentialArg(swvEnd, 'E_END')
+          || !checkPotentialArg(swvStart + swvAmp, 'E_START+AMP')
+          || !checkPotentialArg(swvStart - swvAmp, 'E_START-AMP')
+          || !checkPotentialArg(swvEnd + swvAmp, 'E_END+AMP')
+          || !checkPotentialArg(swvEnd - swvAmp, 'E_END-AMP')
+        ) return;
+        if (Math.abs(swvEnd - swvStart) < 1e-6 || !Number.isFinite(swvStep) || swvStep < 1 || swvStep > 100) {
+          emitLine('ERR,INVALID_SWV_STEP');
+          return;
+        }
+        if (!Number.isFinite(swvAmp) || swvAmp < 1 || swvAmp > 250 || !Number.isFinite(swvFreq) || swvFreq < 1 || swvFreq > 50) {
+          emitLine('ERR,INVALID_SWV_PARAM');
+          return;
+        }
+        executeSWV(swvRange, swvStart, swvEnd, swvStep, swvAmp, swvFreq);
         return;
       }
 
       if (head === 'OCV' && parts.length >= 3) {
-        executeOCV(Number(parts[1]), Number(parts[2]));
+        var ocvDur = Number(parts[1]);
+        var ocvDt = Number(parts[2]);
+        if (!Number.isFinite(ocvDur) || !Number.isFinite(ocvDt) || ocvDur < 1 || ocvDur > 3600 || ocvDt < 50 || ocvDt > 10000 || ocvDt > ocvDur * 1000) {
+          emitLine('ERR,INVALID_OCV_TIMING');
+          return;
+        }
+        executeOCV(ocvDur, ocvDt);
         return;
       }
 
@@ -4788,6 +5161,9 @@ select {
       relay: 'OPEN',
       range: 'R2',
       phase: 'IDLE',
+      freqDetecting: false,
+      dacCal: null,
+      diag: null,
       virtualLoad: 'ferricyanide'
     };
 
@@ -4841,7 +5217,10 @@ select {
       }
 
       if (parsed.type === 'STATE') {
-        if (parsed.key === 'FREQ') {
+        if (parsed.key === 'FREQ_DETECT') {
+          state.freqDetecting = true;
+        } else if (parsed.key === 'FREQ') {
+          state.freqDetecting = false;
           state.freqHz = parsed.hz;
           state.plcUs = parsed.plcUs;
           state.freqSrc = parsed.src;
@@ -4853,8 +5232,37 @@ select {
         } else if (parsed.key === 'PHASE') {
           state.phase = parsed.phase;
           state.running = parsed.phase !== 'IDLE';
+        } else if (parsed.key === 'DAC_CAL') {
+          state.dacCal = {
+            status: parsed.status,
+            maxErrMv: parsed.maxErrMv,
+            base: parsed.base,
+            step: parsed.step,
+            offsets: parsed.offsets,
+            value: parsed.value
+          };
         }
         safeCall(cb.onState, Object.assign({}, parsed, { status: snapshotState() }));
+        return;
+      }
+
+      if (parsed.type === 'DIAG') {
+        state.diag = Object.assign({}, parsed.fields);
+        if (parsed.range) state.range = parsed.range;
+        if (parsed.relay) state.relay = parsed.relay;
+        if (parsed.lut !== null && !state.dacCal) {
+          state.dacCal = { status: parsed.lut ? 'LOADED' : 'NONE', value: parsed.lut ? 'LOADED' : 'NONE' };
+        }
+        safeCall(cb.onState, Object.assign({}, parsed, { key: 'DIAG', status: snapshotState() }));
+        if (parsed.dacOk === false || parsed.adcOk === false) {
+          safeCall(cb.onWarn, {
+            type: 'WARN',
+            code: 'I2C_FAULT',
+            range: '',
+            message: 'I2C デバイス異常を検出しました (DAC_OK=' + (parsed.dacOk ? 1 : 0) + ', ADC_OK=' + (parsed.adcOk ? 1 : 0) + ')。基板接続を確認してください。',
+            raw: parsed.raw
+          });
+        }
         return;
       }
 
@@ -4882,7 +5290,9 @@ select {
       }
 
       if (parsed.type === 'ERR') {
-        safeCall(cb.onError, { code: 'DEVICE_ERR', message: parsed.message });
+        state.running = false;
+        state.phase = 'IDLE';
+        safeCall(cb.onError, { code: 'DEVICE_ERR', message: parsed.message, status: snapshotState() });
       }
     }
 
@@ -4944,6 +5354,9 @@ select {
       state.running = false;
       state.relay = 'OPEN';
       state.phase = 'IDLE';
+      state.freqDetecting = false;
+      state.dacCal = null;
+      state.diag = null;
       cleaningUp = false;
 
       if (wasConnected) {
@@ -5053,6 +5466,7 @@ select {
 
       await sendCommand('INFO?');
       await sendCommand('CONF:FREQ:?');
+      await sendCommand('DIAG:STATUS?');
       return snapshotState();
     }
 
@@ -5098,6 +5512,9 @@ select {
         state.running = false;
         state.relay = 'OPEN';
         state.phase = 'IDLE';
+        state.freqDetecting = false;
+        state.dacCal = null;
+        state.diag = null;
         safeCall(cb.onDisconnect, {
           reason: 'user_disconnect',
           error: null,
@@ -5182,6 +5599,10 @@ select {
       return sendCommand('INFO?');
     }
 
+    function requestDiagStatus() {
+      return sendCommand('DIAG:STATUS?');
+    }
+
     function setMainsFreq(mode) {
       return sendCommand('CONF:FREQ:' + String(mode || 'AUTO').toUpperCase());
     }
@@ -5202,6 +5623,7 @@ select {
       disconnect: disconnect,
       sendCommand: sendCommand,
       requestInfo: requestInfo,
+      requestDiagStatus: requestDiagStatus,
       setMainsFreq: setMainsFreq,
       setRelay: setRelay,
       startCV: startCV,
@@ -5220,7 +5642,9 @@ select {
   var api = Object.freeze({
     parseLine: parseLine,
     createClient: createClient,
-    DEFAULT_UID: DEFAULT_UID
+    DEFAULT_UID: DEFAULT_UID,
+    DAC_STEP_MV: DAC_STEP_MV,
+    RANGE_SPEC: Object.freeze(RANGE_SPEC)
   });
 
   if (typeof root !== 'undefined' && root) {
@@ -5275,7 +5699,7 @@ select {
         { dsl: 'e_v1', prop: 'eV1', unitType: 'mv', required: true },
         { dsl: 'e_v2', prop: 'eV2', unitType: 'mv', required: true },
         { dsl: 'scan_rate', prop: 'scanRate', unitType: 'mvs', required: true },
-        { dsl: 'mode', prop: 'mode', unitType: 'mode', required: false, defaultVal: 'PLC' },
+        { dsl: 'mode', prop: 'mode', unitType: 'mode', required: false },
         { dsl: 't_eq', prop: 'tEq', unitType: 's', required: true },
         { dsl: 'cycles', prop: 'cycles', unitType: 'int', required: true },
         { dsl: 'label', prop: 'label', unitType: 'str', required: false }
@@ -5287,7 +5711,7 @@ select {
         { dsl: 'e_start', prop: 'eStart', unitType: 'mv', required: true },
         { dsl: 'e_end', prop: 'eEnd', unitType: 'mv', required: true },
         { dsl: 'scan_rate', prop: 'scanRate', unitType: 'mvs', required: true },
-        { dsl: 'mode', prop: 'mode', unitType: 'mode', required: false, defaultVal: 'PLC' },
+        { dsl: 'mode', prop: 'mode', unitType: 'mode', required: false },
         { dsl: 't_eq', prop: 'tEq', unitType: 's', required: true },
         { dsl: 'label', prop: 'label', unitType: 'str', required: false }
       ]
@@ -5366,8 +5790,8 @@ select {
   };
 
   var DEFAULT_STEPS = {
-    CV: { range: 'R2', eStart: -200, eV1: 600, eV2: -200, scanRate: 50, mode: 'PLC', tEq: 2, cycles: 2, label: '' },
-    LSV: { range: 'R2', eStart: -200, eEnd: 600, scanRate: 50, mode: 'PLC', tEq: 2, label: '' },
+    CV: { range: 'R2', eStart: -200, eV1: 600, eV2: -200, scanRate: 50, tEq: 2, cycles: 2, label: '' },
+    LSV: { range: 'R2', eStart: -200, eEnd: 600, scanRate: 50, tEq: 2, label: '' },
     CA: { range: 'R2', eStep: 450, tDur: 10, dtMs: 100, label: '' },
     DPV: { range: 'R2', eStart: -200, eEnd: 600, eStep: 5, ePulse: 50, tPulse: 40, tPeriod: 100, label: '' },
     SWV: { range: 'R2', eStart: -200, eEnd: 600, eStep: 4, eAmp: 25, freqHz: 10, label: '' },
@@ -6102,8 +6526,13 @@ select {
         var kd = schema.keys[k];
         var v = p[kd.prop];
         if (v === undefined || v === null || v === '') continue;
-        // Omit default mode=PLC for clean canonical output unless explicitly FAST
-        if (kd.unitType === 'mode' && String(v).toUpperCase() === 'PLC') continue;
+        // Omit redundant default mode=PLC when scanRate <= 100; preserve explicit mode=FAST or mode=PLC with scanRate > 100
+        if (kd.unitType === 'mode') {
+          var mUp = String(v).toUpperCase();
+          var srCheck = !isVarRef(p.scanRate) ? Number(p.scanRate) : NaN;
+          var maxPlcSr = (Echem && Echem.SPEC && Echem.SPEC.CV_MAX_RATE_PLC_MVS) ? Echem.SPEC.CV_MAX_RATE_PLC_MVS : 100;
+          if (mUp === 'PLC' && !(Number.isFinite(srCheck) && srCheck > maxPlcSr)) continue;
+        }
 
         if (kd.unitType === 'str') {
           parts.push(kd.dsl + '=' + quoteString(v));
@@ -6624,6 +7053,8 @@ select {
           var rawLabelTemplate = '';
           var resolvedLabelText = '';
 
+          var modeExplicit = false;
+
           for (var sk = 0; sk < schema.keys.length; sk++) {
             var sd = schema.keys[sk];
             if (sd.prop === 'range') continue;
@@ -6641,6 +7072,7 @@ select {
               var mVal = String(sv).toUpperCase() === 'FAST' ? 'FAST' : 'PLC';
               resolved[sd.prop] = mVal;
               paramExprs[sd.prop] = mVal;
+              modeExplicit = true;
             } else if (sd.unitType === 'ident') {
               var idStr = String(sv).trim();
               if (idStr) {
@@ -6680,6 +7112,20 @@ select {
             }
           }
 
+          // Auto-select FAST vs PLC for CV/LSV when mode is not explicitly specified
+          var maxPlcRate = (Echem && Echem.SPEC && Echem.SPEC.CV_MAX_RATE_PLC_MVS) ? Echem.SPEC.CV_MAX_RATE_PLC_MVS : 100;
+          var maxFastRate = (Echem && Echem.SPEC && Echem.SPEC.CV_MAX_RATE_FAST_MVS) ? Echem.SPEC.CV_MAX_RATE_FAST_MVS : 500;
+          if ((item.type === 'CV' || item.type === 'LSV') && !modeExplicit) {
+            if (terms.scanRate && terms.scanRate.kind === 'static') {
+              resolved.mode = terms.scanRate.value > maxPlcRate ? 'FAST' : 'PLC';
+              if (terms.scanRate.value > maxPlcRate && terms.scanRate.value <= maxFastRate) {
+                warnings.push({ line: line, message: '掃引速度 100 mV/s 超のため高速サンプリング (FAST) モードで実行されます。' });
+              }
+            } else {
+              resolved.mode = 'PLC';
+            }
+          }
+
           // Symbolic zero-span checks for runtime potential expressions
           if (errors.length === stepErrBefore && stepHasRuntime) {
             if ((item.type === 'LSV' || item.type === 'DPV' || item.type === 'SWV') && termsIdentical(terms.eStart, terms.eEnd)) {
@@ -6707,16 +7153,86 @@ select {
               normalizedParams = vRes.normalized;
             } else {
               // Partial static validation: validate every statically known parameter
-              // while substituting safe non-colliding placeholders ONLY for runtime slots
+              // while substituting conflict-free placeholders ONLY for runtime slots
               var partialCheck = Object.assign({}, resolved);
-              var placeholders = {
-                eStart: -111, eV1: 222, eV2: -333, eEnd: 222, eStep: 100,
-                scanRate: 50, tEq: 2, cycles: 1, tDur: 10, dtMs: 100,
-                ePulse: 50, tPulse: 40, tPeriod: 100, eAmp: 25, freqHz: 10
+              var usedPotentials = [];
+              var potKeys = ['eStart', 'eV1', 'eV2', 'eEnd'];
+              if (item.type === 'CA') potKeys.push('eStep');
+              for (var upi = 0; upi < potKeys.length; upi++) {
+                var uk = potKeys[upi];
+                if (terms[uk] && terms[uk].kind === 'static' && Number.isFinite(terms[uk].value)) {
+                  usedPotentials.push(terms[uk].value);
+                }
+              }
+              var potCandidates = [-111, 222, -333, 444, -555, 666, 0, 123, -234, 345, -456, 567];
+              function pickSafePotential() {
+                for (var ci = 0; ci < potCandidates.length; ci++) {
+                  var cand = potCandidates[ci];
+                  var conflict = false;
+                  for (var ui = 0; ui < usedPotentials.length; ui++) {
+                    if (Math.abs(usedPotentials[ui] - cand) < 1e-6) {
+                      conflict = true;
+                      break;
+                    }
+                  }
+                  if (!conflict) {
+                    usedPotentials.push(cand);
+                    return cand;
+                  }
+                }
+                return 777;
+              }
+
+              var staticTPulse = (terms.tPulse && terms.tPulse.kind === 'static' && Number.isFinite(terms.tPulse.value))
+                ? terms.tPulse.value
+                : 40;
+              var safeTPeriod = staticTPulse <= 180
+                ? Math.max(100, staticTPulse + 20)
+                : Math.min(2000, staticTPulse + 60);
+
+              var dpvDirUndetermined = (item.type === 'DPV')
+                && (isRuntimeTerm(terms.eStart) || isRuntimeTerm(terms.eEnd));
+              if (dpvDirUndetermined) {
+                // Validate static endpoints against standalone +/-2500 mV first,
+                // then substitute safe interior potentials in partialCheck so arbitrary placeholder
+                // direction cannot trigger false directional E +/- E_pulse errors.
+                if (terms.eStart && terms.eStart.kind === 'static') {
+                  if (terms.eStart.value < LIMITS.V_MIN_MV || terms.eStart.value > LIMITS.V_MAX_MV) {
+                    errors.push({ line: line, message: '開始電位 E_start は安全範囲 -2500 〜 +2500 mV 以内で指定してください。' });
+                  }
+                  partialCheck.eStart = pickSafePotential();
+                }
+                if (terms.eEnd && terms.eEnd.kind === 'static') {
+                  if (terms.eEnd.value < LIMITS.V_MIN_MV || terms.eEnd.value > LIMITS.V_MAX_MV) {
+                    errors.push({ line: line, message: '終了電位 E_end は安全範囲 -2500 〜 +2500 mV 以内で指定してください。' });
+                  }
+                  partialCheck.eEnd = pickSafePotential();
+                }
+              }
+
+              for (var pki = 0; pki < potKeys.length; pki++) {
+                var potKey = potKeys[pki];
+                if (isRuntimeTerm(terms[potKey])) {
+                  partialCheck[potKey] = pickSafePotential();
+                }
+              }
+              var scalarPlaceholders = {
+                eStep: 5,
+                scanRate: 50,
+                tEq: 2,
+                cycles: 1,
+                tDur: 3600,
+                dtMs: item.type === 'OCV' ? 50 : 20,
+                ePulse: 1,
+                tPulse: 10,
+                tPeriod: safeTPeriod,
+                eAmp: 1,
+                freqHz: 10
               };
-              for (var pk in placeholders) {
+              for (var pk in scalarPlaceholders) {
+                if (pk === 'eStep' && item.type === 'CA') continue;
                 if (isRuntimeTerm(terms[pk])) {
-                  partialCheck[pk] = placeholders[pk];
+                  partialCheck[pk] = scalarPlaceholders[pk];
                 }
               }
               var pvRes = Echem.validateParams(item.type, partialCheck);
@@ -6727,21 +7243,32 @@ select {
               }
               if (Array.isArray(pvRes.warnings)) {
                 for (var pwi = 0; pwi < pvRes.warnings.length; pwi++) {
+                  // Suppress placeholder-induced warnings on runtime-dependent timing/frequency slots
+                  if (item.type === 'DPV' && isRuntimeTerm(terms.tPeriod)) continue;
+                  if (item.type === 'SWV' && isRuntimeTerm(terms.freqHz)) continue;
+                  if ((item.type === 'CV' || item.type === 'LSV') && isRuntimeTerm(terms.scanRate)) continue;
                   warnings.push({ line: line, message: sanitizeWarning(item.type, pvRes.warnings[pwi]) });
                 }
               }
               // Check statically known DPV/SWV endpoints individually
-              if (item.type === 'DPV' && terms.ePulse && terms.ePulse.kind === 'static') {
+              if (item.type === 'DPV' && dpvDirUndetermined && terms.ePulse && terms.ePulse.kind === 'static') {
+                var dpvEp = terms.ePulse.value;
                 if (terms.eStart && terms.eStart.kind === 'static') {
-                  var dp1 = terms.eStart.value + terms.ePulse.value;
-                  if (dp1 < LIMITS.V_MIN_MV || dp1 > LIMITS.V_MAX_MV) {
-                    errors.push({ line: line, message: 'DPV の開始パルス電位 (E_start + E_pulse) が ±2500 mV を超えています。' });
+                  var dp1Plus = terms.eStart.value + dpvEp;
+                  var dp1Minus = terms.eStart.value - dpvEp;
+                  var dp1PlusOut = dp1Plus < LIMITS.V_MIN_MV || dp1Plus > LIMITS.V_MAX_MV;
+                  var dp1MinusOut = dp1Minus < LIMITS.V_MIN_MV || dp1Minus > LIMITS.V_MAX_MV;
+                  if (dp1PlusOut && dp1MinusOut) {
+                    errors.push({ line: line, message: 'DPV の開始パルス電位 (E_start ± E_pulse) が ±2500 mV を超えています。' });
                   }
                 }
                 if (terms.eEnd && terms.eEnd.kind === 'static') {
-                  var dp2 = terms.eEnd.value + terms.ePulse.value;
-                  if (dp2 < LIMITS.V_MIN_MV || dp2 > LIMITS.V_MAX_MV) {
-                    errors.push({ line: line, message: 'DPV の終了パルス電位 (E_end + E_pulse) が ±2500 mV を超えています。' });
+                  var dp2Plus = terms.eEnd.value + dpvEp;
+                  var dp2Minus = terms.eEnd.value - dpvEp;
+                  var dp2PlusOut = dp2Plus < LIMITS.V_MIN_MV || dp2Plus > LIMITS.V_MAX_MV;
+                  var dp2MinusOut = dp2Minus < LIMITS.V_MIN_MV || dp2Minus > LIMITS.V_MAX_MV;
+                  if (dp2PlusOut && dp2MinusOut) {
+                    errors.push({ line: line, message: 'DPV の終了パルス電位 (E_end ± E_pulse) が ±2500 mV を超えています。' });
                   }
                 }
               } else if (item.type === 'SWV' && terms.eAmp && terms.eAmp.kind === 'static') {
@@ -6950,6 +7477,12 @@ select {
     var lblOut = resolveRuntimeLabel(step.labelTemplate || step.label || '', env);
     if (!lblOut.ok) return lblOut;
 
+    // Auto-select FAST vs PLC for CV/LSV when mode was not explicitly specified
+    if ((step.type === 'CV' || step.type === 'LSV') && !resolved.mode) {
+      var maxPlcRateExec = (Echem && Echem.SPEC && Echem.SPEC.CV_MAX_RATE_PLC_MVS) ? Echem.SPEC.CV_MAX_RATE_PLC_MVS : 100;
+      resolved.mode = (Number(resolved.scanRate) > maxPlcRateExec) ? 'FAST' : 'PLC';
+    }
+
     if (Echem && typeof Echem.validateParams === 'function') {
       var vRes = Echem.validateParams(step.type, resolved);
       if (!vRes.valid) {
@@ -6970,11 +7503,6 @@ select {
   function sanitizeWarning(method, msg) {
     if (method === 'SWV') return 'SWV の推奨周波数は 5〜20 Hz です。';
     if (method === 'DPV') return 'DPV の推奨パルス周期は 50〜200 ms（5〜20 Hz）です。';
-    if (method === 'CV' || method === 'LSV') {
-      if (String(msg).indexOf('100') >= 0) {
-        return '掃引速度 100 mV/s 超では高速サンプリング動作になります。';
-      }
-    }
     return msg;
   }
 
@@ -7243,45 +7771,70 @@ select {
     return useShort ? entry.short : entry.full;
   }
 
-  // Method-specific parameter field definitions (user-facing parameters only)
+  function supportsDeltaI(method) {
+    return !!(Echem.METHODS[method] && Echem.METHODS[method].supportsDeltaI);
+  }
+
+  function paramLimit(method, key, fallbackMin, fallbackMax) {
+    var mLim = Echem.PARAM_LIMITS && Echem.PARAM_LIMITS[method];
+    var fLim = mLim && mLim[key];
+    return {
+      min: fLim && fLim.min !== undefined ? fLim.min : fallbackMin,
+      max: fLim && fLim.max !== undefined ? fLim.max : fallbackMax
+    };
+  }
+
+  function makeField(method, key, label, unit, step, extra) {
+    var lim = paramLimit(method, key, undefined, undefined);
+    return Object.assign({
+      key: key,
+      label: label,
+      unit: unit,
+      step: step,
+      min: lim.min,
+      max: lim.max
+    }, extra || {});
+  }
+
+  // Method-specific parameter field definitions (limits synchronized with Echem.PARAM_LIMITS)
   var METHOD_FIELDS = {
     CV: [
-      { key: 'eStart', label: '開始電位 E_start', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'eV1', label: '第1折返電位 E_v1', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'eV2', label: '第2折返電位 E_v2', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'scanRate', label: '掃引速度 v', unit: 'mV/s', step: 5, min: 1, max: 500 },
-      { key: 'tEq', label: '平衡化時間 t_eq', unit: 's', step: 1, min: 0, max: 60 },
-      { key: 'cycles', label: 'サイクル数', unit: '回', step: 1, min: 1, max: 10 }
+      makeField('CV', 'eStart', '開始電位 E_start', 'mV', 10),
+      makeField('CV', 'eV1', '第1折返電位 E_v1', 'mV', 10),
+      makeField('CV', 'eV2', '第2折返電位 E_v2', 'mV', 10),
+      makeField('CV', 'scanRate', '掃引速度 v', 'mV/s', 5),
+      makeField('CV', 'tEq', '平衡化時間 t_eq', 's', 1),
+      makeField('CV', 'cycles', 'サイクル数', '回', 1)
     ],
     LSV: [
-      { key: 'eStart', label: '開始電位 E_start', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'eEnd', label: '終了電位 E_end', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'scanRate', label: '掃引速度 v', unit: 'mV/s', step: 5, min: 1, max: 500 },
-      { key: 'tEq', label: '平衡化時間 t_eq', unit: 's', step: 1, min: 0, max: 60 }
+      makeField('LSV', 'eStart', '開始電位 E_start', 'mV', 10),
+      makeField('LSV', 'eEnd', '終了電位 E_end', 'mV', 10),
+      makeField('LSV', 'scanRate', '掃引速度 v', 'mV/s', 5),
+      makeField('LSV', 'tEq', '平衡化時間 t_eq', 's', 1)
     ],
     CA: [
-      { key: 'eStep', label: 'ステップ電位 E_step', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'tDur', label: '計測時間 t_dur', unit: 's', step: 1, min: 0.5, max: 600 },
-      { key: 'dtMs', label: 'サンプリング間隔 dt', unit: 'ms', step: 10, min: 10, max: 5000, full: true }
+      makeField('CA', 'eStep', 'ステップ電位 E_step', 'mV', 10),
+      makeField('CA', 'tDur', '計測時間 t_dur', 's', 1),
+      makeField('CA', 'dtMs', 'サンプリング間隔 dt', 'ms', 10, { full: true })
     ],
     DPV: [
-      { key: 'eStart', label: '開始電位 E_start', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'eEnd', label: '終了電位 E_end', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'eStep', label: 'ステップ刻み E_step', unit: 'mV', step: 1, min: 1, max: 100 },
-      { key: 'ePulse', label: 'パルス振幅 E_pulse', unit: 'mV', step: 5, min: 5, max: 250 },
-      { key: 'tPulse', label: 'パルス幅 t_pulse', unit: 'ms', step: 5, min: 5, max: 500 },
-      { key: 'tPeriod', label: 'パルス周期 t_period', unit: 'ms', step: 10, min: 20, max: 2000 }
+      makeField('DPV', 'eStart', '開始電位 E_start', 'mV', 10),
+      makeField('DPV', 'eEnd', '終了電位 E_end', 'mV', 10),
+      makeField('DPV', 'eStep', 'ステップ刻み E_step', 'mV', 1),
+      makeField('DPV', 'ePulse', 'パルス振幅 E_pulse', 'mV', 5),
+      makeField('DPV', 'tPulse', 'パルス幅 t_pulse', 'ms', 5),
+      makeField('DPV', 'tPeriod', 'パルス周期 t_period', 'ms', 10)
     ],
     SWV: [
-      { key: 'eStart', label: '開始電位 E_start', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'eEnd', label: '終了電位 E_end', unit: 'mV', step: 10, min: -2500, max: 2500 },
-      { key: 'eStep', label: 'ステップ刻み E_step', unit: 'mV', step: 1, min: 1, max: 50 },
-      { key: 'eAmp', label: '矩形波振幅 E_amp', unit: 'mV', step: 5, min: 5, max: 250 },
-      { key: 'freqHz', label: '矩形波周波数 f', unit: 'Hz', step: 1, min: 1, max: 50, full: true }
+      makeField('SWV', 'eStart', '開始電位 E_start', 'mV', 10),
+      makeField('SWV', 'eEnd', '終了電位 E_end', 'mV', 10),
+      makeField('SWV', 'eStep', 'ステップ刻み E_step', 'mV', 1),
+      makeField('SWV', 'eAmp', '矩形波振幅 E_amp', 'mV', 5),
+      makeField('SWV', 'freqHz', '矩形波周波数 f', 'Hz', 1, { full: true })
     ],
     OCV: [
-      { key: 'tDur', label: '計測時間 t_dur', unit: 's', step: 1, min: 1, max: 600 },
-      { key: 'dtMs', label: 'サンプリング間隔 dt', unit: 'ms', step: 50, min: 50, max: 5000 }
+      makeField('OCV', 'tDur', '計測時間 t_dur', 's', 1),
+      makeField('OCV', 'dtMs', 'サンプリング間隔 dt', 'ms', 50)
     ]
   };
 
@@ -7302,6 +7855,8 @@ select {
     pendingDummyCheck: false,
     pendingDummyNominalOhm: 10000.0,
     lastDummyCheck: null,
+    standardAborting: false,
+    standardAbortTimerId: null,
     logLines: [],
     maxLogLines: 140,
     // Application Mode & Batch State
@@ -7469,6 +8024,11 @@ select {
     },
     onDisconnect: function (evt) {
       appendLog('[DISC] Disconnected (' + (evt.reason || 'closed') + ')');
+      if (app.standardAbortTimerId) {
+        clearTimeout(app.standardAbortTimerId);
+        app.standardAbortTimerId = null;
+      }
+      app.standardAborting = false;
       if (app.activeTrace) {
         finalizeActiveTrace(false);
       }
@@ -7490,21 +8050,60 @@ select {
       handleIncomingPoint(pt);
     },
     onWarn: function (w) {
-      appendLog('[WARN] ' + w.code + ': ' + w.message);
-      showAlert('レンジ超過', '電流がレンジ上限を超えました。より大きい電流レンジ（±10 mA / ±1 mA）へ切り替えてください。');
+      var code = (w && w.code) ? String(w.code).toUpperCase() : 'WARN';
+      var range = (w && w.range) ? String(w.range).toUpperCase() : '';
+      var rawMsg = (w && w.message) ? String(w.message) : '';
+      appendLog('[WARN] ' + code + (range ? (' (' + range + ')') : '') + ': ' + rawMsg);
+      if (code === 'OVERLOAD') {
+        if (range === 'R0') {
+          showAlert('最大レンジ超過', '最大レンジ (±10 mA) を超過しました。電位幅の縮小や試料希釈等を検討してください。');
+        } else {
+          var rangeText = range ? (' (' + formatRangeLabel(range, true) + ')') : '';
+          showAlert('レンジ超過', '電流がレンジ上限' + rangeText + 'を超えました。より大きい電流レンジ（±10 mA / ±1 mA）へ切り替えてください。');
+        }
+      } else if (code === 'HANDSHAKE_TIMEOUT') {
+        showAlert('接続応答タイムアウト', rawMsg || 'INFO? 応答がタイムアウトしました。ファームウェアとボーレート 115200 bps を確認してください。');
+      } else {
+        showAlert('警告 (' + code + ')', rawMsg || code);
+      }
     },
     onEnd: function (evt) {
       appendLog('[END] Method completed: ' + evt.method);
+      var wasAborted = !!app.standardAborting;
+      app.standardAborting = false;
+      if (app.standardAbortTimerId) {
+        clearTimeout(app.standardAbortTimerId);
+        app.standardAbortTimerId = null;
+      }
       var finishedTrace = app.activeTrace;
-      finalizeActiveTrace(true);
+      finalizeActiveTrace(!wasAborted);
       if (app.batch.running) {
         handleBatchMeasureEnd(finishedTrace, evt.method);
       }
       syncConnectionUI(evt.status);
     },
     onError: function (err) {
-      appendLog('[ERR] ' + (err.message || String(err)));
-      showAlert('通信エラー', err.message || String(err));
+      var code = (err && err.code) ? String(err.code) : 'ERROR';
+      var msg = (err && err.message) ? String(err.message) : String(err);
+      appendLog('[ERR] ' + code + ': ' + msg);
+      if (app.standardAbortTimerId) {
+        clearTimeout(app.standardAbortTimerId);
+        app.standardAbortTimerId = null;
+      }
+      app.standardAborting = false;
+      if (app.activeTrace) {
+        finalizeActiveTrace(false);
+      }
+      if (app.batch.running) {
+        var curStep = app.batch.expandedSteps[app.batch.currentExecIdx];
+        if (curStep) {
+          app.batch.stepStates[curStep.sourceIndex] = 'error';
+        }
+        finishBatch('error');
+      }
+      var tag = code === 'DEVICE_ERR' ? '機器エラー' : '通信エラー';
+      showAlert(tag, msg);
+      syncConnectionUI(err && err.status ? err.status : client.getStatus());
     }
   });
 
@@ -7676,9 +8275,8 @@ select {
       controls[k].addEventListener('change', handleParamChange);
     }
 
-    // Show/hide SWV view toggle
-    var isSwv = app.method === 'SWV';
-    dom.swvModeGroup.classList.toggle('is-visible', isSwv);
+    // Show/hide ΔI vs I_fwd / I_rev toggle (DPV & SWV)
+    dom.swvModeGroup.classList.toggle('is-visible', supportsDeltaI(app.method));
 
     // Disable range selector for OCV
     dom.selRange.disabled = app.method === 'OCV';
@@ -7924,7 +8522,7 @@ select {
     app.activeTrace = null;
     if (!trace) return;
 
-    if (trace.points.length >= 3 && trace.isDummyDiag) {
+    if (completed === true && trace.points.length >= 3 && trace.isDummyDiag) {
       trace.dummyCheck = Echem.analyzeDummyCell(trace.points, app.pendingDummyNominalOhm, 1.0);
       app.lastDummyCheck = trace.dummyCheck;
       renderAnalysisPanel(trace);
@@ -8065,8 +8663,8 @@ select {
     function labelForAxis(key, isY) {
       if (key === 't') return (!isY && app.batchTimeAxis) ? 'Batch Time (s)' : 'Time (s)';
       if (key === 'e') return (isY && m === 'OCV') ? 'Open Circuit Potential (mV vs. RE)' : 'Potential (mV vs. RE)';
-      if (isY && (m === 'SWV' || m === 'DPV')) {
-        return (m === 'SWV' && app.swvView === 'fwdrev')
+      if (isY && supportsDeltaI(m)) {
+        return app.swvView === 'fwdrev'
           ? 'I_fwd / I_rev (µA)'
           : 'Differential Current ΔI (µA)';
       }
@@ -8092,7 +8690,7 @@ select {
     for (var i = 0; i < traces.length; i++) {
       var t = traces[i];
       var pts = t.points;
-      var showFwdRev = t.method === 'SWV' && app.swvView === 'fwdrev' && axis.yKey === 'i';
+      var showFwdRev = supportsDeltaI(t.method) && app.swvView === 'fwdrev' && axis.yKey === 'i';
       for (var j = 0; j < pts.length; j++) {
         var pt = pts[j];
         var xv = getPointX(pt, axis);
@@ -8300,7 +8898,7 @@ select {
       var pts = tr.points;
       if (pts.length < 2) continue;
 
-      var drawSwvComponents = tr.method === 'SWV' && app.swvView === 'fwdrev' && axis.yKey === 'i';
+      var drawSwvComponents = supportsDeltaI(tr.method) && app.swvView === 'fwdrev' && axis.yKey === 'i';
 
       if (drawSwvComponents) {
         // I_fwd (solid)
@@ -8390,7 +8988,7 @@ select {
       ctx.textBaseline = 'middle';
 
       var legendEntries = [];
-      if (axis.method === 'SWV' && app.swvView === 'fwdrev') {
+      if (supportsDeltaI(axis.method) && app.swvView === 'fwdrev') {
         legendEntries.push({ color: '#0E4FA8', text: 'I_fwd (Forward)' });
         legendEntries.push({ color: '#B52B27', text: 'I_rev (Reverse)' });
       } else {
@@ -8705,9 +9303,25 @@ select {
     });
 
     dom.btnAbort.addEventListener('click', function () {
+      if (app.standardAborting) return;
+      app.standardAborting = true;
       appendLog('TX ABORT');
-      client.abort();
-      finalizeActiveTrace(false);
+      if (app.standardAbortTimerId) {
+        clearTimeout(app.standardAbortTimerId);
+      }
+      app.standardAbortTimerId = setTimeout(function () {
+        app.standardAbortTimerId = null;
+        app.standardAborting = false;
+        if (app.activeTrace) {
+          appendLog('[ABORT] END timeout fallback -> finalize');
+          finalizeActiveTrace(false);
+        }
+        syncConnectionUI(client.getStatus());
+      }, 1500);
+      var p = client.abort();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () {});
+      }
     });
 
     if (dom.chkDummyConnected) {
@@ -9724,7 +10338,7 @@ select {
     }
     if (dom.selAxisX) dom.selAxisX.value = app.xAxis;
     if (dom.selAxisY) dom.selAxisY.value = app.yAxis;
-    if (dom.swvModeGroup) dom.swvModeGroup.classList.toggle('is-visible', m === 'SWV');
+    if (dom.swvModeGroup) dom.swvModeGroup.classList.toggle('is-visible', supportsDeltaI(m));
 
     var color = TRACE_COLORS[(app.nextTraceSeq - 1) % TRACE_COLORS.length];
     var trace = {
